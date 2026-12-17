@@ -374,8 +374,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero-visual { display: flex; justify-content: flex-end; }
 .hero-card {
   width: min(100%, 480px);
-  background: linear-gradient(180deg, #182742 0%, #121d31 100%);
-  border: 1px solid #2a3c58;
+  background: linear-gradient(180deg, var(--card-bg-start, #182742) 0%, var(--card-bg-end, #121d31) 100%);
+  border: 1px solid var(--card-border-color, #2a3c58);
   border-radius: 22px;
   padding: 26px;
   box-shadow: 0 20px 60px rgba(0,0,0,0.3);
@@ -386,9 +386,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: rgba(34, 197, 94, 0.1);
-  color: #86efac;
-  border: 1px solid rgba(34, 197, 94, 0.25);
+  background: var(--status-bg, rgba(34, 197, 94, 0.1));
+  color: var(--status-color, #86efac);
+  border: 1px solid var(--status-border-color, rgba(34, 197, 94, 0.25));
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -396,18 +396,18 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .status-dot {
   width: 8px; height: 8px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 4px rgba(34,197,94,0.12);
+  background: var(--status-dot-color, #22c55e);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-dot-color, #22c55e) 18%, transparent);
 }
 .hero-card-body h3 {
   font-size: 24px;
   font-weight: 800;
-  color: #fff;
+  color: var(--card-title-color, #fff);
   margin-bottom: 10px;
   line-height: 1.25;
 }
 .hero-card-body p {
-  color: var(--text-muted);
+  color: var(--card-text-color, var(--text-muted));
   line-height: 1.75;
   margin-bottom: 20px;
 }
@@ -416,14 +416,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: #dbe6f5;
+  color: var(--card-check-text-color, #dbe6f5);
   font-size: 14px;
 }
 .check-icon {
   width: 22px; height: 22px;
   border-radius: 6px;
-  background: rgba(59,130,246,0.15);
-  color: #7fb0ff;
+  background: var(--check-bg, rgba(59,130,246,0.15));
+  color: var(--check-color, #7fb0ff);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -443,7 +443,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .avatar {
   width: 30px; height: 30px;
   border-radius: 50%;
-  border: 2px solid #121d31;
+  border: 2px solid var(--avatar-border-color, #121d31);
   margin-left: -8px;
   display: inline-flex;
   align-items: center;
@@ -453,7 +453,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   color: #fff;
 }
 .avatar:first-child { margin-left: 0; }
-.hero-card-footer-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.hero-card-footer-text { font-size: 13px; color: var(--card-footer-color, var(--text-muted)); font-weight: 600; }
 
 /* ========== Sections ========== */
 .section { padding: 72px 0; }
@@ -1072,6 +1072,29 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .quick-edit-panel .section-title { margin-bottom: 6px; }
 .quick-edit-panel .section-subtitle { margin-bottom: 20px; }
+.quick-edit-form .color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.quick-edit-form .color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.quick-edit-form .color-field input[type="color"] {
+  width: 100%;
+  height: 34px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+}
 .quick-edit-form .editor-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1174,7 +1197,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .intro-skip { right: 16px; bottom: 16px; }
   .custom-tab-content .content-card { padding: 22px; }
   .quick-edit-form .editor-grid,
-  .quick-edit-form .toggle-grid { grid-template-columns: 1fr; }
+  .quick-edit-form .toggle-grid,
+  .quick-edit-form .color-grid { grid-template-columns: 1fr; }
   .quick-edit-panel { padding: 22px 18px; }
 }
 @media (max-width: 420px) {

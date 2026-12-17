@@ -1230,6 +1230,8 @@ function normalizeContent(c) {
   c = c || {};
   c.hero = c.hero || {};
   c.hero.stats = withIds(c.hero.stats);
+  c.hero.card = c.hero.card || {};
+  c.hero.card.style = { ...(window.CARD_STYLE_DEFAULTS || {}), ...(c.hero.card.style || {}) };
   c.hero.cardChecklist = withIds(c.hero.cardChecklist);
   c.hero.cardAvatars = withIds(c.hero.cardAvatars);
   c.features = withIds(c.features);
@@ -1286,6 +1288,20 @@ const sc = {
   heroCardFooter: document.getElementById('scHeroCardFooter'),
   heroCardStatusIcon: document.getElementById('scHeroCardStatusIcon'),
   heroCardStatusIconFile: document.getElementById('scHeroCardStatusIconFile'),
+  cardBgStart: document.getElementById('scCardBgStart'),
+  cardBgEnd: document.getElementById('scCardBgEnd'),
+  cardBorder: document.getElementById('scCardBorder'),
+  cardStatusColor: document.getElementById('scCardStatusColor'),
+  cardStatusBg: document.getElementById('scCardStatusBg'),
+  cardStatusBorder: document.getElementById('scCardStatusBorder'),
+  cardStatusDot: document.getElementById('scCardStatusDot'),
+  cardTitleColor: document.getElementById('scCardTitleColor'),
+  cardTextColor: document.getElementById('scCardTextColor'),
+  cardCheckColor: document.getElementById('scCardCheckColor'),
+  cardCheckBg: document.getElementById('scCardCheckBg'),
+  cardCheckText: document.getElementById('scCardCheckText'),
+  cardFooterColor: document.getElementById('scCardFooterColor'),
+  avatarBorder: document.getElementById('scAvatarBorder'),
   heroBg: document.getElementById('scHeroBg'),
   heroBgFile: document.getElementById('scHeroBgFile'),
   servicesTitle: document.getElementById('scServicesTitle'),
@@ -1311,6 +1327,9 @@ const sc = {
 
 function setVal(el, v) { if (el) el.value = v ?? ''; }
 function getVal(el) { return el ? el.value : ''; }
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+function setColor(el, v, fallback) { if (el) el.value = HEX_COLOR.test(String(v || '')) ? v : (fallback || '#000000'); }
+function getColor(el, fallback) { return el && HEX_COLOR.test(el.value) ? el.value : (fallback || ''); }
 
 function applySiteContentForm() {
   if (!siteContentForm) return;
@@ -1349,6 +1368,22 @@ function applySiteContentForm() {
   setVal(sc.heroCardFooter, c.hero?.card?.footer);
   setVal(sc.heroCardStatusIcon, c.hero?.card?.statusIcon);
   if (sc.heroCardStatusIconFile) sc.heroCardStatusIconFile.value = '';
+  const cs = c.hero?.card?.style || {};
+  const defs = window.CARD_STYLE_DEFAULTS || {};
+  setColor(sc.cardBgStart, cs.backgroundStart, defs.backgroundStart);
+  setColor(sc.cardBgEnd, cs.backgroundEnd, defs.backgroundEnd);
+  setColor(sc.cardBorder, cs.borderColor, defs.borderColor);
+  setColor(sc.cardStatusColor, cs.statusColor, defs.statusColor);
+  setColor(sc.cardStatusBg, cs.statusBackground, defs.statusBackground);
+  setColor(sc.cardStatusBorder, cs.statusBorderColor, defs.statusBorderColor);
+  setColor(sc.cardStatusDot, cs.statusDotColor, defs.statusDotColor);
+  setColor(sc.cardTitleColor, cs.titleColor, defs.titleColor);
+  setColor(sc.cardTextColor, cs.textColor, defs.textColor);
+  setColor(sc.cardCheckColor, cs.checkColor, defs.checkColor);
+  setColor(sc.cardCheckBg, cs.checkBackground, defs.checkBackground);
+  setColor(sc.cardCheckText, cs.checkTextColor, defs.checkTextColor);
+  setColor(sc.cardFooterColor, cs.footerColor, defs.footerColor);
+  setColor(sc.avatarBorder, cs.avatarBorderColor, defs.avatarBorderColor);
   setVal(sc.heroBg, c.hero?.backgroundImage);
   if (sc.heroBgFile) sc.heroBgFile.value = '';
 
@@ -1406,6 +1441,23 @@ function collectSiteContent() {
   c.hero.card.text = getVal(sc.heroCardText).trim();
   c.hero.card.footer = getVal(sc.heroCardFooter).trim();
   c.hero.card.statusIcon = getVal(sc.heroCardStatusIcon).trim();
+  c.hero.card.style = {
+    ...c.hero.card.style,
+    backgroundStart: getColor(sc.cardBgStart),
+    backgroundEnd: getColor(sc.cardBgEnd),
+    borderColor: getColor(sc.cardBorder),
+    statusColor: getColor(sc.cardStatusColor),
+    statusBackground: getColor(sc.cardStatusBg),
+    statusBorderColor: getColor(sc.cardStatusBorder),
+    statusDotColor: getColor(sc.cardStatusDot),
+    titleColor: getColor(sc.cardTitleColor),
+    textColor: getColor(sc.cardTextColor),
+    checkColor: getColor(sc.cardCheckColor),
+    checkBackground: getColor(sc.cardCheckBg),
+    checkTextColor: getColor(sc.cardCheckText),
+    footerColor: getColor(sc.cardFooterColor),
+    avatarBorderColor: getColor(sc.avatarBorder)
+  };
   c.hero.backgroundImage = getVal(sc.heroBg).trim();
   // stats, features, channels e links são gerenciados na seção de blocos
 

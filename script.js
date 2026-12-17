@@ -86,6 +86,8 @@ function normalizeContent(c) {
   c = c || {};
   c.hero = c.hero || {};
   c.hero.stats = withIds(c.hero.stats);
+  c.hero.card = c.hero.card || {};
+  c.hero.card.style = { ...(window.CARD_STYLE_DEFAULTS || {}), ...(c.hero.card.style || {}) };
   c.hero.cardChecklist = withIds(c.hero.cardChecklist);
   c.hero.cardAvatars = withIds(c.hero.cardAvatars);
   c.features = withIds(c.features);
@@ -160,6 +162,7 @@ async function applyContent() {
   setText('heroTitlePrefix', c.hero?.titlePrefix);
   setText('heroHighlight', c.hero?.highlight);
   setText('heroCardStatus', c.hero?.card?.status);
+  applyCardStyle(c.hero?.card?.style);
   renderHeroStatusIcon(c.hero?.card?.statusIcon);
   setText('heroCardTitle', c.hero?.card?.title);
   setText('heroCardText', c.hero?.card?.text);
@@ -234,6 +237,31 @@ async function applyContent() {
 
   // Custom tabs
   renderCustomTabs(c.customTabs || []);
+}
+
+function applyCardStyle(style) {
+  const card = document.getElementById('heroCard');
+  if (!card || !style || typeof style !== 'object') return;
+  const map = {
+    '--card-bg-start': style.backgroundStart,
+    '--card-bg-end': style.backgroundEnd,
+    '--card-border-color': style.borderColor,
+    '--status-bg': style.statusBackground,
+    '--status-color': style.statusColor,
+    '--status-border-color': style.statusBorderColor,
+    '--status-dot-color': style.statusDotColor,
+    '--card-title-color': style.titleColor,
+    '--card-text-color': style.textColor,
+    '--check-color': style.checkColor,
+    '--check-bg': style.checkBackground,
+    '--card-check-text-color': style.checkTextColor,
+    '--card-footer-color': style.footerColor,
+    '--avatar-border-color': style.avatarBorderColor
+  };
+  Object.entries(map).forEach(([key, value]) => {
+    if (value) card.style.setProperty(key, String(value));
+    else card.style.removeProperty(key);
+  });
 }
 
 function renderHeroStatusIcon(src) {
@@ -938,6 +966,15 @@ function socialLines(c) {
   return list.map(s => [s.label || '', s.url || '', s.icon || ''].join(' | ')).join('\n');
 }
 
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+function setColorValue(el, v, fallback) {
+  if (!el) return;
+  el.value = HEX_COLOR_RE.test(String(v || '')) ? v : (fallback || '#000000');
+}
+function getColorValue(el, fallback) {
+  return el && HEX_COLOR_RE.test(el.value) ? el.value : (fallback || '');
+}
+
 function heroItemLines(items) {
   const list = Array.isArray(items) ? items : [];
   return list.map(item => [item.text || '', item.iconImage || item.icon || '✓'].join(' | ')).join('\n');
@@ -1010,6 +1047,14 @@ async function initQuickEdit() {
     cardItems: document.getElementById('qeCardItems'),
     cardAvatars: document.getElementById('qeCardAvatars'),
     cardFooter: document.getElementById('qeCardFooter'),
+    cardBgStart: document.getElementById('qeCardBgStart'),
+    cardBgEnd: document.getElementById('qeCardBgEnd'),
+    cardBorder: document.getElementById('qeCardBorder'),
+    statusColor: document.getElementById('qeStatusColor'),
+    statusBg: document.getElementById('qeStatusBg'),
+    statusDot: document.getElementById('qeStatusDot'),
+    cardTitleColor: document.getElementById('qeCardTitleColor'),
+    cardTextColor: document.getElementById('qeCardTextColor'),
     social: document.getElementById('qeSocial'),
     visHeroCard: document.getElementById('qeVisHeroCard'),
     visStats: document.getElementById('qeVisStats'),
@@ -1038,6 +1083,16 @@ async function initQuickEdit() {
     set(q.cardItems, heroItemLines(c.hero?.cardChecklist));
     set(q.cardAvatars, heroAvatarLines(c.hero?.cardAvatars));
     set(q.cardFooter, c.hero?.card?.footer);
+    const cs = c.hero?.card?.style || {};
+    const defs = window.CARD_STYLE_DEFAULTS || {};
+    setColorValue(q.cardBgStart, cs.backgroundStart, defs.backgroundStart);
+    setColorValue(q.cardBgEnd, cs.backgroundEnd, defs.backgroundEnd);
+    setColorValue(q.cardBorder, cs.borderColor, defs.borderColor);
+    setColorValue(q.statusColor, cs.statusColor, defs.statusColor);
+    setColorValue(q.statusBg, cs.statusBackground, defs.statusBackground);
+    setColorValue(q.statusDot, cs.statusDotColor, defs.statusDotColor);
+    setColorValue(q.cardTitleColor, cs.titleColor, defs.titleColor);
+    setColorValue(q.cardTextColor, cs.textColor, defs.textColor);
     set(q.social, socialLines(c));
     check(q.visHeroCard, c.visibility?.heroCard);
     check(q.visStats, c.visibility?.stats);
@@ -1108,6 +1163,17 @@ async function initQuickEdit() {
       c.hero.cardChecklist = parseHeroItems(q.cardItems.value);
       c.hero.cardAvatars = parseHeroAvatars(q.cardAvatars.value);
       c.hero.card.footer = q.cardFooter.value.trim();
+      c.hero.card.style = {
+        ...c.hero.card.style,
+        backgroundStart: getColorValue(q.cardBgStart),
+        backgroundEnd: getColorValue(q.cardBgEnd),
+        borderColor: getColorValue(q.cardBorder),
+        statusColor: getColorValue(q.statusColor),
+        statusBackground: getColorValue(q.statusBg),
+        statusDotColor: getColorValue(q.statusDot),
+        titleColor: getColorValue(q.cardTitleColor),
+        textColor: getColorValue(q.cardTextColor)
+      };
       const parsedSocial = parseSocialLines(q.social.value).filter(s => !!s.url);
       if (q.social.value.trim() && !parsedSocial.length) {
         throw new Error('Informe pelo menos uma rede com link, no formato: Nome | Link | Emoji');

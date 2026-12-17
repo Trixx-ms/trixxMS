@@ -6,6 +6,23 @@
     return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   }
 
+  const CARD_STYLE_DEFAULTS = {
+    backgroundStart: '#182742',
+    backgroundEnd: '#121d31',
+    borderColor: '#2a3c58',
+    statusColor: '#86efac',
+    statusBackground: '#1b3a31',
+    statusBorderColor: '#2f6b50',
+    statusDotColor: '#22c55e',
+    titleColor: '#ffffff',
+    textColor: '#a9b8cc',
+    checkColor: '#7fb0ff',
+    checkBackground: '#203457',
+    checkTextColor: '#dbe6f5',
+    footerColor: '#a9b8cc',
+    avatarBorderColor: '#121d31'
+  };
+
   const DEFAULT_SITE_CONTENT = {
     meta: { title: 'Minha Empresa - Serviços Profissionais' },
     brand: {
@@ -29,7 +46,8 @@
         statusIcon: '',
         title: 'Seu projeto em boas mãos',
         text: 'Do primeiro contato à entrega, acompanhamos cada etapa com cuidado e transparência.',
-        footer: 'Clientes satisfeitos'
+        footer: 'Clientes satisfeitos',
+        style: { ...CARD_STYLE_DEFAULTS }
       },
       cardChecklist: [
         { id: uid(), icon: '✓', iconImage: '', text: 'Orçamento sem compromisso' },
@@ -160,6 +178,7 @@
 
   window.SITE_CONTENT_KEY = SITE_CONTENT_KEY;
   window.DEFAULT_SITE_CONTENT = DEFAULT_SITE_CONTENT;
+  window.CARD_STYLE_DEFAULTS = CARD_STYLE_DEFAULTS;
   window.loadSiteContent = loadSiteContent;
   window.saveSiteContent = saveSiteContent;
   window.resetSiteContent = resetSiteContent;
