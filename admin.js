@@ -930,6 +930,22 @@ const BLOCK_DEFS = {
       { key: 'enabled', label: 'Mostrar no formulário', type: 'check' }
     ]
   },
+  socialLinks: {
+    title: 'Rede social',
+    table: 'socialLinksTableBody', empty: 'socialLinksEmpty',
+    get: c => Array.isArray(c.socialLinks) ? c.socialLinks : [],
+    set: (c, arr) => { c.socialLinks = arr; },
+    defaults: { network: 'custom', icon: '✦', label: '', url: '' },
+    fields: [
+      {
+        key: 'network', label: 'Rede', type: 'select',
+        options: SOCIAL_NETWORKS.map(n => ({ value: n.key, label: n.label }))
+      },
+      { key: 'icon', label: 'Ícone (emoji)', placeholder: 'Preenchido automaticamente' },
+      { key: 'label', label: 'Nome do botão', placeholder: 'Ex: Instagram' },
+      { key: 'url', label: 'Link', placeholder: 'https://... ou @usuario' }
+    ]
+  },
   adminOrderColumns: {
     title: 'Coluna dos pedidos',
     table: 'orderColumnsTableBody', empty: 'orderColumnsEmpty',
@@ -1083,6 +1099,36 @@ document.querySelectorAll('[data-add-block]').forEach(btn => {
   btn.addEventListener('click', () => openBlockModal(btn.dataset.addBlock));
 });
 
+const SOCIAL_PRESET_URLS = {
+  instagram: 'https://instagram.com/',
+  facebook: 'https://facebook.com/',
+  whatsapp: 'https://wa.me/5500000000000',
+  youtube: 'https://youtube.com/',
+  tiktok: 'https://tiktok.com/',
+  email: 'contato@suaempresa.com'
+};
+
+document.querySelectorAll('[data-social-preset]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const key = btn.dataset.socialPreset;
+    const net = SOCIAL_NETWORKS.find(n => n.key === key) || { key, label: key, icon: '✦' };
+    const c = getSiteContent();
+    if (!Array.isArray(c.socialLinks)) c.socialLinks = [];
+    c.socialLinks.push({
+      id: uid(),
+      network: key,
+      icon: net.icon,
+      label: net.label,
+      url: SOCIAL_PRESET_URLS[key] || ''
+    });
+    await setSiteContent(c);
+    renderBlocks();
+    applySiteContentForm();
+    siteContentFeedback.textContent = `Botão ${net.label} adicionado. Ajuste o link na tabela e salve.`;
+    siteContentFeedback.className = 'form-feedback success';
+  });
+});
+
 document.querySelectorAll('.admin-section').forEach(section => {
   section.addEventListener('click', async (e) => {
     const edit = e.target.closest('[data-block-edit]');
@@ -1127,6 +1173,7 @@ function normalizeContent(c) {
   c.features = withIds(c.features);
   c.contact = c.contact || {};
   c.contact.channels = withIds(c.contact.channels);
+  c.socialLinks = withIds(c.socialLinks);
   c.footer = c.footer || {};
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
@@ -1180,6 +1227,14 @@ const sc = {
   requestBtn: document.getElementById('scRequestBtn'),
   contactTitle: document.getElementById('scContactTitle'),
   contactSubtitle: document.getElementById('scContactSubtitle'),
+  contactCtaTitle: document.getElementById('scContactCtaTitle'),
+  contactCtaText: document.getElementById('scContactCtaText'),
+  contactCtaBtn: document.getElementById('scContactCtaBtn'),
+  visStats: document.getElementById('scVisStats'),
+  visFeatures: document.getElementById('scVisFeatures'),
+  visContactCta: document.getElementById('scVisContactCta'),
+  visSocial: document.getElementById('scVisSocial'),
+  visFooterLinks: document.getElementById('scVisFooterLinks'),
   footerCopyright: document.getElementById('scFooterCopyright'),
   footerNote: document.getElementById('scFooterNote'),
   advancedJson: document.getElementById('scAdvancedJson')
@@ -1229,6 +1284,16 @@ function applySiteContentForm() {
   setVal(sc.requestBtn, c.requestSection?.button);
   setVal(sc.contactTitle, c.contact?.title);
   setVal(sc.contactSubtitle, c.contact?.subtitle);
+  setVal(sc.contactCtaTitle, c.contact?.ctaTitle);
+  setVal(sc.contactCtaText, c.contact?.ctaText);
+  setVal(sc.contactCtaBtn, c.contact?.ctaButton);
+  const vis = c.visibility || {};
+  const setCheck = (el, val) => { if (el) el.checked = val !== false; };
+  setCheck(sc.visStats, vis.stats);
+  setCheck(sc.visFeatures, vis.features);
+  setCheck(sc.visContactCta, vis.contactCta);
+  setCheck(sc.visSocial, vis.social);
+  setCheck(sc.visFooterLinks, vis.footerLinks);
   setVal(sc.footerCopyright, c.footer?.copyright);
   setVal(sc.footerNote, c.footer?.note);
   setVal(sc.advancedJson, JSON.stringify(c, null, 2));
@@ -1269,6 +1334,16 @@ function collectSiteContent() {
   c.requestSection.button = getVal(sc.requestBtn).trim();
   c.contact.title = getVal(sc.contactTitle).trim();
   c.contact.subtitle = getVal(sc.contactSubtitle).trim();
+  c.contact.ctaTitle = getVal(sc.contactCtaTitle).trim();
+  c.contact.ctaText = getVal(sc.contactCtaText).trim();
+  c.contact.ctaButton = getVal(sc.contactCtaBtn).trim();
+  c.visibility = {
+    stats: !!(sc.visStats && sc.visStats.checked),
+    features: !!(sc.visFeatures && sc.visFeatures.checked),
+    contactCta: !!(sc.visContactCta && sc.visContactCta.checked),
+    social: !!(sc.visSocial && sc.visSocial.checked),
+    footerLinks: !!(sc.visFooterLinks && sc.visFooterLinks.checked)
+  };
   c.footer.copyright = getVal(sc.footerCopyright).trim();
   c.footer.note = getVal(sc.footerNote).trim();
 

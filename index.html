@@ -208,10 +208,11 @@
             </div>
           </div>
 
-          <div class="contact-cta-card">
-            <h3>Pronto para começar?</h3>
-            <p>Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.</p>
-            <button class="btn btn-primary" data-tab-link="solicitar">Solicitar serviço</button>
+          <div class="contact-cta-card" id="contactCtaCard">
+            <h3 id="contactCtaTitle">Pronto para começar?</h3>
+            <p id="contactCtaText">Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.</p>
+            <div class="social-links" id="contactSocialLinks"></div>
+            <button class="btn btn-primary" id="contactCtaBtn" data-tab-link="solicitar">Solicitar serviço</button>
           </div>
         </div>
       </section>
@@ -230,6 +231,7 @@
         </div>
         <p class="footer-tagline" id="footerTagline">Soluções simples para o seu dia a dia</p>
         <div class="footer-links" id="footerLinks"></div>
+        <div class="social-links social-links-footer" id="footerSocialLinks"></div>
       </div>
       <div class="footer-meta">
         <p id="footerCopyright">© 2026 Minha Empresa. Todos os direitos reservados.</p>
@@ -237,6 +239,44 @@
       </div>
     </div>
   </footer>
+
+  <!-- Quick edit (visible only for logged-in admin) -->
+  <button class="quick-edit-fab" id="quickEditFab" type="button" hidden>✎ Edição rápida</button>
+  <div class="quick-edit-overlay" id="quickEditOverlay" hidden>
+    <div class="quick-edit-panel" role="dialog" aria-modal="true" aria-labelledby="quickEditTitle">
+      <button class="quick-edit-close" id="quickEditClose" type="button" aria-label="Fechar">&times;</button>
+      <p class="eyebrow">Administrador</p>
+      <h2 class="section-title" id="quickEditTitle">Edição rápida</h2>
+      <p class="section-subtitle">Altere os principais textos, cores, fundo e botões de redes sociais sem sair do site.</p>
+      <form id="quickEditForm" class="quick-edit-form">
+        <div class="editor-grid">
+          <label class="field"><span>Nome da marca</span><input type="text" id="qeBrand"></label>
+          <label class="field"><span>Título da página</span><input type="text" id="qeMetaTitle"></label>
+        </div>
+        <div class="editor-grid">
+          <label class="field"><span>Cor principal</span><input type="text" id="qeAccent"></label>
+          <label class="field"><span>Cor de fundo</span><input type="text" id="qeBg"></label>
+        </div>
+        <label class="field"><span>Etiqueta do início</span><input type="text" id="qeEyebrow"></label>
+        <label class="field"><span>Título (antes do destaque)</span><input type="text" id="qePrefix"></label>
+        <label class="field"><span>Título em destaque</span><input type="text" id="qeHighlight"></label>
+        <label class="field"><span>Subtítulo do início</span><textarea id="qeSubtitle" rows="3"></textarea></label>
+        <label class="field"><span>Foto de fundo do início (URL)</span><input type="text" id="qeHeroBg" placeholder="https://... (deixe vazio para remover)"></label>
+        <label class="field"><span>Ou escolher foto</span><input type="file" id="qeHeroBgFile" accept="image/*"></label>
+        <label class="field"><span>Redes sociais (uma por linha: Nome | Link | Emoji)</span><textarea id="qeSocial" rows="4" placeholder="Instagram | https://instagram.com/ | 📸&#10;WhatsApp | https://wa.me/5500000000000 | 💬"></textarea></label>
+        <div class="toggle-grid">
+          <label class="toggle-row"><input type="checkbox" id="qeVisStats"><span>Estatísticas</span></label>
+          <label class="toggle-row"><input type="checkbox" id="qeVisFeatures"><span>Diferenciais</span></label>
+          <label class="toggle-row"><input type="checkbox" id="qeVisSocial"><span>Redes sociais</span></label>
+        </div>
+        <div class="quick-edit-actions">
+          <a class="btn btn-outline" href="admin.html">Painel completo</a>
+          <button class="btn btn-primary" type="submit">Salvar e aplicar</button>
+        </div>
+        <p class="form-feedback" id="quickEditFeedback" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

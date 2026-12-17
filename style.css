@@ -758,6 +758,36 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   transition: color var(--transition);
 }
 .contact-card-value a:hover { color: #fff; text-decoration: underline; }
+
+/* ========== Social buttons ========== */
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 20px;
+}
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform var(--transition), background-color var(--transition), border-color var(--transition);
+}
+.social-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(59,130,246,0.18);
+  border-color: rgba(59,130,246,0.5);
+}
+.social-icon { font-size: 17px; line-height: 1; }
+.social-links-footer { margin-top: 14px; }
+.social-links-footer .social-btn { padding: 7px 11px; font-size: 12px; background: rgba(255,255,255,0.03); }
+
 .contact-cta-card {
   background: linear-gradient(180deg, #1a2d4a 0%, #142238 100%);
   border: 1px solid #2d4463;
@@ -972,6 +1002,105 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   transform: translateY(-1px);
 }
 
+/* ========== Quick edit (admin only) ========== */
+.quick-edit-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 450;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  transition: transform var(--transition), background-color var(--transition);
+}
+.quick-edit-fab:hover { transform: translateY(-2px); background: var(--accent-hover); }
+.quick-edit-fab[hidden] { display: none; }
+
+.quick-edit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(2, 6, 14, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 28px 16px;
+  overflow-y: auto;
+}
+.quick-edit-overlay[hidden] { display: none; }
+.quick-edit-panel {
+  position: relative;
+  width: min(640px, 100%);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+}
+.quick-edit-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.quick-edit-panel .section-title { margin-bottom: 6px; }
+.quick-edit-panel .section-subtitle { margin-bottom: 20px; }
+.quick-edit-form .editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.quick-edit-form .toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 14px;
+  margin: 6px 0 12px;
+}
+.quick-edit-form .toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.quick-edit-form .toggle-row input { accent-color: var(--accent); }
+.quick-edit-form .field { margin-bottom: 13px; }
+.quick-edit-form .field > span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.quick-edit-form input[type="text"],
+.quick-edit-form textarea,
+.quick-edit-form input[type="file"] {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+.quick-edit-form textarea { resize: vertical; }
+.quick-edit-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
 /* ========== Responsive ========== */
 @media (max-width: 1020px) {
   .hero-inner { grid-template-columns: 1fr; }
@@ -1025,6 +1154,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .intro-logo-mark { width: 52px; height: 52px; font-size: 22px; border-radius: 14px; }
   .intro-skip { right: 16px; bottom: 16px; }
   .custom-tab-content .content-card { padding: 22px; }
+  .quick-edit-form .editor-grid,
+  .quick-edit-form .toggle-grid { grid-template-columns: 1fr; }
+  .quick-edit-panel { padding: 22px 18px; }
 }
 @media (max-width: 420px) {
   .brand-name { font-size: 17px; }

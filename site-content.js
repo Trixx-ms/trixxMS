@@ -67,7 +67,22 @@
         { id: uid(), network: 'whatsapp', icon: '📱', label: 'WhatsApp', value: '(00) 00000-0000' },
         { id: uid(), network: 'email', icon: '✉️', label: 'E-mail', value: 'contato@suaempresa.com' },
         { id: uid(), network: 'hours', icon: '🕒', label: 'Horário', value: 'Seg a Sex, 9h às 18h' }
-      ]
+      ],
+      ctaTitle: 'Pronto para começar?',
+      ctaText: 'Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.',
+      ctaButton: 'Solicitar serviço'
+    },
+    socialLinks: [
+      { id: uid(), network: 'instagram', icon: '📸', label: 'Instagram', url: 'https://instagram.com/' },
+      { id: uid(), network: 'facebook', icon: '📘', label: 'Facebook', url: 'https://facebook.com/' },
+      { id: uid(), network: 'whatsapp', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/5500000000000' }
+    ],
+    visibility: {
+      stats: true,
+      features: true,
+      contactCta: true,
+      social: true,
+      footerLinks: true
     },
     footer: {
       copyright: '© 2026 Minha Empresa. Todos os direitos reservados.',

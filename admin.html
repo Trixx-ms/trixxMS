@@ -171,6 +171,29 @@
 
         <div class="block-editor">
           <div class="block-head">
+            <div><h3>Redes sociais</h3><p>Botões clicáveis exibidos no contato e no rodapé.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="socialLinks">+ Adicionar</button>
+          </div>
+          <div class="social-presets">
+            <span>Atalhos:</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="instagram">Instagram</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="facebook">Facebook</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="whatsapp">WhatsApp</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="youtube">YouTube</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="tiktok">TikTok</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-social-preset="email">E-mail</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Ícone</th><th>Nome</th><th>Link</th><th>Ações</th></tr></thead>
+              <tbody id="socialLinksTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="socialLinksEmpty" style="display:none;">Nenhuma rede social cadastrada.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
             <div><h3>Canais de contato</h3><p>Telefone, e-mail, horário ou qualquer outro canal.</p></div>
             <button class="btn btn-primary btn-sm" data-add-block="channels">+ Adicionar</button>
           </div>
@@ -279,8 +302,23 @@
             <div class="editor-grid">
               <label class="field"><span>Título Contato</span><input type="text" id="scContactTitle"></label>
               <label class="field"><span>Subtítulo Contato</span><input type="text" id="scContactSubtitle"></label>
+              <label class="field"><span>Título do card de ação</span><input type="text" id="scContactCtaTitle"></label>
+              <label class="field"><span>Texto do card de ação</span><input type="text" id="scContactCtaText"></label>
+              <label class="field"><span>Botão do card de ação</span><input type="text" id="scContactCtaBtn"></label>
             </div>
             <p class="demo-note">Os canais de contato são gerenciados na seção “Blocos de conteúdo” abaixo.</p>
+          </details>
+
+          <details class="editor-group">
+            <summary>Visibilidade</summary>
+            <p class="demo-note">Escolha o que aparece no site. Desmarque para esconder sem apagar o conteúdo.</p>
+            <div class="toggle-grid">
+              <label class="toggle-row"><input type="checkbox" id="scVisStats"><span>Estatísticas no início</span></label>
+              <label class="toggle-row"><input type="checkbox" id="scVisFeatures"><span>Diferenciais</span></label>
+              <label class="toggle-row"><input type="checkbox" id="scVisContactCta"><span>Card de ação no contato</span></label>
+              <label class="toggle-row"><input type="checkbox" id="scVisSocial"><span>Botões de redes sociais</span></label>
+              <label class="toggle-row"><input type="checkbox" id="scVisFooterLinks"><span>Links do rodapé</span></label>
+            </div>
           </details>
 
           <details class="editor-group">

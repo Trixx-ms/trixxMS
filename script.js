@@ -89,6 +89,7 @@ function normalizeContent(c) {
   c.features = withIds(c.features);
   c.contact = c.contact || {};
   c.contact.channels = withIds(c.contact.channels);
+  c.socialLinks = withIds(c.socialLinks);
   c.footer = c.footer || {};
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
@@ -196,7 +197,25 @@ async function applyContent() {
   // Contact
   setText('contactTitle', c.contact?.title);
   setText('contactSubtitle', c.contact?.subtitle);
+  setText('contactCtaTitle', c.contact?.ctaTitle || 'Pronto para começar?');
+  setText('contactCtaText', c.contact?.ctaText || 'Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.');
+  const contactCtaBtn = document.getElementById('contactCtaBtn');
+  if (contactCtaBtn) contactCtaBtn.textContent = c.contact?.ctaButton || 'Solicitar serviço';
   renderContactChannels(c.contact);
+  renderSocialLinks(c.socialLinks);
+
+  // Visibility toggles (simple interactive control from admin)
+  const vis = c.visibility || {};
+  const toggleDisplay = (id, visible) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (visible === false) ? 'none' : '';
+  };
+  toggleDisplay('heroStats', vis.stats);
+  toggleDisplay('featuresGrid', vis.features);
+  toggleDisplay('contactCtaCard', vis.contactCta);
+  toggleDisplay('contactSocialLinks', vis.social);
+  toggleDisplay('footerSocialLinks', vis.social);
+  toggleDisplay('footerLinks', vis.footerLinks);
 
   // Footer
   setText('footerCopyright', c.footer?.copyright);
@@ -280,6 +299,32 @@ function renderFooterLinks(links) {
   if (!wrap) return;
   const list = Array.isArray(links) ? links : [];
   wrap.innerHTML = list.map(l => `<a href="${escapeHtml(l.url || '#')}">${escapeHtml(l.label || '')}</a>`).join('');
+}
+
+function socialHref(url) {
+  const value = String(url || '').trim();
+  if (!value) return '#';
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
+  if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(value)) return 'mailto:' + value;
+  if (/^\+?[\d\s()\-]{8,}$/.test(value)) return 'tel:' + value.replace(/[^\d+]/g, '');
+  return 'https://' + value.replace(/^\/+/, '');
+}
+
+function renderSocialLinks(links) {
+  const list = Array.isArray(links) ? links : [];
+  ['contactSocialLinks', 'footerSocialLinks'].forEach(id => {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    if (!list.length) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = list.map(s => {
+      const label = escapeHtml(s.label || s.network || 'Rede social');
+      const icon = escapeHtml(s.icon || '✦');
+      const href = escapeHtml(socialHref(s.url));
+      return `<a class="social-btn" href="${href}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
+        <span class="social-icon">${icon}</span><span class="social-label">${label}</span>
+      </a>`;
+    }).join('');
+  });
 }
 
 function normalizeTabBlocks(tab) {
@@ -768,9 +813,148 @@ function isMobileDevice() {
   // Re-render fields now that services are loaded
   renderRequestFields();
 
-  if (adminNavLink) adminNavLink.style.display = (await isAuthed()) ? 'inline-flex' : 'none';
+  const authed = await isAuthed();
+  if (adminNavLink) adminNavLink.style.display = authed ? 'inline-flex' : 'none';
+  if (authed) await initQuickEdit();
 
   // Deep-link initial tab via hash
   const hashTab = window.location.hash.replace('#', '');
   if (hashTab && document.getElementById(`tab-${hashTab}`)) switchTab(hashTab);
 })();
+
+// ========== Quick edit (admin only) ==========
+async function saveContent(c) {
+  if (window.Store && window.Store.isReady()) {
+    await window.Store.saveContent(c);
+    return;
+  }
+  if (typeof window.saveSiteContent === 'function') window.saveSiteContent(c);
+  else localStorage.setItem('site_demo_content_v1', JSON.stringify(c));
+}
+
+function parseSocialLines(text) {
+  return String(text || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line, i) => {
+      const [label, url, icon] = line.split('|').map(s => (s || '').trim());
+      return {
+        id: 'social_quick_' + i,
+        network: (label || 'custom').toLowerCase().replace(/\s+/g, ''),
+        label: label || 'Rede social',
+        url: url || '',
+        icon: icon || '✦'
+      };
+    });
+}
+
+function socialLines(c) {
+  const list = Array.isArray(c?.socialLinks) ? c.socialLinks : [];
+  return list.map(s => [s.label || '', s.url || '', s.icon || ''].join(' | ')).join('\n');
+}
+
+async function initQuickEdit() {
+  const fab = document.getElementById('quickEditFab');
+  const overlay = document.getElementById('quickEditOverlay');
+  const form = document.getElementById('quickEditForm');
+  const feedback = document.getElementById('quickEditFeedback');
+  if (!fab || !overlay || !form) return;
+
+  fab.hidden = false;
+
+  const q = {
+    brand: document.getElementById('qeBrand'),
+    metaTitle: document.getElementById('qeMetaTitle'),
+    accent: document.getElementById('qeAccent'),
+    bg: document.getElementById('qeBg'),
+    eyebrow: document.getElementById('qeEyebrow'),
+    prefix: document.getElementById('qePrefix'),
+    highlight: document.getElementById('qeHighlight'),
+    subtitle: document.getElementById('qeSubtitle'),
+    heroBg: document.getElementById('qeHeroBg'),
+    heroBgFile: document.getElementById('qeHeroBgFile'),
+    social: document.getElementById('qeSocial'),
+    visStats: document.getElementById('qeVisStats'),
+    visFeatures: document.getElementById('qeVisFeatures'),
+    visSocial: document.getElementById('qeVisSocial')
+  };
+
+  const close = () => { overlay.hidden = true; };
+  const open = () => {
+    const c = _cachedContent || getContent();
+    const set = (el, v) => { if (el) el.value = v ?? ''; };
+    const check = (el, v) => { if (el) el.checked = v !== false; };
+    set(q.brand, c.brand?.name);
+    set(q.metaTitle, c.meta?.title);
+    set(q.accent, c.theme?.accent);
+    set(q.bg, c.theme?.background);
+    set(q.eyebrow, c.hero?.eyebrow);
+    set(q.prefix, c.hero?.titlePrefix);
+    set(q.highlight, c.hero?.highlight);
+    set(q.subtitle, c.hero?.subtitle);
+    set(q.heroBg, c.hero?.backgroundImage);
+    set(q.social, socialLines(c));
+    check(q.visStats, c.visibility?.stats);
+    check(q.visFeatures, c.visibility?.features);
+    check(q.visSocial, c.visibility?.social);
+    feedback.textContent = '';
+    feedback.className = 'form-feedback';
+    overlay.hidden = false;
+  };
+
+  fab.addEventListener('click', open);
+  document.getElementById('quickEditClose')?.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay.hidden) close(); });
+
+  q.heroBgFile?.addEventListener('change', () => {
+    const file = q.heroBgFile.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      feedback.textContent = 'Escolha uma imagem válida.';
+      feedback.className = 'form-feedback error';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { q.heroBg.value = String(reader.result || ''); };
+    reader.readAsDataURL(file);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.textContent = 'Salvando...';
+    feedback.className = 'form-feedback';
+    try {
+      const c = JSON.parse(JSON.stringify(_cachedContent || getContent()));
+      c.brand = c.brand || {};
+      c.meta = c.meta || {};
+      c.theme = c.theme || {};
+      c.hero = c.hero || {};
+      c.visibility = c.visibility || {};
+
+      c.brand.name = q.brand.value.trim() || c.brand.name;
+      c.meta.title = q.metaTitle.value.trim() || c.meta.title;
+      c.theme.accent = q.accent.value.trim() || c.theme.accent;
+      c.theme.background = q.bg.value.trim() || c.theme.background;
+      c.hero.eyebrow = q.eyebrow.value.trim();
+      c.hero.titlePrefix = q.prefix.value;
+      c.hero.highlight = q.highlight.value.trim();
+      c.hero.subtitle = q.subtitle.value.trim();
+      c.hero.backgroundImage = q.heroBg.value.trim();
+      c.socialLinks = parseSocialLines(q.social.value);
+      c.visibility.stats = !!q.visStats.checked;
+      c.visibility.features = !!q.visFeatures.checked;
+      c.visibility.social = !!q.visSocial.checked;
+
+      await saveContent(c);
+      feedback.textContent = 'Salvo! Atualizando página...';
+      feedback.className = 'form-feedback success';
+      setTimeout(() => window.location.reload(), 500);
+    } catch (err) {
+      console.error(err);
+      feedback.textContent = 'Não foi possível salvar. Tente novamente.';
+      feedback.className = 'form-feedback error';
+    }
+  });
+}
