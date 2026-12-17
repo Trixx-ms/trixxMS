@@ -509,7 +509,7 @@ function normalizeTabBlocksForEditor(tab) {
 }
 
 function tabBlockLabel(type) {
-  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria' })[type] || type;
+  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', products: 'Loja / Produtos', reviews: 'Avaliações' })[type] || type;
 }
 
 function renderTabBlocksEditor() {
@@ -544,6 +544,25 @@ function renderTabBlocksEditor() {
     } else if (type === 'gallery') {
       const val = Array.isArray(block.urls) ? block.urls.join('\n') : (block.urls || '');
       fields = `<label class="field"><span>URLs das imagens (uma por linha)</span><textarea data-tb="${idx}" data-tbf="urls" rows="4" placeholder="https://foto1.jpg\nhttps://foto2.jpg">${escapeHtml(val)}</textarea></label>`;
+    } else if (type === 'products') {
+      const c = getSiteContent();
+      const count = Array.isArray(c.products) ? c.products.length : 0;
+      fields = `
+        <div class="editor-grid">
+          <label class="field"><span>Título da seção (opcional)</span><input type="text" data-tb="${idx}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Nossos produtos"></label>
+          <label class="field"><span>Texto do botão</span><input type="text" data-tb="${idx}" data-tbf="buttonLabel" value="${escapeHtml(block.buttonLabel || 'Pedir este produto')}" placeholder="Pedir este produto"></label>
+        </div>
+        <label class="field"><span>Modo</span>
+          <select data-tb="${idx}" data-tbf="mode">
+            <option value="order" ${(block.mode || 'order') === 'order' ? 'selected' : ''}>Pedir (vai para a aba Solicitar)</option>
+            <option value="cart" ${block.mode === 'cart' ? 'selected' : ''}>Carrinho</option>
+          </select>
+        </label>
+        <p class="form-note" style="margin-top:8px;">Os produtos exibidos vêm da seção <strong>Produtos</strong> do painel (${count} cadastrado${count === 1 ? '' : 's'}). Cadastre/edite produtos lá e eles aparecem aqui automaticamente.</p>`;
+    } else if (type === 'reviews') {
+      fields = `
+        <label class="field"><span>Título da seção (opcional)</span><input type="text" data-tb="${idx}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Avaliações dos clientes"></label>
+        <p class="form-note" style="margin-top:8px;">As avaliações exibidas vêm da seção <strong>Avaliações</strong> do painel.</p>`;
     }
     return `
       <div class="tab-block-item">
@@ -599,6 +618,12 @@ document.getElementById('tabBlocksList').addEventListener('click', async (e) => 
 document.getElementById('tabBlocksList').addEventListener('change', async (e) => {
   const imgInput = e.target.closest('[data-tb-file]');
   const vidInput = e.target.closest('[data-tb-vfile]');
+  const field = e.target.closest('[data-tb][data-tbf]');
+  if (field) {
+    const idx = Number(field.dataset.tb);
+    const key = field.dataset.tbf;
+    if (currentTabBlocks[idx]) currentTabBlocks[idx][key] = field.value;
+  }
   if (imgInput) {
     const idx = Number(imgInput.dataset.tbFile);
     const file = imgInput.files?.[0];
@@ -634,6 +659,8 @@ document.querySelectorAll('[data-add-tab-block]').forEach(btn => {
     if (type === 'video') block.url = '';
     if (type === 'button') { block.label = ''; block.url = ''; }
     if (type === 'gallery') block.urls = '';
+    if (type === 'products') { block.title = ''; block.buttonLabel = 'Pedir este produto'; block.mode = 'order'; }
+    if (type === 'reviews') { block.title = ''; }
     currentTabBlocks.push(block);
     renderTabBlocksEditor();
   });
