@@ -970,6 +970,20 @@ const BLOCK_DEFS = {
       { key: 'url', label: 'Link', placeholder: 'https://... ou @usuario' }
     ]
   },
+  products: {
+    title: 'Produto',
+    table: 'productsTableBody', empty: 'productsEmpty',
+    get: c => Array.isArray(c.products) ? c.products : [],
+    set: (c, arr) => { c.products = arr; },
+    defaults: { name: '', price: '', description: '', icon: '', image: '' },
+    fields: [
+      { key: 'name', label: 'Nome *', placeholder: 'Ex: Plano Básico' },
+      { key: 'price', label: 'Preço', placeholder: 'Ex: R$ 49,90' },
+      { key: 'description', label: 'Descrição', type: 'textarea', placeholder: 'Descreva o produto' },
+      { key: 'icon', label: 'Ícone (emoji)', placeholder: 'Ex: 📦' },
+      { key: 'image', label: 'Imagem (URL)', type: 'image', placeholder: 'https://...png (opcional)' }
+    ]
+  },
   adminOrderColumns: {
     title: 'Coluna dos pedidos',
     table: 'orderColumnsTableBody', empty: 'orderColumnsEmpty',
@@ -1242,6 +1256,7 @@ function normalizeContent(c) {
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
+  c.products = withIds(c.products);
   return c;
 }
 
@@ -1405,6 +1420,7 @@ function applySiteContentForm() {
   setCheck(sc.visContactCta, vis.contactCta);
   setCheck(sc.visSocial, vis.social);
   setCheck(sc.visFooterLinks, vis.footerLinks);
+  setCheck(sc.visProducts, vis.products);
   setVal(sc.footerCopyright, c.footer?.copyright);
   setVal(sc.footerNote, c.footer?.note);
   setVal(sc.advancedJson, JSON.stringify(c, null, 2));
@@ -1477,10 +1493,26 @@ function collectSiteContent() {
     features: !!(sc.visFeatures && sc.visFeatures.checked),
     contactCta: !!(sc.visContactCta && sc.visContactCta.checked),
     social: !!(sc.visSocial && sc.visSocial.checked),
-    footerLinks: !!(sc.visFooterLinks && sc.visFooterLinks.checked)
+    footerLinks: !!(sc.visFooterLinks && sc.visFooterLinks.checked),
+    products: !!(sc.visProducts && sc.visProducts.checked)
   };
   c.footer.copyright = getVal(sc.footerCopyright).trim();
   c.footer.note = getVal(sc.footerNote).trim();
+
+  // Coletar produtos dos blocos
+  const productsTable = document.getElementById('productsTableBody');
+  if (productsTable) {
+    const rows = productsTable.querySelectorAll('tr');
+    c.products = Array.from(rows).map(row => {
+      const cells = row.querySelectorAll('td');
+      return {
+        name: cells[0]?.querySelector('input')?.value.trim() || '',
+        price: cells[1]?.querySelector('input')?.value.trim() || '',
+        icon: cells[2]?.querySelector('input')?.value.trim() || '📦',
+        image: ''
+      };
+    }).filter(p => p.name);
+  }
 
   if (!Array.isArray(c.customTabs)) c.customTabs = [];
   return c;

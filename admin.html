@@ -388,6 +388,24 @@
           </details>
 
           <details class="editor-group">
+            <summary>Produtos</summary>
+            <p class="demo-note">Cadastro de produtos para exibição nas abas personalizadas.</p>
+            <button class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
+          </div>
+          <div class="block-editor">
+            <div class="block-head">
+              <div><h3>Produtos</h3><p>Liste e gerencie seus produtos.</p></div>
+              <button class="btn btn-ghost btn-sm" data-add-block="products">+ Adicionar</button>
+            </div>
+            <div class="table-wrap">
+              <table class="admin-table compact">
+                <thead><tr><th>Nome</th><th>Preço</th><th>Ícone</th><th>Ações</th></tr></thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+            <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
+          </div>
+          <details class="editor-group">
             <summary>Avançado (JSON)</summary>
             <p class="demo-note">Você pode editar todo o conteúdo diretamente em JSON, incluindo abas personalizadas.</p>
             <textarea id="scAdvancedJson" class="mono" rows="16" spellcheck="false"></textarea>
@@ -402,6 +420,37 @@
           </div>
           <p class="form-feedback" id="siteContentFeedback" aria-live="polite"></p>
         </form>
+      </section>
+
+      <!-- CARRINHO -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Carrinho</h2>
+            <p class="admin-subtitle">Itens selecionados para compra</p>
+          </div>
+        </div>
+        <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
+        <div class="cart-items" id="cartItems" style="display:none;"></div>
+        <div class="cart-footer" id="cartFooter" style="display:none;">
+          <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
+          <button class="btn btn-primary" id="cartCheckout">Finalizar compra</button>
+        </div>
+      </section>
+
+      <!-- AVALIAÇÕES -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Avaliações</h2>
+            <p class="admin-subtitle">Comentários de clientes sobre os produtos</p>
+          </div>
+        </div>
+        <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
+        <div class="reviews-list" id="reviewsList" style="display:none;"></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="addReview">+ Nova avaliação</button>
+        </div>
       </section>
 
       <!-- INTRO VIDEO -->
@@ -498,6 +547,7 @@
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="image">+ Foto</button>
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="video">+ Vídeo</button>
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="button">+ Botão</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="products">+ Loja/Produtos</button>
             </div>
           </div>
           <div id="tabBlocksList" class="tab-blocks-list"></div>

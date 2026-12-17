@@ -112,13 +112,22 @@
       { id: uid(), network: 'facebook', icon: '📘', label: 'Facebook', url: 'https://facebook.com/' },
       { id: uid(), network: 'whatsapp', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/5500000000000' }
     ],
+    products: [
+      { id: uid(), name: 'Plano Básico', price: 'R$ 49,90', description: 'Serviço inicial', icon: '📦', image: '' },
+      { id: uid(), name: 'Plano Premium', price: 'R$ 99,90', description: 'Serviço completo', icon: '✨', image: '' }
+    ],
+    reviews: [
+      { id: uid(), productId: 'products_1', userName: 'Cliente satisfeito', rating: 5, text: 'Ótimo serviço, entrega rápida!' },
+      { id: uid(), productId: 'products_2', userName: 'Maria S.', rating: 4, text: 'Bom custo-benefício' }
+    ],
     visibility: {
       heroCard: true,
       stats: true,
       features: true,
       contactCta: true,
       social: true,
-      footerLinks: true
+      footerLinks: true,
+      products: true
     },
     footer: {
       copyright: '© 2026 Minha Empresa. Todos os direitos reservados.',

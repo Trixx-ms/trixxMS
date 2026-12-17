@@ -468,9 +468,19 @@ function renderTabBlocksHtml(tab) {
       if (!urls.length) return '';
       return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
     }
+    if (type === 'products') {
+      const items = Array.isArray(block.items) ? block.items : [];
+      if (!items.length) return '<p class="content-empty">Nenhum produto adicionado ainda.</p>';
+      return `<div class="content-products">${items.map(p => `<div class="content-product"><h3>${escapeHtml(p.name || 'Produto')}</h3><p class="content-product-price">${escapeHtml(p.price || '')}</p><img src="${escapeHtml(p.image || '')}" alt="${escapeHtml(p.icon || '📦')}" class="content-product-img"></div>`).join('')}</div>`;
+    }
+    if (type === 'reviews') {
+      const items = Array.isArray(block.items) ? block.items : [];
+      if (!items.length) return '<p class="content-empty">Nenhuma avaliação adicionada ainda.</p>';
+      return `<div class="content-reviews">${items.map(r => `<div class="content-review"><span class="content-review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><strong>${escapeHtml(r.userName || 'Cliente')}</strong><p>${escapeHtml(r.text || '')}</p></div>`).join('')}</div>`;
+    }
+      const items = Array.isArray(block.items) ? block.items : [];
+      if (!items.length) return '<p class="content-empty">Nenhum produto adicionado ainda.</p>';
     if (type === 'video') {
-      const url = String(block.url || '').trim();
-      if (!url) return '';
       // YouTube embed (watch, embed, youtu.be, shorts, live)
       const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
       if (yt) {
@@ -900,6 +910,7 @@ function isMobileDevice() {
       try { video.load(); } catch (e) { /* ignore */ }
     }
     bindVideoEvents();
+    await applyContent();
   }
 
   fallbackTimer = setTimeout(finishIntro, 12000);
@@ -915,10 +926,47 @@ function isMobileDevice() {
   start();
 })();
 
-// ========== Init ==========
-(async function init() {
-  await applyContent();
-  await fillServiceOptions();
+// ========== Carrinho ==========
+let cartId = 'cart_' + (localStorage.getItem('site_demo_cart_session') || 'session1');
+
+function renderCart() {
+  const cart = loadJSON('site_demo_cart_v1', []);
+  const cartEmpty = document.getElementById('cartEmpty');
+  const cartItems = document.getElementById('cartItems');
+  const cartFooter = document.getElementById('cartFooter');
+  const cartTotal = document.getElementById('cartTotal');
+  const checkoutBtn = document.getElementById('cartCheckout');
+
+  if (!cart || !cart.length) {
+    if (cartEmpty) cartEmpty.style.display = 'block';
+    if (cartItems) cartItems.style.display = 'none';
+    if (cartFooter) cartFooter.style.display = 'none';
+    return;
+  }
+  if (cartEmpty) cartEmpty.style.display = 'none';
+  if (cartItems) cartItems.style.display = 'block';
+  if (cartFooter) cartFooter.style.display = 'block';
+
+  let total = 0;
+  cartItems.innerHTML = cart.map(item => {
+    const product = products.find(p => p.id === item.productId);
+    const priceStr = product ? product.price || '0' : '0';
+    const priceNum = Number(priceStr.replace(/[^0-9]/g, '') || '0') * item.quantity;
+    total += priceNum;
+    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">R$ ${priceNum.toFixed(2)}</span> <button class="btn btn-ghost btn-sm cart-remove" data-product-id="${item.productId}">Remover</button></div>`;
+  }).join('');
+
+  cartTotal.textContent = total.toFixed(2);
+  checkoutBtn.onclick = () => {
+    if (window.confirm('Confirmar pedido?')) {
+      // Aqui seria enviado para o Firebase/Backend
+      saveJSON(ORDERS_KEY, [...loadJSON(ORDERS_KEY, []), { id: uid(), items: cart, total, status: 'pendente', createdAt: new Date().toISOString() }]);
+      saveJSON('site_demo_cart_v1', []);
+      renderCart();
+    }
+  };
+}
+
   _cachedServices = await loadServices();
   renderServices();
   bindTabClicks();
@@ -1195,3 +1243,23 @@ async function initQuickEdit() {
     }
   });
 }
+
+// ========== Avaliações ==========
+function renderReviews(reviews) {
+  const wrapper = document.getElementById('reviewsList');
+  const empty = document.getElementById('reviewsEmpty');
+  if (!wrapper || !empty) return;
+  if (!reviews || !reviews.length) {
+    if (empty) empty.style.display = 'block';
+    if (wrapper) wrapper.style.display = 'none';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  if (wrapper) wrapper.style.display = 'block';
+  wrapper.innerHTML = reviews.map(r => {
+    const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+    return `<div class="review-item"><span class="review-stars">${stars}</span><strong>${escapeHtml(r.userName || 'Cliente')}</p><p>${escapeHtml(r.text || '')}</p></div>`;
+  }).join('');
+}
+
+// ========== Fim Avaliações ==========
