@@ -24,6 +24,23 @@
       secondaryButton: 'Ver serviços',
       secondaryButtonUrl: '#servicos',
       backgroundImage: '',
+      card: {
+        status: 'Atendimento ativo',
+        statusIcon: '',
+        title: 'Seu projeto em boas mãos',
+        text: 'Do primeiro contato à entrega, acompanhamos cada etapa com cuidado e transparência.',
+        footer: 'Clientes satisfeitos'
+      },
+      cardChecklist: [
+        { id: uid(), icon: '✓', iconImage: '', text: 'Orçamento sem compromisso' },
+        { id: uid(), icon: '✓', iconImage: '', text: 'Comunicação clara' },
+        { id: uid(), icon: '✓', iconImage: '', text: 'Entrega no prazo' }
+      ],
+      cardAvatars: [
+        { id: uid(), initial: 'A', color: '#3b82f6', image: '' },
+        { id: uid(), initial: 'B', color: '#10b981', image: '' },
+        { id: uid(), initial: 'C', color: '#f59e0b', image: '' }
+      ],
       stats: [
         { id: uid(), number: '100+', label: 'Clientes atendidos' },
         { id: uid(), number: '24h', label: 'Tempo de resposta' },
@@ -78,6 +95,7 @@
       { id: uid(), network: 'whatsapp', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/5500000000000' }
     ],
     visibility: {
+      heroCard: true,
       stats: true,
       features: true,
       contactCta: true,

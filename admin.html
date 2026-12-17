@@ -157,6 +157,34 @@
 
         <div class="block-editor">
           <div class="block-head">
+            <div><h3>Itens do card do início</h3><p>Os itens marcados com ✓ dentro do card lateral.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="heroChecklist">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Ícone</th><th>Item</th><th>Ações</th></tr></thead>
+              <tbody id="heroChecklistTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="heroChecklistEmpty" style="display:none;">Nenhum item cadastrado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Avatares do card</h3><p>Iniciais e cores exibidas no rodapé do card do início.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="heroAvatars">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Foto</th><th>Inicial</th><th>Cor</th><th>Ações</th></tr></thead>
+              <tbody id="heroAvatarsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="heroAvatarsEmpty" style="display:none;">Nenhum avatar cadastrado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
             <div><h3>Diferenciais</h3><p>Os cards de “Por que nos escolher”.</p></div>
             <button class="btn btn-primary btn-sm" data-add-block="features">+ Adicionar</button>
           </div>
@@ -287,7 +315,18 @@
               <label class="field"><span>Ou enviar foto de fundo</span><input type="file" id="scHeroBgFile" accept="image/*"></label>
             </div>
             <p class="demo-note">A foto de fundo aparece atrás da área principal (hero) da página inicial. Deixe vazio para usar o fundo padrão.</p>
-            <p class="demo-note">As estatísticas (números da página inicial) são gerenciadas na seção “Blocos de conteúdo” abaixo.</p>
+
+            <hr class="editor-divider">
+            <h4 class="editor-subtitle">Card do início</h4>
+            <p class="demo-note">Edite o card lateral da página inicial. Os itens com ✓ e as iniciais dos avatares são gerenciados na seção “Blocos de conteúdo” abaixo.</p>
+            <div class="editor-grid">
+              <label class="field"><span>Texto do selo (status)</span><input type="text" id="scHeroCardStatus" placeholder="Atendimento ativo"></label>
+              <label class="field"><span>Título do card</span><input type="text" id="scHeroCardTitle" placeholder="Seu projeto em boas mãos"></label>
+              <label class="field"><span>Ícone do selo (URL)</span><input type="text" id="scHeroCardStatusIcon" placeholder="https://...png (opcional)"></label>
+              <label class="field"><span>Ou enviar ícone do selo</span><input type="file" id="scHeroCardStatusIconFile" accept="image/*"></label>
+            </div>
+            <label class="field"><span>Descrição do card</span><textarea id="scHeroCardText" rows="3"></textarea></label>
+            <label class="field"><span>Texto ao lado dos avatares</span><input type="text" id="scHeroCardFooter" placeholder="Clientes satisfeitos"></label>
           </details>
 
           <details class="editor-group">
@@ -313,6 +352,7 @@
             <summary>Visibilidade</summary>
             <p class="demo-note">Escolha o que aparece no site. Desmarque para esconder sem apagar o conteúdo.</p>
             <div class="toggle-grid">
+              <label class="toggle-row"><input type="checkbox" id="scVisHeroCard"><span>Card do início</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisStats"><span>Estatísticas no início</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisFeatures"><span>Diferenciais</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisContactCta"><span>Card de ação no contato</span></label>

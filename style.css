@@ -254,6 +254,25 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   pointer-events: none;
   z-index: 0;
 }
+.status-icon-img-wrap {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 2px;
+}
+.status-icon-img-wrap[hidden] { display: none; }
+.status-icon-img-wrap img { width: 100%; height: 100%; object-fit: contain; }
+.check-icon-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.avatar-img { overflow: hidden; padding: 0; }
+.avatar-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 .hero.has-bg-image .hero-orb { opacity: 0.35; }
 .hero.has-bg-image .hero-grid { opacity: 0.25; }
 .hero-inner {

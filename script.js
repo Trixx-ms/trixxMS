@@ -86,6 +86,8 @@ function normalizeContent(c) {
   c = c || {};
   c.hero = c.hero || {};
   c.hero.stats = withIds(c.hero.stats);
+  c.hero.cardChecklist = withIds(c.hero.cardChecklist);
+  c.hero.cardAvatars = withIds(c.hero.cardAvatars);
   c.features = withIds(c.features);
   c.contact = c.contact || {};
   c.contact.channels = withIds(c.contact.channels);
@@ -157,6 +159,13 @@ async function applyContent() {
   setText('heroSubtitle', c.hero?.subtitle);
   setText('heroTitlePrefix', c.hero?.titlePrefix);
   setText('heroHighlight', c.hero?.highlight);
+  setText('heroCardStatus', c.hero?.card?.status);
+  renderHeroStatusIcon(c.hero?.card?.statusIcon);
+  setText('heroCardTitle', c.hero?.card?.title);
+  setText('heroCardText', c.hero?.card?.text);
+  setText('heroCardFooter', c.hero?.card?.footer);
+  renderHeroChecklist(c.hero?.cardChecklist);
+  renderHeroAvatars(c.hero?.cardAvatars);
 
   const heroSection = document.getElementById('inicio');
   const heroBgImage = (c.hero?.backgroundImage || '').trim();
@@ -210,6 +219,7 @@ async function applyContent() {
     const el = document.getElementById(id);
     if (el) el.style.display = (visible === false) ? 'none' : '';
   };
+  toggleDisplay('heroCard', vis.heroCard);
   toggleDisplay('heroStats', vis.stats);
   toggleDisplay('featuresGrid', vis.features);
   toggleDisplay('contactCtaCard', vis.contactCta);
@@ -224,6 +234,48 @@ async function applyContent() {
 
   // Custom tabs
   renderCustomTabs(c.customTabs || []);
+}
+
+function renderHeroStatusIcon(src) {
+  const dot = document.getElementById('heroCardStatusDot');
+  const iconWrap = document.getElementById('heroCardStatusIcon');
+  const url = String(src || '').trim();
+  if (!dot || !iconWrap) return;
+  if (url) {
+    iconWrap.innerHTML = `<img src="${escapeHtml(url)}" alt="">`;
+    iconWrap.hidden = false;
+    dot.style.display = 'none';
+  } else {
+    iconWrap.innerHTML = '';
+    iconWrap.hidden = true;
+    dot.style.display = '';
+  }
+}
+
+function renderHeroChecklist(items) {
+  const wrap = document.getElementById('heroCheckList');
+  if (!wrap) return;
+  const list = Array.isArray(items) ? items : [];
+  wrap.innerHTML = list.map(item => {
+    const image = String(item.iconImage || '').trim();
+    const icon = image
+      ? `<img class="check-icon-img" src="${escapeHtml(image)}" alt="">`
+      : `<span class="check-icon">${escapeHtml(item.icon || '✓')}</span>`;
+    return `<li>${icon}<span>${escapeHtml(item.text || '')}</span></li>`;
+  }).join('');
+}
+
+function renderHeroAvatars(items) {
+  const wrap = document.getElementById('heroAvatars');
+  if (!wrap) return;
+  const list = Array.isArray(items) ? items : [];
+  wrap.innerHTML = list.map(item => {
+    const image = String(item.image || '').trim();
+    if (image) return `<span class="avatar avatar-img"><img src="${escapeHtml(image)}" alt=""></span>`;
+    const color = String(item.color || '').trim();
+    const initial = escapeHtml(String(item.initial || '').trim().charAt(0).toUpperCase());
+    return `<span class="avatar"${color ? ` style="background:${escapeHtml(color)}"` : ''}>${initial}</span>`;
+  }).join('');
 }
 
 function renderDynamicStats(stats) {
@@ -886,6 +938,50 @@ function socialLines(c) {
   return list.map(s => [s.label || '', s.url || '', s.icon || ''].join(' | ')).join('\n');
 }
 
+function heroItemLines(items) {
+  const list = Array.isArray(items) ? items : [];
+  return list.map(item => [item.text || '', item.iconImage || item.icon || '✓'].join(' | ')).join('\n');
+}
+
+function parseHeroItems(text) {
+  return String(text || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line, i) => {
+      const [body, rawIcon] = line.split('|').map(s => (s || '').trim());
+      const icon = rawIcon || '✓';
+      const isImage = /^(data:image\/|https?:\/\/|\/[\w.-]+\.(png|jpe?g|gif|webp|svg))/i.test(icon);
+      return {
+        id: 'hero_item_quick_' + i,
+        text: body || 'Novo item',
+        icon: isImage ? '✓' : icon,
+        iconImage: isImage ? icon : ''
+      };
+    });
+}
+
+function heroAvatarLines(items) {
+  const list = Array.isArray(items) ? items : [];
+  return list.map(item => [item.initial || '', item.color || '', item.image || ''].join(' | ')).join('\n');
+}
+
+function parseHeroAvatars(text) {
+  return String(text || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line, i) => {
+      const [initial, color, image] = line.split('|').map(s => (s || '').trim());
+      return {
+        id: 'hero_avatar_quick_' + i,
+        initial: (initial || 'A').charAt(0).toUpperCase(),
+        color: color || '#3b82f6',
+        image
+      };
+    });
+}
+
 async function initQuickEdit() {
   const fab = document.getElementById('quickEditFab');
   const overlay = document.getElementById('quickEditOverlay');
@@ -906,7 +1002,16 @@ async function initQuickEdit() {
     subtitle: document.getElementById('qeSubtitle'),
     heroBg: document.getElementById('qeHeroBg'),
     heroBgFile: document.getElementById('qeHeroBgFile'),
+    cardStatus: document.getElementById('qeCardStatus'),
+    cardStatusIcon: document.getElementById('qeCardStatusIcon'),
+    cardStatusIconFile: document.getElementById('qeCardStatusIconFile'),
+    cardTitle: document.getElementById('qeCardTitle'),
+    cardText: document.getElementById('qeCardText'),
+    cardItems: document.getElementById('qeCardItems'),
+    cardAvatars: document.getElementById('qeCardAvatars'),
+    cardFooter: document.getElementById('qeCardFooter'),
     social: document.getElementById('qeSocial'),
+    visHeroCard: document.getElementById('qeVisHeroCard'),
     visStats: document.getElementById('qeVisStats'),
     visFeatures: document.getElementById('qeVisFeatures'),
     visSocial: document.getElementById('qeVisSocial')
@@ -926,7 +1031,15 @@ async function initQuickEdit() {
     set(q.highlight, c.hero?.highlight);
     set(q.subtitle, c.hero?.subtitle);
     set(q.heroBg, c.hero?.backgroundImage);
+    set(q.cardStatus, c.hero?.card?.status);
+    set(q.cardStatusIcon, c.hero?.card?.statusIcon);
+    set(q.cardTitle, c.hero?.card?.title);
+    set(q.cardText, c.hero?.card?.text);
+    set(q.cardItems, heroItemLines(c.hero?.cardChecklist));
+    set(q.cardAvatars, heroAvatarLines(c.hero?.cardAvatars));
+    set(q.cardFooter, c.hero?.card?.footer);
     set(q.social, socialLines(c));
+    check(q.visHeroCard, c.visibility?.heroCard);
     check(q.visStats, c.visibility?.stats);
     check(q.visFeatures, c.visibility?.features);
     check(q.visSocial, c.visibility?.social);
@@ -953,6 +1066,19 @@ async function initQuickEdit() {
     reader.readAsDataURL(file);
   });
 
+  q.cardStatusIconFile?.addEventListener('change', () => {
+    const file = q.cardStatusIconFile.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      feedback.textContent = 'Escolha uma imagem válida para o ícone do selo.';
+      feedback.className = 'form-feedback error';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { q.cardStatusIcon.value = String(reader.result || ''); };
+    reader.readAsDataURL(file);
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     feedback.textContent = 'Salvando...';
@@ -974,11 +1100,20 @@ async function initQuickEdit() {
       c.hero.highlight = q.highlight.value.trim();
       c.hero.subtitle = q.subtitle.value.trim();
       c.hero.backgroundImage = q.heroBg.value.trim();
+      c.hero.card = c.hero.card || {};
+      c.hero.card.status = q.cardStatus.value.trim();
+      c.hero.card.statusIcon = q.cardStatusIcon.value.trim();
+      c.hero.card.title = q.cardTitle.value.trim();
+      c.hero.card.text = q.cardText.value.trim();
+      c.hero.cardChecklist = parseHeroItems(q.cardItems.value);
+      c.hero.cardAvatars = parseHeroAvatars(q.cardAvatars.value);
+      c.hero.card.footer = q.cardFooter.value.trim();
       const parsedSocial = parseSocialLines(q.social.value).filter(s => !!s.url);
       if (q.social.value.trim() && !parsedSocial.length) {
         throw new Error('Informe pelo menos uma rede com link, no formato: Nome | Link | Emoji');
       }
       c.socialLinks = parsedSocial;
+      c.visibility.heroCard = !!q.visHeroCard.checked;
       c.visibility.stats = !!q.visStats.checked;
       c.visibility.features = !!q.visFeatures.checked;
       c.visibility.social = !!q.visSocial.checked;

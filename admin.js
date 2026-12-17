@@ -879,6 +879,30 @@ const BLOCK_DEFS = {
       { key: 'label', label: 'Legenda', placeholder: 'Ex: Clientes atendidos' }
     ]
   },
+  heroChecklist: {
+    title: 'Item do card',
+    table: 'heroChecklistTableBody', empty: 'heroChecklistEmpty',
+    get: c => Array.isArray(c.hero?.cardChecklist) ? c.hero.cardChecklist : [],
+    set: (c, arr) => { c.hero = c.hero || {}; c.hero.cardChecklist = arr; },
+    defaults: { icon: '✓', iconImage: '', text: 'Novo item' },
+    fields: [
+      { key: 'icon', label: 'Ícone (emoji ou texto)', placeholder: 'Ex: ✓' },
+      { key: 'iconImage', label: 'Ou ícone personalizado (URL)', type: 'image', placeholder: 'https://...png (opcional)' },
+      { key: 'text', label: 'Texto do item', placeholder: 'Ex: Orçamento sem compromisso' }
+    ]
+  },
+  heroAvatars: {
+    title: 'Avatar',
+    table: 'heroAvatarsTableBody', empty: 'heroAvatarsEmpty',
+    get: c => Array.isArray(c.hero?.cardAvatars) ? c.hero.cardAvatars : [],
+    set: (c, arr) => { c.hero = c.hero || {}; c.hero.cardAvatars = arr; },
+    defaults: { initial: 'A', color: '#3b82f6', image: '' },
+    fields: [
+      { key: 'image', label: 'Foto do avatar (URL)', type: 'image', placeholder: 'https://...png (opcional)' },
+      { key: 'initial', label: 'Inicial', placeholder: 'Ex: A' },
+      { key: 'color', label: 'Cor (hex)', placeholder: 'Ex: #3b82f6' }
+    ]
+  },
   features: {
     title: 'Diferencial',
     table: 'featuresTableBody', empty: 'featuresEmpty',
@@ -983,6 +1007,10 @@ function renderBlocks() {
       const cells = def.fields.map(f => {
         let value = String(item[f.key] ?? '');
         if (f.type === 'check') value = item[f.key] ? 'Sim' : 'Não';
+        if (f.type === 'image' && value) {
+          return `<td><img class="cell-image" src="${escapeHtml(value)}" alt=""></td>`;
+        }
+        if (f.type === 'image') return `<td><span class="cell-sub">-</span></td>`;
         if (f.key === 'network') {
           value = value ? (SOCIAL_NETWORKS.find(n => n.key === value)?.label || value) : (SOCIAL_NETWORKS.find(n => n.key === inferNetworkKey(item.label))?.label || '-');
         }
@@ -1034,6 +1062,12 @@ function openBlockModal(type, item = null) {
     if (f.type === 'textarea') {
       return `<label class="field"><span>${escapeHtml(f.label)}</span><textarea data-block-key="${f.key}" rows="3" placeholder="${escapeHtml(f.placeholder || '')}">${escapeHtml(value)}</textarea></label>`;
     }
+    if (f.type === 'image') {
+      return `<label class="field"><span>${escapeHtml(f.label)}</span>
+        <input type="text" data-block-key="${f.key}" value="${escapeHtml(value)}" placeholder="${escapeHtml(f.placeholder || '')}">
+        <input type="file" accept="image/*" data-block-file-key="${f.key}" class="block-file-input">
+      </label>`;
+    }
     return `<label class="field"><span>${escapeHtml(f.label)}</span><input type="text" data-block-key="${f.key}" value="${escapeHtml(value)}" placeholder="${escapeHtml(f.placeholder || '')}"></label>`;
   }).join('');
 
@@ -1056,6 +1090,27 @@ function openBlockModal(type, item = null) {
       if (label) label.value = columnSelect.selectedOptions[0]?.textContent || label.value;
     });
   }
+
+  blockFields.querySelectorAll('[data-block-file-key]').forEach(fileInput => {
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        blockFeedback.textContent = 'Escolha uma imagem válida.';
+        blockFeedback.className = 'form-feedback error';
+        fileInput.value = '';
+        return;
+      }
+      const target = blockFields.querySelector(`[data-block-key="${fileInput.dataset.blockFileKey}"]`);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (target) target.value = String(reader.result || '');
+        blockFeedback.textContent = 'Ícone carregado. Clique em "Salvar bloco" para aplicar.';
+        blockFeedback.className = 'form-feedback success';
+      };
+      reader.readAsDataURL(file);
+    });
+  });
 
   openModal(blockModal);
   setTimeout(() => blockFields.querySelector('input, textarea, select')?.focus(), 50);
@@ -1175,6 +1230,8 @@ function normalizeContent(c) {
   c = c || {};
   c.hero = c.hero || {};
   c.hero.stats = withIds(c.hero.stats);
+  c.hero.cardChecklist = withIds(c.hero.cardChecklist);
+  c.hero.cardAvatars = withIds(c.hero.cardAvatars);
   c.features = withIds(c.features);
   c.contact = c.contact || {};
   c.contact.channels = withIds(c.contact.channels);
@@ -1223,6 +1280,12 @@ const sc = {
   heroPrimaryBtn: document.getElementById('scHeroPrimaryBtn'),
   heroSecondaryBtn: document.getElementById('scHeroSecondaryBtn'),
   heroSubtitle: document.getElementById('scHeroSubtitle'),
+  heroCardStatus: document.getElementById('scHeroCardStatus'),
+  heroCardTitle: document.getElementById('scHeroCardTitle'),
+  heroCardText: document.getElementById('scHeroCardText'),
+  heroCardFooter: document.getElementById('scHeroCardFooter'),
+  heroCardStatusIcon: document.getElementById('scHeroCardStatusIcon'),
+  heroCardStatusIconFile: document.getElementById('scHeroCardStatusIconFile'),
   heroBg: document.getElementById('scHeroBg'),
   heroBgFile: document.getElementById('scHeroBgFile'),
   servicesTitle: document.getElementById('scServicesTitle'),
@@ -1235,6 +1298,7 @@ const sc = {
   contactCtaTitle: document.getElementById('scContactCtaTitle'),
   contactCtaText: document.getElementById('scContactCtaText'),
   contactCtaBtn: document.getElementById('scContactCtaBtn'),
+  visHeroCard: document.getElementById('scVisHeroCard'),
   visStats: document.getElementById('scVisStats'),
   visFeatures: document.getElementById('scVisFeatures'),
   visContactCta: document.getElementById('scVisContactCta'),
@@ -1279,6 +1343,12 @@ function applySiteContentForm() {
   setVal(sc.heroPrimaryBtn, c.hero?.primaryButton);
   setVal(sc.heroSecondaryBtn, c.hero?.secondaryButton);
   setVal(sc.heroSubtitle, c.hero?.subtitle);
+  setVal(sc.heroCardStatus, c.hero?.card?.status);
+  setVal(sc.heroCardTitle, c.hero?.card?.title);
+  setVal(sc.heroCardText, c.hero?.card?.text);
+  setVal(sc.heroCardFooter, c.hero?.card?.footer);
+  setVal(sc.heroCardStatusIcon, c.hero?.card?.statusIcon);
+  if (sc.heroCardStatusIconFile) sc.heroCardStatusIconFile.value = '';
   setVal(sc.heroBg, c.hero?.backgroundImage);
   if (sc.heroBgFile) sc.heroBgFile.value = '';
 
@@ -1294,6 +1364,7 @@ function applySiteContentForm() {
   setVal(sc.contactCtaBtn, c.contact?.ctaButton);
   const vis = c.visibility || {};
   const setCheck = (el, val) => { if (el) el.checked = val !== false; };
+  setCheck(sc.visHeroCard, vis.heroCard);
   setCheck(sc.visStats, vis.stats);
   setCheck(sc.visFeatures, vis.features);
   setCheck(sc.visContactCta, vis.contactCta);
@@ -1329,6 +1400,12 @@ function collectSiteContent() {
   c.hero.primaryButton = getVal(sc.heroPrimaryBtn).trim();
   c.hero.secondaryButton = getVal(sc.heroSecondaryBtn).trim();
   c.hero.subtitle = getVal(sc.heroSubtitle).trim();
+  c.hero.card = c.hero.card || {};
+  c.hero.card.status = getVal(sc.heroCardStatus).trim();
+  c.hero.card.title = getVal(sc.heroCardTitle).trim();
+  c.hero.card.text = getVal(sc.heroCardText).trim();
+  c.hero.card.footer = getVal(sc.heroCardFooter).trim();
+  c.hero.card.statusIcon = getVal(sc.heroCardStatusIcon).trim();
   c.hero.backgroundImage = getVal(sc.heroBg).trim();
   // stats, features, channels e links são gerenciados na seção de blocos
 
@@ -1343,6 +1420,7 @@ function collectSiteContent() {
   c.contact.ctaText = getVal(sc.contactCtaText).trim();
   c.contact.ctaButton = getVal(sc.contactCtaBtn).trim();
   c.visibility = {
+    heroCard: !!(sc.visHeroCard && sc.visHeroCard.checked),
     stats: !!(sc.visStats && sc.visStats.checked),
     features: !!(sc.visFeatures && sc.visFeatures.checked),
     contactCta: !!(sc.visContactCta && sc.visContactCta.checked),
@@ -1460,6 +1538,26 @@ if (sc.heroBgFile) {
     reader.onload = () => {
       sc.heroBg.value = String(reader.result || '');
       siteContentFeedback.textContent = 'Foto de fundo carregada. Clique em "Salvar conteúdo" para aplicar.';
+      siteContentFeedback.className = 'form-feedback success';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (sc.heroCardStatusIconFile) {
+  sc.heroCardStatusIconFile.addEventListener('change', async () => {
+    const file = sc.heroCardStatusIconFile.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      siteContentFeedback.textContent = 'Selecione uma imagem válida para o ícone do selo.';
+      siteContentFeedback.className = 'form-feedback error';
+      sc.heroCardStatusIconFile.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      sc.heroCardStatusIcon.value = String(reader.result || '');
+      siteContentFeedback.textContent = 'Ícone do selo carregado. Clique em "Salvar conteúdo" para aplicar.';
       siteContentFeedback.className = 'form-feedback success';
     };
     reader.readAsDataURL(file);

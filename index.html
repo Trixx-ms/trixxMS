@@ -97,25 +97,17 @@
             </div>
           </div>
           <div class="hero-visual">
-            <div class="hero-card">
+            <div class="hero-card" id="heroCard">
               <div class="hero-card-top">
-                <span class="status-pill"><span class="status-dot"></span>Atendimento ativo</span>
+                <span class="status-pill"><span class="status-dot" id="heroCardStatusDot"></span><span class="status-icon-img-wrap" id="heroCardStatusIcon" hidden></span><span id="heroCardStatus">Atendimento ativo</span></span>
               </div>
               <div class="hero-card-body">
                 <h3 id="heroCardTitle">Seu projeto em boas mãos</h3>
                 <p id="heroCardText">Do primeiro contato à entrega, acompanhamos cada etapa com cuidado e transparência.</p>
-                <ul class="check-list" id="heroCheckList">
-                  <li><span class="check-icon">✓</span><span>Orçamento sem compromisso</span></li>
-                  <li><span class="check-icon">✓</span><span>Comunicação clara</span></li>
-                  <li><span class="check-icon">✓</span><span>Entrega no prazo</span></li>
-                </ul>
+                <ul class="check-list" id="heroCheckList"></ul>
               </div>
               <div class="hero-card-footer">
-                <div class="avatar-stack" aria-hidden="true">
-                  <span class="avatar" style="background:#3b82f6;">A</span>
-                  <span class="avatar" style="background:#10b981;">B</span>
-                  <span class="avatar" style="background:#f59e0b;">C</span>
-                </div>
+                <div class="avatar-stack" id="heroAvatars" aria-hidden="true"></div>
                 <span class="hero-card-footer-text" id="heroCardFooter">Clientes satisfeitos</span>
               </div>
             </div>
@@ -263,8 +255,17 @@
         <label class="field"><span>Subtítulo do início</span><textarea id="qeSubtitle" rows="3"></textarea></label>
         <label class="field"><span>Foto de fundo do início (URL)</span><input type="text" id="qeHeroBg" placeholder="https://... (deixe vazio para remover)"></label>
         <label class="field"><span>Ou escolher foto</span><input type="file" id="qeHeroBgFile" accept="image/*"></label>
+        <label class="field"><span>Selo do card</span><input type="text" id="qeCardStatus" placeholder="Atendimento ativo"></label>
+        <label class="field"><span>Ícone do selo (URL)</span><input type="text" id="qeCardStatusIcon" placeholder="https://...png (opcional)"></label>
+        <label class="field"><span>Ou enviar ícone do selo</span><input type="file" id="qeCardStatusIconFile" accept="image/*"></label>
+        <label class="field"><span>Título do card</span><input type="text" id="qeCardTitle" placeholder="Seu projeto em boas mãos"></label>
+        <label class="field"><span>Descrição do card</span><textarea id="qeCardText" rows="2"></textarea></label>
+        <label class="field"><span>Itens do card (um por linha: Texto | Ícone ou URL)</span><textarea id="qeCardItems" rows="3" placeholder="Orçamento sem compromisso | ✓&#10;Comunicação clara | https://...png"></textarea></label>
+        <label class="field"><span>Avatares (um por linha: Inicial | Cor | URL da foto)</span><textarea id="qeCardAvatars" rows="3" placeholder="A | #3b82f6 |&#10;B | #10b981 | https://...png"></textarea></label>
+        <label class="field"><span>Texto dos avatares</span><input type="text" id="qeCardFooter" placeholder="Clientes satisfeitos"></label>
         <label class="field"><span>Redes sociais (uma por linha: Nome | Link | Emoji)</span><textarea id="qeSocial" rows="4" placeholder="Instagram | https://instagram.com/ | 📸&#10;WhatsApp | https://wa.me/5500000000000 | 💬"></textarea></label>
         <div class="toggle-grid">
+          <label class="toggle-row"><input type="checkbox" id="qeVisHeroCard"><span>Card do início</span></label>
           <label class="toggle-row"><input type="checkbox" id="qeVisStats"><span>Estatísticas</span></label>
           <label class="toggle-row"><input type="checkbox" id="qeVisFeatures"><span>Diferenciais</span></label>
           <label class="toggle-row"><input type="checkbox" id="qeVisSocial"><span>Redes sociais</span></label>
