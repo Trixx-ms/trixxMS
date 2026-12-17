@@ -9,3 +9,4 @@ window.FIREBASE_CONFIG = {
   appId: "1:69347558699:web:f88a086f51cd725d80316e",
   measurementId: "G-HD7EPZV8QY"
 };
+

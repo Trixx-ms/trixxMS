@@ -232,11 +232,37 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   padding: 72px 0 40px;
   overflow: hidden;
   border-bottom: 1px solid rgba(255,255,255,0.05);
+  background-color: var(--bg);
+  background-image: var(--hero-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 .hero-bg {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
+}
+.hero.has-bg-image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(11, 18, 32, 0.84) 0%, rgba(11, 18, 32, 0.62) 42%, rgba(11, 18, 32, 0.38) 100%),
+    linear-gradient(180deg, rgba(11, 18, 32, 0.35) 0%, rgba(11, 18, 32, 0.65) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.hero.has-bg-image .hero-orb { opacity: 0.35; }
+.hero.has-bg-image .hero-grid { opacity: 0.25; }
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 40px;
+  align-items: center;
 }
 .hero-orb {
   position: absolute;
@@ -262,13 +288,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(ellipse 70% 80% at 30% 30%, black 0%, transparent 100%);
-}
-.hero-inner {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 40px;
-  align-items: center;
 }
 .eyebrow {
   display: inline-flex;
@@ -786,7 +805,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .content-gallery .content-media { margin: 0; }
 .content-gallery .content-media img { height: 220px; }
 .content-video { margin: 0 0 18px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #000; aspect-ratio: 16/9; }
-.content-video iframe, .content-video video { width: 100%; height: 100%; display: block; }
+.content-video iframe, .content-video video { width: 100%; height: 100%; display: block; border: 0; }
+.content-video video { object-fit: contain; background: #000; }
 .content-action { margin: 8px 0 18px; }
 
 /* ========== Footer ========== */

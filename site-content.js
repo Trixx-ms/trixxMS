@@ -23,6 +23,7 @@
       primaryButtonUrl: '#solicitar',
       secondaryButton: 'Ver serviços',
       secondaryButtonUrl: '#servicos',
+      backgroundImage: '',
       stats: [
         { id: uid(), number: '100+', label: 'Clientes atendidos' },
         { id: uid(), number: '24h', label: 'Tempo de resposta' },

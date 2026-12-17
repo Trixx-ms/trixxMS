@@ -1171,6 +1171,8 @@ const sc = {
   heroPrimaryBtn: document.getElementById('scHeroPrimaryBtn'),
   heroSecondaryBtn: document.getElementById('scHeroSecondaryBtn'),
   heroSubtitle: document.getElementById('scHeroSubtitle'),
+  heroBg: document.getElementById('scHeroBg'),
+  heroBgFile: document.getElementById('scHeroBgFile'),
   servicesTitle: document.getElementById('scServicesTitle'),
   servicesSubtitle: document.getElementById('scServicesSubtitle'),
   requestTitle: document.getElementById('scRequestTitle'),
@@ -1217,6 +1219,8 @@ function applySiteContentForm() {
   setVal(sc.heroPrimaryBtn, c.hero?.primaryButton);
   setVal(sc.heroSecondaryBtn, c.hero?.secondaryButton);
   setVal(sc.heroSubtitle, c.hero?.subtitle);
+  setVal(sc.heroBg, c.hero?.backgroundImage);
+  if (sc.heroBgFile) sc.heroBgFile.value = '';
 
   setVal(sc.servicesTitle, c.servicesSection?.title);
   setVal(sc.servicesSubtitle, c.servicesSection?.subtitle);
@@ -1255,6 +1259,7 @@ function collectSiteContent() {
   c.hero.primaryButton = getVal(sc.heroPrimaryBtn).trim();
   c.hero.secondaryButton = getVal(sc.heroSecondaryBtn).trim();
   c.hero.subtitle = getVal(sc.heroSubtitle).trim();
+  c.hero.backgroundImage = getVal(sc.heroBg).trim();
   // stats, features, channels e links são gerenciados na seção de blocos
 
   c.servicesSection.title = getVal(sc.servicesTitle).trim();
@@ -1355,6 +1360,26 @@ if (sc.brandLogoFile) {
     reader.onload = () => {
       sc.brandLogo.value = String(reader.result || '');
       siteContentFeedback.textContent = 'Logo carregada. Clique em "Salvar conteúdo" para aplicar.';
+      siteContentFeedback.className = 'form-feedback success';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (sc.heroBgFile) {
+  sc.heroBgFile.addEventListener('change', async () => {
+    const file = sc.heroBgFile.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      siteContentFeedback.textContent = 'Selecione uma imagem válida para o fundo.';
+      siteContentFeedback.className = 'form-feedback error';
+      sc.heroBgFile.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      sc.heroBg.value = String(reader.result || '');
+      siteContentFeedback.textContent = 'Foto de fundo carregada. Clique em "Salvar conteúdo" para aplicar.';
       siteContentFeedback.className = 'form-feedback success';
     };
     reader.readAsDataURL(file);

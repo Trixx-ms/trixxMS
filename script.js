@@ -157,6 +157,18 @@ async function applyContent() {
   setText('heroTitlePrefix', c.hero?.titlePrefix);
   setText('heroHighlight', c.hero?.highlight);
 
+  const heroSection = document.getElementById('inicio');
+  const heroBgImage = (c.hero?.backgroundImage || '').trim();
+  if (heroSection) {
+    if (heroBgImage) {
+      heroSection.style.setProperty('--hero-bg-image', `url("${heroBgImage.replace(/"/g, '\\"')}")`);
+      heroSection.classList.add('has-bg-image');
+    } else {
+      heroSection.style.removeProperty('--hero-bg-image');
+      heroSection.classList.remove('has-bg-image');
+    }
+  }
+
   const primaryBtn = document.getElementById('heroPrimaryBtn');
   if (primaryBtn) {
     primaryBtn.textContent = c.hero?.primaryButton || 'Solicitar serviço';
@@ -302,16 +314,17 @@ function renderTabBlocksHtml(tab) {
     if (type === 'video') {
       const url = String(block.url || '').trim();
       if (!url) return '';
-      // YouTube embed
-      const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      // YouTube embed (watch, embed, youtu.be, shorts, live)
+      const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
       if (yt) {
-        return `<div class="content-video"><iframe src="https://www.youtube.com/embed/${escapeHtml(yt[1])}" title="Vídeo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+        return `<div class="content-video"><iframe src="https://www.youtube.com/embed/${escapeHtml(yt[1])}?rel=0" title="Vídeo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
       }
-      const vimeo = url.match(/vimeo\.com\/(\d+)/);
+      const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
       if (vimeo) {
-        return `<div class="content-video"><iframe src="https://player.vimeo.com/video/${escapeHtml(vimeo[1])}" title="Vídeo" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+        return `<div class="content-video"><iframe src="https://player.vimeo.com/video/${escapeHtml(vimeo[1])}" title="Vídeo" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
       }
-      return `<div class="content-video"><video controls playsinline src="${escapeHtml(url)}"></video></div>`;
+      const safeUrl = escapeHtml(url);
+      return `<div class="content-video"><video controls playsinline preload="metadata" src="${safeUrl}"></video></div>`;
     }
     if (type === 'button') {
       const label = escapeHtml(block.label || 'Clique aqui');
@@ -345,7 +358,12 @@ function renderCustomTabs(customTabs) {
     panel.className = 'tab-panel';
     panel.id = `tab-${tab.id}`;
     const bg = (tab.backgroundImage || '').trim();
-    if (bg) panel.style.backgroundImage = `url('${bg.replace(/'/g, "\\'")}')`;
+    if (bg) {
+      panel.style.backgroundImage = `linear-gradient(rgba(11,18,32,0.55), rgba(11,18,32,0.72)), url('${bg.replace(/'/g, "\\'")}')`;
+      panel.style.backgroundSize = 'cover';
+      panel.style.backgroundPosition = 'center';
+      panel.style.backgroundRepeat = 'no-repeat';
+    }
     panel.innerHTML = `
       <section class="section custom-tab-content">
         <div class="container">
