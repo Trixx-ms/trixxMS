@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Empresa - Serviços Profissionais</title>
+  <meta name="description" content="Serviços profissionais com atendimento rápido e personalizado. Solicite seu orçamento.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Intro / Loading Video -->
+  <div class="intro-overlay" id="introOverlay" aria-label="Introdução">
+    <video class="intro-video" id="introVideo" autoplay muted playsinline preload="auto">
+      <source id="introVideoSource" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
+    </video>
+    <div class="intro-shade"></div>
+    <div class="intro-content">
+      <div class="intro-brand">
+        <div class="intro-logo-mark" aria-hidden="true">
+          <span id="introBrandInitial">M</span>
+        </div>
+        <span class="intro-brand-text" id="introBrandText">Minha Empresa</span>
+      </div>
+      <div class="intro-loading">
+        <div class="intro-loading-bar"><div class="intro-loading-bar-fill" id="introLoadingFill"></div></div>
+        <p class="intro-loading-text"><span class="intro-spinner"></span>Carregando experiência...</p>
+      </div>
+    </div>
+    <button class="intro-skip" id="introSkip" type="button" aria-label="Pular introdução">Pular</button>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#inicio" aria-label="Início">
+        <span class="brand-mark" id="brandMark">M</span>
+        <span class="brand-name" id="brandName">Minha Empresa</span>
+      </a>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainNav">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
+        <div class="nav-tabs" id="navTabs">
+          <button class="nav-tab active" data-tab="inicio">Início</button>
+          <button class="nav-tab" data-tab="servicos">Serviços</button>
+          <button class="nav-tab" data-tab="solicitar">Solicitar</button>
+          <button class="nav-tab" data-tab="contato">Contato</button>
+          <!-- abas personalizadas entram aqui -->
+        </div>
+        <div class="nav-actions">
+          <a class="btn btn-ghost btn-sm admin-nav-link" id="adminNavLink" href="admin.html" style="display:none;">Painel Admin</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB: Início / Hero -->
+    <section class="tab-panel active" id="tab-inicio">
+      <section class="hero" id="inicio">
+        <div class="hero-bg" aria-hidden="true">
+          <div class="hero-orb hero-orb-1"></div>
+          <div class="hero-orb hero-orb-2"></div>
+          <div class="hero-grid"></div>
+        </div>
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow" id="heroEyebrow">Qualidade e confiança</p>
+            <h1 class="hero-title" id="heroTitle">
+              <span id="heroTitlePrefix">Serviços feitos para </span><span class="highlight" id="heroHighlight">você</span>
+            </h1>
+            <p class="hero-subtitle" id="heroSubtitle">
+              Oferecemos soluções profissionais com atendimento rápido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.
+            </p>
+            <div class="hero-actions">
+              <a href="#solicitar" class="btn btn-primary" id="heroPrimaryBtn" data-tab-link="solicitar">Solicitar serviço</a>
+              <a href="#servicos" class="btn btn-outline" id="heroSecondaryBtn" data-tab-link="servicos">Ver serviços</a>
+            </div>
+            <div class="hero-stats" id="heroStats">
+              <div class="stat">
+                <span class="stat-number" id="stat1Number">100+</span>
+                <span class="stat-label" id="stat1Label">Clientes atendidos</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number" id="stat2Number">24h</span>
+                <span class="stat-label" id="stat2Label">Tempo de resposta</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number" id="stat3Number">5★</span>
+                <span class="stat-label" id="stat3Label">Avaliação média</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="hero-card">
+              <div class="hero-card-top">
+                <span class="status-pill"><span class="status-dot"></span>Atendimento ativo</span>
+              </div>
+              <div class="hero-card-body">
+                <h3 id="heroCardTitle">Seu projeto em boas mãos</h3>
+                <p id="heroCardText">Do primeiro contato à entrega, acompanhamos cada etapa com cuidado e transparência.</p>
+                <ul class="check-list" id="heroCheckList">
+                  <li><span class="check-icon">✓</span><span>Orçamento sem compromisso</span></li>
+                  <li><span class="check-icon">✓</span><span>Comunicação clara</span></li>
+                  <li><span class="check-icon">✓</span><span>Entrega no prazo</span></li>
+                </ul>
+              </div>
+              <div class="hero-card-footer">
+                <div class="avatar-stack" aria-hidden="true">
+                  <span class="avatar" style="background:#3b82f6;">A</span>
+                  <span class="avatar" style="background:#10b981;">B</span>
+                  <span class="avatar" style="background:#f59e0b;">C</span>
+                </div>
+                <span class="hero-card-footer-text" id="heroCardFooter">Clientes satisfeitos</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Destaques / benefícios -->
+      <section class="section section-muted">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Por que nos escolher</p>
+              <h2 class="section-title">Atendimento que faz a diferença</h2>
+              <p class="section-subtitle">Trabalhamos com foco em qualidade, prazo e confiança.</p>
+            </div>
+          </div>
+          <div class="features-grid" id="featuresGrid">
+            <!-- renderizado via JS -->
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB: Serviços -->
+    <section class="tab-panel" id="tab-servicos">
+      <section class="section">
+        <div class="container">
+          <div class="section-head section-head-row">
+            <div>
+              <p class="eyebrow">O que fazemos</p>
+              <h2 class="section-title" id="servicesTitle">Nossos serviços</h2>
+              <p class="section-subtitle" id="servicesSubtitle">Escolha o serviço ideal para sua necessidade</p>
+            </div>
+          </div>
+          <div class="services-grid" id="servicesGrid">
+            <!-- cards renderizados via JS -->
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB: Solicitar -->
+    <section class="tab-panel" id="tab-solicitar">
+      <section class="section">
+        <div class="container request-layout">
+          <div class="request-info">
+            <p class="eyebrow">Pedido</p>
+            <h2 class="section-title" id="requestTitle">Solicite um serviço</h2>
+            <p class="section-subtitle" id="requestSubtitle">Preencha as informações abaixo e nossa equipe retornará o mais rápido possível.</p>
+
+            <div class="info-box">
+              <h3>Como funciona</h3>
+              <ol class="steps-list">
+                <li><span class="step-num">1</span><span>Você envia sua solicitação com os detalhes.</span></li>
+                <li><span class="step-num">2</span><span>Nossa equipe analisa e confirma o pedido.</span></li>
+                <li><span class="step-num">3</span><span>Você acompanha o status até a conclusão.</span></li>
+              </ol>
+            </div>
+
+            <div class="info-box info-box-soft">
+              <p class="info-box-label">Dica</p>
+              <p>Quanto mais detalhes você informar, mais rápido conseguimos te atender.</p>
+            </div>
+          </div>
+
+          <div class="request-form-wrap">
+            <form class="form-card" id="requestForm" novalidate>
+              <div id="requestFields"></div>
+              <p class="form-note">Ao enviar, sua solicitação será registrada para nossa equipe. Entraremos em contato em breve.</p>
+              <button type="submit" class="btn btn-primary btn-full" id="requestSubmitBtn">Enviar solicitação</button>
+              <p class="form-feedback" id="requestFeedback" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB: Contato -->
+    <section class="tab-panel" id="tab-contato">
+      <section class="section">
+        <div class="container contact-layout">
+          <div>
+            <p class="eyebrow">Contato</p>
+            <h2 class="section-title" id="contactTitle">Fale conosco</h2>
+            <p class="section-subtitle" id="contactSubtitle">Estamos prontos para ajudar.</p>
+
+            <div class="contact-cards" id="contactCards">
+              <!-- renderizado via JS -->
+            </div>
+          </div>
+
+          <div class="contact-cta-card">
+            <h3>Pronto para começar?</h3>
+            <p>Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.</p>
+            <button class="btn btn-primary" data-tab-link="solicitar">Solicitar serviço</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Custom tabs container (rendered by JS) -->
+    <div id="customTabPanels"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="brand brand-footer">
+          <span class="brand-mark" id="footerBrandMark">M</span>
+          <span class="brand-name" id="footerBrandName">Minha Empresa</span>
+        </div>
+        <p class="footer-tagline" id="footerTagline">Soluções simples para o seu dia a dia</p>
+        <div class="footer-links" id="footerLinks"></div>
+      </div>
+      <div class="footer-meta">
+        <p id="footerCopyright">© 2026 Minha Empresa. Todos os direitos reservados.</p>
+        <p class="footer-note" id="footerNote">Feito com dedicação.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=2"></script>
+  <script src="site-content.js?v=2"></script>
+  <script src="firebase-store.js?v=2"></script>
+  <script src="script.js?v=2"></script>
+</body>
+</html>

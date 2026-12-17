@@ -1,0 +1,758 @@
+// ========== Storage keys ==========
+const SERVICES_KEY = 'site_demo_services_v1';
+const ORDERS_KEY = 'site_demo_orders_v1';
+const SETTINGS_KEY = 'site_demo_settings_v1';
+const AUTH_KEY = 'site_demo_admin_auth_v1';
+
+// ========== Defaults ==========
+const DEFAULT_SERVICES = [
+  { id: uid(), name: 'Consultoria', description: 'Análise personalizada para entender sua necessidade e indicar a melhor solução.', price: 'A partir de R$ 150', tag: 'Popular', icon: '💡' },
+  { id: uid(), name: 'Desenvolvimento', description: 'Criação de soluções sob medida com foco em qualidade e resultado.', price: 'Sob orçamento', tag: 'Sob medida', icon: '🛠️' },
+  { id: uid(), name: 'Manutenção e Suporte', description: 'Acompanhamento contínuo, ajustes e suporte para manter tudo funcionando bem.', price: 'Planos mensais', tag: 'Suporte', icon: '🔧' }
+];
+
+function uid() {
+  return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+function saveJSON(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+async function loadServices() {
+  if (window.Store) {
+    const data = await window.Store.getServices();
+    if (Array.isArray(data) && data.length) return data;
+    // No modo Firebase, mostrar padrões em memória (sem gravar) se ainda não houver cadastro.
+    const seeded = DEFAULT_SERVICES.map(s => ({ ...s }));
+    if (!window.Store.isReady()) await window.Store.saveServices(seeded);
+    return seeded;
+  }
+  const data = loadJSON(SERVICES_KEY, null);
+  if (Array.isArray(data)) return data;
+  const seeded = DEFAULT_SERVICES.map(s => ({ ...s }));
+  saveJSON(SERVICES_KEY, seeded);
+  return seeded;
+}
+
+function loadOrders() {
+  const data = loadJSON(ORDERS_KEY, []);
+  return Array.isArray(data) ? data : [];
+}
+function saveOrders(orders) { saveJSON(ORDERS_KEY, orders); }
+
+async function isAuthed() {
+  if (window.Store && window.Store.isReady()) {
+    const session = await window.Store.getSession();
+    return !!session;
+  }
+  return localStorage.getItem(AUTH_KEY) === '1';
+}
+
+// ========== DOM ==========
+const navTabs = document.getElementById('navTabs');
+const menuToggle = document.getElementById('menuToggle');
+const mainNav = document.getElementById('mainNav');
+const servicesGrid = document.getElementById('servicesGrid');
+const requestFieldsWrap = document.getElementById('requestFields');
+const requestForm = document.getElementById('requestForm');
+const requestFeedback = document.getElementById('requestFeedback');
+const adminNavLink = document.getElementById('adminNavLink');
+
+// ========== Content ==========
+function withIds(list) {
+  return Array.isArray(list) ? list.map((x, i) => ({ ...x, id: x.id || ('auto_' + i) })) : list;
+}
+
+function normalizeContent(c) {
+  c = c || {};
+  c.hero = c.hero || {};
+  c.hero.stats = withIds(c.hero.stats);
+  c.features = withIds(c.features);
+  c.contact = c.contact || {};
+  c.contact.channels = withIds(c.contact.channels);
+  c.footer = c.footer || {};
+  c.footer.links = withIds(c.footer.links);
+  c.requestFields = withIds(c.requestFields);
+  c.adminOrderColumns = withIds(c.adminOrderColumns);
+  return c;
+}
+
+function getContent() {
+  const c = (typeof window.loadSiteContent === 'function') ? window.loadSiteContent() : (window.DEFAULT_SITE_CONTENT || {});
+  return normalizeContent(c);
+}
+
+async function loadContent() {
+  if (window.Store) {
+    try { return normalizeContent(await window.Store.getContent()); } catch (e) { console.error(e); }
+  }
+  return getContent();
+}
+
+async function applyContent() {
+  const c = await loadContent();
+  _cachedContent = c;
+
+  // Theme
+  if (c.theme) {
+    if (c.theme.accent) document.documentElement.style.setProperty('--accent', c.theme.accent);
+    if (c.theme.background) document.documentElement.style.setProperty('--bg', c.theme.background);
+  }
+
+  // Meta / brand
+  if (c.meta?.title) document.title = c.meta.title;
+  const brandName = c.brand?.name || 'Minha Empresa';
+  const nameEl = document.getElementById('brandName');
+  const footerNameEl = document.getElementById('footerBrandName');
+  const introBrand = document.getElementById('introBrandText');
+  if (nameEl) nameEl.textContent = brandName;
+  if (footerNameEl) footerNameEl.textContent = brandName;
+  if (introBrand) introBrand.textContent = brandName;
+
+  const mark = (brandName.trim().charAt(0) || 'M').toUpperCase();
+  const logoUrl = (c.brand?.logoUrl || '').trim();
+  const brandMark = document.getElementById('brandMark');
+  const footerMark = document.getElementById('footerBrandMark');
+  const introMark = document.getElementById('introBrandInitial');
+  const applyMark = (el) => {
+    if (!el) return;
+    if (logoUrl) {
+      el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`;
+      el.classList.add('has-logo');
+    } else {
+      el.textContent = mark;
+      el.classList.remove('has-logo');
+    }
+  };
+  applyMark(brandMark);
+  applyMark(footerMark);
+  applyMark(introMark);
+
+  const taglineEl = document.getElementById('footerTagline');
+  if (taglineEl) taglineEl.textContent = c.brand?.tagline || '';
+
+  // Hero
+  const setText = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.textContent = val; };
+  setText('heroEyebrow', c.hero?.eyebrow);
+  setText('heroSubtitle', c.hero?.subtitle);
+  setText('heroTitlePrefix', c.hero?.titlePrefix);
+  setText('heroHighlight', c.hero?.highlight);
+
+  const primaryBtn = document.getElementById('heroPrimaryBtn');
+  if (primaryBtn) {
+    primaryBtn.textContent = c.hero?.primaryButton || 'Solicitar serviço';
+    primaryBtn.setAttribute('data-tab-link', 'solicitar');
+  }
+  const secondaryBtn = document.getElementById('heroSecondaryBtn');
+  if (secondaryBtn) {
+    secondaryBtn.textContent = c.hero?.secondaryButton || 'Ver serviços';
+    secondaryBtn.setAttribute('data-tab-link', 'servicos');
+  }
+
+  renderDynamicStats(c.hero?.stats);
+  renderFeatures(c.features);
+
+  // Services section
+  setText('servicesTitle', c.servicesSection?.title);
+  setText('servicesSubtitle', c.servicesSection?.subtitle);
+
+  // Request section
+  setText('requestTitle', c.requestSection?.title);
+  setText('requestSubtitle', c.requestSection?.subtitle);
+  const reqBtn = document.getElementById('requestSubmitBtn');
+  if (reqBtn) reqBtn.textContent = c.requestSection?.button || 'Enviar solicitação';
+
+  // Contact
+  setText('contactTitle', c.contact?.title);
+  setText('contactSubtitle', c.contact?.subtitle);
+  renderContactChannels(c.contact);
+
+  // Footer
+  setText('footerCopyright', c.footer?.copyright);
+  setText('footerNote', c.footer?.note);
+  renderFooterLinks(c.footer?.links);
+
+  // Custom tabs
+  renderCustomTabs(c.customTabs || []);
+}
+
+function renderDynamicStats(stats) {
+  const wrap = document.getElementById('heroStats');
+  if (!wrap) return;
+  const list = Array.isArray(stats) ? stats : [];
+  if (!list.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = list.map(s => `
+    <div class="stat">
+      <span class="stat-number">${escapeHtml(s.number || '')}</span>
+      <span class="stat-label">${escapeHtml(s.label || '')}</span>
+    </div>
+  `).join('');
+}
+
+function renderFeatures(features) {
+  const grid = document.getElementById('featuresGrid');
+  if (!grid) return;
+  const list = Array.isArray(features)
+    ? features
+    : [
+        { icon: '⚡', title: 'Agilidade', description: 'Resposta rápida e processos simples para você não perder tempo.' },
+        { icon: '🛡️', title: 'Confiança', description: 'Transparência em cada etapa, do orçamento à entrega final.' },
+        { icon: '🎯', title: 'Personalizado', description: 'Soluções pensadas para a sua necessidade real.' },
+        { icon: '💬', title: 'Suporte', description: 'Acompanhamento próximo para tirar dúvidas quando você precisar.' }
+      ];
+  if (!list.length) { grid.innerHTML = ''; return; }
+  grid.innerHTML = list.map(f => `
+    <article class="feature-card">
+      <div class="feature-icon">${escapeHtml(f.icon || '✦')}</div>
+      <h3>${escapeHtml(f.title || '')}</h3>
+      <p>${escapeHtml(f.description || '')}</p>
+    </article>
+  `).join('');
+}
+
+function renderContactChannels(contact) {
+  const wrap = document.getElementById('contactCards');
+  if (!wrap) return;
+  let list = Array.isArray(contact?.channels) ? contact.channels : [];
+  if (!list.length) {
+    // Compatibilidade com o formato antigo
+    list = [
+      { icon: '📱', label: 'WhatsApp / Telefone', value: contact?.whatsapp || '-' },
+      { icon: '✉️', label: 'E-mail', value: contact?.email || '-' },
+      { icon: '🕒', label: 'Horário', value: contact?.hours || '-' }
+    ].filter(x => x.value !== '-');
+  }
+  if (!list.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = list.map(ch => {
+    const value = String(ch.value || '');
+    let href = '';
+    if (/^https?:\/\//i.test(value)) href = value;
+    else if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(value)) href = 'mailto:' + value;
+    else if (/^\+?[\d\s()\-]{8,}$/.test(value)) href = 'tel:' + value.replace(/[^\d+]/g, '');
+    const valueHtml = href
+      ? `<a href="${escapeHtml(href)}" target="${href.startsWith('http') ? '_blank' : '_self'}" rel="noopener noreferrer">${escapeHtml(value)}</a>`
+      : escapeHtml(value);
+    return `
+      <div class="contact-card">
+        <div class="contact-card-icon">${escapeHtml(ch.icon || '✦')}</div>
+        <div>
+          <p class="contact-card-label">${escapeHtml(ch.label || '')}</p>
+          <p class="contact-card-value">${valueHtml}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFooterLinks(links) {
+  const wrap = document.getElementById('footerLinks');
+  if (!wrap) return;
+  const list = Array.isArray(links) ? links : [];
+  wrap.innerHTML = list.map(l => `<a href="${escapeHtml(l.url || '#')}">${escapeHtml(l.label || '')}</a>`).join('');
+}
+
+function normalizeTabBlocks(tab) {
+  if (Array.isArray(tab?.blocks) && tab.blocks.length) return tab.blocks;
+  const text = String(tab?.content || '').trim();
+  return text ? [{ type: 'text', value: text }] : [];
+}
+
+function renderTabBlocksHtml(tab) {
+  const blocks = normalizeTabBlocks(tab);
+  if (!blocks.length) return '<p class="content-empty">Nenhum conteúdo adicionado ainda.</p>';
+  return blocks.map(block => {
+    const type = block?.type || 'text';
+    if (type === 'heading') {
+      return `<h3 class="content-heading">${escapeHtml(block.value || '')}</h3>`;
+    }
+    if (type === 'text') {
+      const text = escapeHtml(block.value || '').replace(/\n/g, '<br>');
+      return text ? `<div class="content-text">${text}</div>` : '';
+    }
+    if (type === 'image') {
+      const url = escapeHtml(block.url || '');
+      if (!url) return '';
+      const caption = block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : '';
+      return `<figure class="content-media"><img src="${url}" alt="${escapeHtml(block.caption || 'Imagem')}" loading="lazy">${caption}</figure>`;
+    }
+    if (type === 'gallery') {
+      const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s => s.trim()).filter(Boolean);
+      if (!urls.length) return '';
+      return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
+    }
+    if (type === 'video') {
+      const url = String(block.url || '').trim();
+      if (!url) return '';
+      // YouTube embed
+      const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      if (yt) {
+        return `<div class="content-video"><iframe src="https://www.youtube.com/embed/${escapeHtml(yt[1])}" title="Vídeo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+      }
+      const vimeo = url.match(/vimeo\.com\/(\d+)/);
+      if (vimeo) {
+        return `<div class="content-video"><iframe src="https://player.vimeo.com/video/${escapeHtml(vimeo[1])}" title="Vídeo" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+      }
+      return `<div class="content-video"><video controls playsinline src="${escapeHtml(url)}"></video></div>`;
+    }
+    if (type === 'button') {
+      const label = escapeHtml(block.label || 'Clique aqui');
+      const url = escapeHtml(block.url || '#');
+      return `<div class="content-action"><a class="btn btn-primary" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
+    }
+    return '';
+  }).join('');
+}
+
+function renderCustomTabs(customTabs) {
+  if (!navTabs) return;
+
+  // Remove previously generated custom tab buttons
+  navTabs.querySelectorAll('[data-custom-tab="true"]').forEach(el => el.remove());
+
+  // Remove previously generated panels
+  document.getElementById('customTabPanels').innerHTML = '';
+
+  const tabs = Array.isArray(customTabs) ? customTabs : [];
+  tabs.forEach(tab => {
+    if (!tab || !tab.id || !tab.label) return;
+    const btn = document.createElement('button');
+    btn.className = 'nav-tab';
+    btn.dataset.tab = tab.id;
+    btn.dataset.customTab = 'true';
+    btn.textContent = tab.label;
+    navTabs.appendChild(btn);
+
+    const panel = document.createElement('section');
+    panel.className = 'tab-panel';
+    panel.id = `tab-${tab.id}`;
+    const bg = (tab.backgroundImage || '').trim();
+    if (bg) panel.style.backgroundImage = `url('${bg.replace(/'/g, "\\'")}')`;
+    panel.innerHTML = `
+      <section class="section custom-tab-content">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Conteúdo</p>
+            <h2 class="section-title">${escapeHtml(tab.label)}</h2>
+          </div>
+          <div class="content-card">
+            <div class="content-body">${renderTabBlocksHtml(tab)}</div>
+          </div>
+        </div>
+      </section>
+    `;
+    document.getElementById('customTabPanels').appendChild(panel);
+  });
+
+  // Rebind tab clicks
+  bindTabClicks();
+}
+
+// ========== Tabs ==========
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.id === `tab-${tabId}`);
+  });
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  closeMenu();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function bindTabClicks() {
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('[data-tab-link]').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchTab(el.dataset.tabLink);
+    });
+  });
+}
+
+function closeMenu() {
+  if (!mainNav || !menuToggle) return;
+  mainNav.classList.remove('open');
+  menuToggle.setAttribute('aria-expanded', 'false');
+}
+
+if (menuToggle) {
+  menuToggle.addEventListener('click', () => {
+    const isOpen = mainNav.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', (e) => {
+    const targetId = anchor.getAttribute('href');
+    if (!targetId || targetId === '#') return;
+    const target = document.querySelector(targetId);
+    if (target) {
+      e.preventDefault();
+      const top = target.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  });
+});
+
+// ========== Services ==========
+async function renderServices() {
+  const services = _cachedServices && _cachedServices.length ? _cachedServices : await loadServices();
+  _cachedServices = services;
+  if (!servicesGrid) return;
+
+  if (!services.length) {
+    servicesGrid.innerHTML = `
+      <div class="content-card" style="grid-column:1/-1;">
+        <p style="color:var(--text-muted)">Nenhum serviço cadastrado ainda.</p>
+      </div>`;
+    return;
+  }
+
+  servicesGrid.innerHTML = services.map(s => `
+    <article class="service-card" data-service="${escapeHtml(s.name)}">
+      <div class="service-icon">${escapeHtml(s.icon || '✦')}</div>
+      <h3>${escapeHtml(s.name || 'Serviço')}</h3>
+      <p>${escapeHtml(s.description || '')}</p>
+      <div class="service-meta">
+        <span class="service-price">${escapeHtml(s.price || 'Sob orçamento')}</span>
+        ${s.tag ? `<span class="service-tag">${escapeHtml(s.tag)}</span>` : ''}
+      </div>
+      <button class="btn btn-outline btn-full" data-request-service="${escapeHtml(s.name)}">Solicitar</button>
+    </article>
+  `).join('');
+
+  servicesGrid.querySelectorAll('[data-request-service]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.requestService;
+      const select = document.getElementById('req_service');
+      if (select) {
+        const match = Array.from(select.options).find(o => o.value === name || o.textContent === name);
+        if (match) select.value = match.value;
+      }
+      switchTab('solicitar');
+    });
+  });
+}
+
+let _cachedServices = [];
+let _cachedContent = null;
+
+function currentRequestFields() {
+  const c = _cachedContent || getContent();
+  const list = Array.isArray(c.requestFields) ? c.requestFields : [];
+  return list.filter(f => f.enabled !== false && f.key);
+}
+
+function renderRequestFields() {
+  if (!requestFieldsWrap) return;
+  const fields = currentRequestFields();
+  const services = _cachedServices || [];
+
+  if (!fields.length) {
+    requestFieldsWrap.innerHTML = '<p class="form-note">Nenhum campo configurado. Adicione campos no painel administrativo.</p>';
+    return;
+  }
+
+  requestFieldsWrap.innerHTML = fields.map(f => {
+    const id = 'req_' + f.key;
+    const label = escapeHtml(f.label || f.key) + (f.required ? ' *' : '');
+    const required = f.required ? 'required' : '';
+    let control;
+    if (f.type === 'service') {
+      control = `
+        <select id="${id}" data-field-key="${escapeHtml(f.key)}" ${required}>
+          <option value="">Selecione um serviço</option>
+          ${services.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')}
+        </select>`;
+    } else if (f.type === 'textarea') {
+      control = `<textarea id="${id}" data-field-key="${escapeHtml(f.key)}" rows="5" placeholder="${escapeHtml(f.placeholder || '')}" ${required}></textarea>`;
+    } else {
+      const type = ['tel', 'email', 'number', 'date'].includes(f.type) ? f.type : 'text';
+      control = `<input type="${type}" id="${id}" data-field-key="${escapeHtml(f.key)}" placeholder="${escapeHtml(f.placeholder || '')}" ${required}>`;
+    }
+    return `<label class="field"><span>${label}</span>${control}</label>`;
+  }).join('');
+}
+
+async function fillServiceOptions() {
+  _cachedServices = await loadServices();
+  renderRequestFields();
+}
+
+// ========== Orders ==========
+async function createOrder(data) {
+  if (window.Store) {
+    return await window.Store.createOrder(data);
+  }
+  const orders = loadOrders();
+  const order = {
+    id: 'PED-' + new Date().getFullYear() + '-' + String(orders.length + 1).padStart(4, '0'),
+    ...data,
+    status: 'pendente',
+    createdAt: new Date().toISOString()
+  };
+  orders.unshift(order);
+  saveOrders(orders);
+  return order;
+}
+
+function showRequestFeedback(msg, type = '') {
+  if (!requestFeedback) return;
+  requestFeedback.textContent = msg;
+  requestFeedback.className = `form-feedback ${type}`;
+}
+
+if (requestForm) {
+  requestForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const fields = currentRequestFields();
+    const data = {};
+    const missing = [];
+
+    if (!fields.length) {
+      showRequestFeedback('Nenhum campo de solicitação está disponível no momento.', 'error');
+      return;
+    }
+
+    fields.forEach(f => {
+      const el = requestFieldsWrap.querySelector(`[data-field-key="${CSS.escape(f.key)}"]`);
+      const value = el ? String(el.value || '').trim() : '';
+      data[f.key] = value;
+      if (f.required && !value) missing.push(f.label || f.key);
+    });
+
+    if (missing.length) {
+      showRequestFeedback('Preencha os campos obrigatórios: ' + missing.join(', ') + '.', 'error');
+      return;
+    }
+
+    try {
+      const order = await createOrder(data);
+      requestForm.reset();
+      showRequestFeedback(`Solicitação ${order.id} enviada! Entraremos em contato em breve.`, 'success');
+    } catch (err) {
+      console.error(err);
+      showRequestFeedback('Não foi possível enviar a solicitação. Tente novamente.', 'error');
+    }
+  });
+}
+
+// ========== Intro video ==========
+const INTRO_VIDEO_DESKTOP_KEY = 'introVideoDesktopBlob';
+const INTRO_VIDEO_MOBILE_KEY = 'introVideoMobileBlob';
+const IDB_NAME = 'site_demo_admin_db';
+const IDB_STORE = 'assets';
+const DEFAULT_VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+
+function normalizeSettings(raw) {
+  const base = { introEnabled: true, desktop: { source: 'url', url: DEFAULT_VIDEO }, mobile: { source: 'url', url: '' } };
+  if (!raw || typeof raw !== 'object') return base;
+  const s = { ...base, introEnabled: typeof raw.introEnabled === 'boolean' ? raw.introEnabled : true };
+  if (raw.desktop && typeof raw.desktop === 'object') {
+    s.desktop = { source: raw.desktop.source === 'upload' ? 'upload' : 'url', url: typeof raw.desktop.url === 'string' ? raw.desktop.url : DEFAULT_VIDEO };
+  }
+  if (raw.mobile && typeof raw.mobile === 'object') {
+    s.mobile = { source: raw.mobile.source === 'upload' ? 'upload' : 'url', url: typeof raw.mobile.url === 'string' ? raw.mobile.url : '' };
+  }
+  return s;
+}
+
+async function loadSettings() {
+  try {
+    if (window.Store) {
+      const remote = await window.Store.getSettings();
+      if (remote) return normalizeSettings(remote);
+    }
+  } catch (e) { /* fallback */ }
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return normalizeSettings(raw ? JSON.parse(raw) : null);
+  } catch (e) {
+    return normalizeSettings(null);
+  }
+}
+
+function openIntroDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openIntroDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => { const val = req.result; db.close(); resolve(val); };
+      req.onerror = () => { const err = req.error; db.close(); reject(err); };
+    });
+  } catch (e) { return null; }
+}
+
+function isMobileDevice() {
+  return window.matchMedia('(max-width: 768px)').matches || window.matchMedia('(pointer: coarse)').matches;
+}
+
+(async function initIntro() {
+  const overlay = document.getElementById('introOverlay');
+  if (!overlay) return;
+  const settings = await loadSettings();
+
+  if (!settings.introEnabled) {
+    overlay.remove();
+    document.body.classList.remove('intro-active');
+    return;
+  }
+
+  document.body.classList.add('intro-active');
+  const video = document.getElementById('introVideo');
+  const source = document.getElementById('introVideoSource');
+  const fill = document.getElementById('introLoadingFill');
+  const skipBtn = document.getElementById('introSkip');
+
+  let finished = false;
+  let fallbackTimer = null;
+  let objectUrl = null;
+
+  function setProgress(pct) {
+    if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+
+  function finishIntro() {
+    if (finished) return;
+    finished = true;
+    setProgress(100);
+    clearTimeout(fallbackTimer);
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      document.body.classList.remove('intro-active');
+      setTimeout(() => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        overlay.remove();
+      }, 700);
+    }, 350);
+  }
+
+  function fakeProgressAndFinish() {
+    let p = 0;
+    const step = () => {
+      if (finished) return;
+      p += 8;
+      setProgress(p);
+      if (p >= 100) finishIntro();
+      else setTimeout(step, 120);
+    };
+    step();
+  }
+
+  async function resolveSourceForConfig(config, kind) {
+    if (!config) return null;
+    if (config.source === 'upload') {
+      const key = kind === 'mobile' ? INTRO_VIDEO_MOBILE_KEY : INTRO_VIDEO_DESKTOP_KEY;
+      let blob = await idbGet(key);
+      if (!blob && kind === 'desktop') blob = await idbGet('introVideoBlob');
+      if (blob) {
+        objectUrl = URL.createObjectURL(blob);
+        return objectUrl;
+      }
+      if (config.url?.trim()) return config.url.trim();
+      return null;
+    }
+    if (config.url?.trim()) return config.url.trim();
+    return null;
+  }
+
+  async function resolveVideoSrc() {
+    if (isMobileDevice()) {
+      const mobileSrc = await resolveSourceForConfig(settings.mobile, 'mobile');
+      if (mobileSrc) return mobileSrc;
+    }
+    const desktopSrc = await resolveSourceForConfig(settings.desktop, 'desktop');
+    if (desktopSrc) return desktopSrc;
+    return DEFAULT_VIDEO;
+  }
+
+  function bindVideoEvents() {
+    if (!video) { fakeProgressAndFinish(); return; }
+    video.addEventListener('timeupdate', () => {
+      if (video.duration && isFinite(video.duration)) setProgress((video.currentTime / video.duration) * 100);
+    });
+    video.addEventListener('ended', finishIntro);
+    video.addEventListener('error', fakeProgressAndFinish);
+    const promise = video.play();
+    if (promise?.catch) promise.catch(fakeProgressAndFinish);
+  }
+
+  async function start() {
+    const src = await resolveVideoSrc();
+    if (video && src && source) {
+      source.src = src;
+      source.removeAttribute('type');
+      try { video.load(); } catch (e) { /* ignore */ }
+    }
+    bindVideoEvents();
+  }
+
+  fallbackTimer = setTimeout(finishIntro, 12000);
+  if (skipBtn) skipBtn.addEventListener('click', finishIntro);
+
+  document.addEventListener('keydown', function onKey(e) {
+    if (finished) { document.removeEventListener('keydown', onKey); return; }
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finishIntro();
+  });
+
+  start();
+})();
+
+// ========== Init ==========
+(async function init() {
+  await applyContent();
+  await fillServiceOptions();
+  _cachedServices = await loadServices();
+  renderServices();
+  bindTabClicks();
+  // Re-render fields now that services are loaded
+  renderRequestFields();
+
+  if (adminNavLink) adminNavLink.style.display = (await isAuthed()) ? 'inline-flex' : 'none';
+
+  // Deep-link initial tab via hash
+  const hashTab = window.location.hash.replace('#', '');
+  if (hashTab && document.getElementById(`tab-${hashTab}`)) switchTab(hashTab);
+})();

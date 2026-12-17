@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <div class="container admin-header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" id="adminBrandMark">A</span>
+        <span class="brand-name" id="adminBrandName">Admin</span>
+      </a>
+      <div class="admin-header-actions">
+        <a href="index.html" class="btn btn-ghost btn-sm">Ver site</a>
+        <button class="btn btn-outline btn-sm" id="logoutBtn" style="display:none;">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main container">
+    <!-- Login -->
+    <section class="admin-login" id="loginSection">
+      <div class="admin-card admin-login-card">
+        <div class="admin-card-header">
+          <p class="eyebrow">Área restrita</p>
+          <h1 class="admin-title">Entrar no painel</h1>
+          <p class="admin-subtitle">Acesse para gerenciar serviços, abas, solicitações e configurações do site.</p>
+        </div>
+        <form id="adminLoginForm" class="admin-form" novalidate>
+          <label class="field"><span>Usuário / E-mail</span><input type="text" id="adminUser" placeholder="admin ou seu e-mail (Supabase)" autocomplete="username"></label>
+          <label class="field"><span>Senha</span><input type="password" id="adminPass" placeholder="Senha" autocomplete="current-password"></label>
+          <button type="submit" class="btn btn-primary btn-full">Entrar</button>
+          <p class="form-feedback" id="adminLoginFeedback" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboardSection" style="display:none;">
+      <div class="admin-top">
+        <div>
+          <p class="eyebrow">Dashboard</p>
+          <h1 class="admin-title">Gerenciar site</h1>
+          <p class="admin-subtitle">Todas as alterações são salvas neste navegador (localStorage / IndexedDB).</p>
+        </div>
+        <div class="admin-top-actions">
+          <button class="btn btn-outline btn-sm" id="resetAllBtn">Restaurar tudo</button>
+        </div>
+      </div>
+
+      <div class="admin-stats">
+        <div class="admin-stat"><p>Serviços</p><strong id="statServices">0</strong></div>
+        <div class="admin-stat"><p>Abas personalizadas</p><strong id="statTabs">0</strong></div>
+        <div class="admin-stat"><p>Pedidos pendentes</p><strong id="statPending">0</strong></div>
+        <div class="admin-stat"><p>Pedidos concluídos</p><strong id="statDone">0</strong></div>
+      </div>
+
+      <!-- ORDERS -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Pedidos / Solicitações</h2>
+            <p class="admin-subtitle">Apenas administradores veem e alteram o status dos pedidos.</p>
+          </div>
+          <div class="admin-card-bar-actions">
+            <input type="text" id="orderSearch" class="admin-search" placeholder="Buscar pedido...">
+            <select id="orderStatusFilter" class="admin-select" aria-label="Filtrar status">
+              <option value="">Todos os status</option>
+              <option value="pendente">Pendente</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="concluido">Concluído</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead id="ordersTableHead">
+              <tr>
+                <th>Pedido</th><th>Cliente</th><th>Serviço</th><th>Data</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty" id="ordersEmpty" style="display:none;">Nenhum pedido encontrado.</p>
+      </section>
+
+      <!-- CUSTOM TABS -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Abas do site</h2>
+            <p class="admin-subtitle">Crie abas novas com conteúdo próprio. Elas aparecem no menu do site.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="addTabBtn">+ Nova aba</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Nome da aba</th><th>Conteúdo</th><th>Ações</th></tr></thead>
+            <tbody id="tabsTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty" id="tabsEmpty" style="display:none;">Nenhuma aba personalizada. As abas padrão (Início, Serviços, Solicitar, Contato) já existem.</p>
+      </section>
+
+      <!-- SERVICES -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Serviços</h2>
+            <p class="admin-subtitle">Gerencie os serviços exibidos aos visitantes.</p>
+          </div>
+          <div class="admin-card-bar-actions">
+            <button class="btn btn-ghost btn-sm" id="resetServicesBtn">Restaurar padrão</button>
+            <button class="btn btn-primary btn-sm" id="addServiceBtn">+ Novo serviço</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Serviço</th><th>Preço</th><th>Tag</th><th>Ações</th></tr></thead>
+            <tbody id="servicesTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty" id="servicesEmpty" style="display:none;">Nenhum serviço cadastrado.</p>
+      </section>
+
+      <!-- CONTENT BLOCKS -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Blocos de conteúdo</h2>
+            <p class="admin-subtitle">Adicione, edite e remova cada informação exibida no site. As mudanças aparecem na página inicial.</p>
+          </div>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Estatísticas</h3><p>Números exibidos no topo da página inicial.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="stats">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Número</th><th>Legenda</th><th>Ações</th></tr></thead>
+              <tbody id="statsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="statsEmpty" style="display:none;">Nenhuma estatística cadastrada.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Diferenciais</h3><p>Os cards de “Por que nos escolher”.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="features">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Ícone</th><th>Título</th><th>Descrição</th><th>Ações</th></tr></thead>
+              <tbody id="featuresTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="featuresEmpty" style="display:none;">Nenhum diferencial cadastrado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Canais de contato</h3><p>Telefone, e-mail, horário ou qualquer outro canal.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="channels">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Ícone</th><th>Rótulo</th><th>Valor</th><th>Ações</th></tr></thead>
+              <tbody id="channelsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="channelsEmpty" style="display:none;">Nenhum canal de contato cadastrado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Links do rodapé</h3><p>Links rápidos exibidos no rodapé do site.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="footerLinks">+ Adicionar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Rótulo</th><th>URL</th><th>Ações</th></tr></thead>
+              <tbody id="footerLinksTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="footerLinksEmpty" style="display:none;">Nenhum link cadastrado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Campos do formulário de pedido</h3><p>Escolha exatamente quais informações o visitante preenche. Desmarque “Mostrar no formulário” para esconder um campo sem excluí-lo.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="requestFields">+ Adicionar campo</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Nome exibido</th><th>Identificador</th><th>Tipo</th><th>Obrigatório</th><th>Visível</th><th>Ações</th></tr></thead>
+              <tbody id="requestFieldsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="requestFieldsEmpty" style="display:none;">Nenhum campo configurado.</p>
+        </div>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Colunas da lista de pedidos</h3><p>Escolha quais informações aparecem na tabela de pedidos do painel.</p></div>
+            <button class="btn btn-primary btn-sm" data-add-block="adminOrderColumns">+ Adicionar coluna</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Coluna</th><th>Campo</th><th>Ações</th></tr></thead>
+              <tbody id="orderColumnsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="orderColumnsEmpty" style="display:none;">Nenhuma coluna configurada. Usando o padrão.</p>
+        </div>
+      </section>
+
+      <!-- SITE CONTENT -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Conteúdo do site</h2>
+            <p class="admin-subtitle">Edite textos, cores e informações de contato exibidas no site.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="resetContentBtn">Restaurar padrão</button>
+        </div>
+        <form id="siteContentForm" class="admin-form" novalidate>
+          <details class="editor-group" open>
+            <summary>Geral</summary>
+            <div class="editor-grid">
+              <label class="field"><span>Título da página</span><input type="text" id="scMetaTitle"></label>
+              <label class="field"><span>Nome da marca</span><input type="text" id="scBrandName"></label>
+              <label class="field"><span>Tagline</span><input type="text" id="scBrandTagline"></label>
+              <label class="field"><span>URL da logo (imagem)</span><input type="text" id="scBrandLogo" placeholder="https://...png (deixe vazio para usar a letra)"></label>
+              <label class="field"><span>Ou enviar arquivo de logo</span><input type="file" id="scBrandLogoFile" accept="image/*"></label>
+              <label class="field"><span>Cor principal</span><input type="text" id="scThemeAccent" placeholder="#3b82f6"></label>
+              <label class="field"><span>Cor de fundo</span><input type="text" id="scThemeBg" placeholder="#0b1220"></label>
+            </div>
+          </details>
+
+          <details class="editor-group" open>
+            <summary>Início (Hero)</summary>
+            <div class="editor-grid">
+              <label class="field"><span>Etiqueta</span><input type="text" id="scHeroEyebrow"></label>
+              <label class="field"><span>Texto antes do destaque</span><input type="text" id="scHeroPrefix"></label>
+              <label class="field"><span>Texto em destaque</span><input type="text" id="scHeroHighlight"></label>
+              <label class="field"><span>Botão principal</span><input type="text" id="scHeroPrimaryBtn"></label>
+              <label class="field"><span>Botão secundário</span><input type="text" id="scHeroSecondaryBtn"></label>
+            </div>
+            <label class="field"><span>Subtítulo</span><textarea id="scHeroSubtitle" rows="3"></textarea></label>
+            <p class="demo-note">As estatísticas (números da página inicial) são gerenciadas na seção “Blocos de conteúdo” abaixo.</p>
+          </details>
+
+          <details class="editor-group">
+            <summary>Seções e textos</summary>
+            <div class="editor-grid">
+              <label class="field"><span>Título Nossos serviços</span><input type="text" id="scServicesTitle"></label>
+              <label class="field"><span>Subtítulo Nossos serviços</span><input type="text" id="scServicesSubtitle"></label>
+              <label class="field"><span>Título Solicitar</span><input type="text" id="scRequestTitle"></label>
+              <label class="field"><span>Subtítulo Solicitar</span><input type="text" id="scRequestSubtitle"></label>
+              <label class="field"><span>Texto do botão enviar</span><input type="text" id="scRequestBtn"></label>
+            </div>
+            <div class="editor-grid">
+              <label class="field"><span>Título Contato</span><input type="text" id="scContactTitle"></label>
+              <label class="field"><span>Subtítulo Contato</span><input type="text" id="scContactSubtitle"></label>
+            </div>
+            <p class="demo-note">Os canais de contato são gerenciados na seção “Blocos de conteúdo” abaixo.</p>
+          </details>
+
+          <details class="editor-group">
+            <summary>Rodapé</summary>
+            <label class="field"><span>Copyright</span><textarea id="scFooterCopyright" rows="2"></textarea></label>
+            <label class="field"><span>Observação</span><input type="text" id="scFooterNote"></label>
+          </details>
+
+          <details class="editor-group">
+            <summary>Avançado (JSON)</summary>
+            <p class="demo-note">Você pode editar todo o conteúdo diretamente em JSON, incluindo abas personalizadas.</p>
+            <textarea id="scAdvancedJson" class="mono" rows="16" spellcheck="false"></textarea>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="scApplyJsonBtn">Aplicar JSON no formulário</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="scRefreshJsonBtn">Atualizar JSON do formulário</button>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar conteúdo</button>
+          </div>
+          <p class="form-feedback" id="siteContentFeedback" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- INTRO VIDEO -->
+      <section class="admin-card admin-section">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Vídeo de carregamento</h2>
+            <p class="admin-subtitle">Configure vídeos diferentes para computador e celular na tela de carregamento.</p>
+          </div>
+        </div>
+        <form id="introForm" class="admin-form" novalidate>
+          <label class="toggle-row">
+            <input type="checkbox" id="introEnabled" checked>
+            <span>Ativar vídeo de introdução</span>
+          </label>
+          <div class="settings-split">
+            <div class="settings-pane">
+              <h3>Computador</h3>
+              <label class="field"><span>URL do vídeo</span><input type="text" id="introDesktopUrl" placeholder="intro-desktop.mp4 ou https://..."></label>
+              <label class="field"><span>Ou enviar arquivo</span><input type="file" id="introDesktopFile" accept="video/*"></label>
+              <video id="introDesktopPreview" class="video-preview" controls muted playsinline></video>
+            </div>
+            <div class="settings-pane">
+              <h3>Celular</h3>
+              <label class="field"><span>URL do vídeo</span><input type="text" id="introMobileUrl" placeholder="intro-mobile.mp4 ou https://..."></label>
+              <label class="field"><span>Ou enviar arquivo</span><input type="file" id="introMobileFile" accept="video/*"></label>
+              <video id="introMobilePreview" class="video-preview" controls muted playsinline></video>
+            </div>
+          </div>
+          <p class="demo-note">Se o vídeo de celular estiver vazio, o vídeo de computador será usado. Uploads ficam salvos neste navegador.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="resetIntroBtn">Restaurar padrão</button>
+            <button type="submit" class="btn btn-primary">Salvar configurações</button>
+          </div>
+          <p class="form-feedback" id="introFeedback" aria-live="polite"></p>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <!-- Order modal -->
+  <div class="modal-overlay" id="orderModal" aria-hidden="true">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+      <button class="modal-close" id="orderModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="orderModalTitle">Detalhes do pedido</h2>
+      <div id="orderModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Service modal -->
+  <div class="modal-overlay" id="serviceModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle">
+      <button class="modal-close" id="serviceModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="serviceModalTitle">Serviço</h2>
+      <form id="serviceForm" class="admin-form" novalidate>
+        <input type="hidden" id="serviceId">
+        <label class="field"><span>Nome *</span><input type="text" id="serviceName"></label>
+        <label class="field"><span>Descrição</span><textarea id="serviceDescription" rows="4"></textarea></label>
+        <div class="editor-grid">
+          <label class="field"><span>Preço</span><input type="text" id="servicePrice"></label>
+          <label class="field"><span>Tag</span><input type="text" id="serviceTag"></label>
+          <label class="field"><span>Ícone (emoji)</span><input type="text" id="serviceIcon" placeholder="💡"></label>
+        </div>
+        <p class="form-feedback" id="serviceFeedback" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="serviceCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tab modal -->
+  <div class="modal-overlay" id="tabModal" aria-hidden="true">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="tabModalTitle">
+      <button class="modal-close" id="tabModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="tabModalTitle">Nova aba</h2>
+      <form id="tabForm" class="admin-form" novalidate>
+        <input type="hidden" id="tabId">
+        <div class="editor-grid">
+          <label class="field"><span>Nome da aba *</span><input type="text" id="tabLabel" placeholder="Ex: Sobre nós"></label>
+          <label class="field"><span>Imagem de fundo (URL)</span><input type="text" id="tabBackground" placeholder="https://... (opcional)"></label>
+        </div>
+
+        <div class="tab-blocks-editor">
+          <div class="tab-blocks-head">
+            <div>
+              <h3>Conteúdo da aba</h3>
+              <p class="demo-note" style="margin:4px 0 0;">Adicione blocos de texto, foto, vídeo, botão etc.</p>
+            </div>
+            <div class="tab-blocks-add">
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="text">+ Texto</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="heading">+ Título</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="image">+ Foto</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="video">+ Vídeo</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="button">+ Botão</button>
+            </div>
+          </div>
+          <div id="tabBlocksList" class="tab-blocks-list"></div>
+        </div>
+
+        <p class="form-feedback" id="tabFeedback" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="tabCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar aba</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic block item modal -->
+  <div class="modal-overlay" id="blockModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="blockModalTitle">
+      <button class="modal-close" id="blockModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="blockModalTitle">Item</h2>
+      <form id="blockForm" class="admin-form" novalidate>
+        <div id="blockFields"></div>
+        <p class="form-feedback" id="blockFeedback" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="blockCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=2"></script>
+  <script src="site-content.js?v=2"></script>
+  <script src="firebase-store.js?v=2"></script>
+  <script src="admin.js?v=2"></script>
+</body>
+</html>
