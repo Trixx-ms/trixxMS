@@ -469,17 +469,15 @@ function renderTabBlocksHtml(tab) {
       return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
     }
     if (type === 'products') {
-      const items = Array.isArray(block.items) ? block.items : [];
+      const items = (block && block.name) ? [block] : (Array.isArray(block.items) ? block.items : []);
       if (!items.length) return '<p class="content-empty">Nenhum produto adicionado ainda.</p>';
-      return `<div class="content-products">${items.map(p => `<div class="content-product"><h3>${escapeHtml(p.name || 'Produto')}</h3><p class="content-product-price">${escapeHtml(p.price || '')}</p><img src="${escapeHtml(p.image || '')}" alt="${escapeHtml(p.icon || '📦')}" class="content-product-img"></div>`).join('')}</div>`;
+      return `<div class="content-products">${items.map(p => `<div class="content-product"><h3>${escapeHtml(p.name || p?.name || 'Produto')}</h3><p class="content-product-price">${escapeHtml(p.price || p?.price || '')}</p><img src="${escapeHtml(p.image || p?.image || '')}" alt="${escapeHtml(p.icon || p?.icon || '📦')}" class="content-product-img"></div>`).join('')}</div>`;
     }
     if (type === 'reviews') {
       const items = Array.isArray(block.items) ? block.items : [];
       if (!items.length) return '<p class="content-empty">Nenhuma avaliação adicionada ainda.</p>';
       return `<div class="content-reviews">${items.map(r => `<div class="content-review"><span class="content-review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><strong>${escapeHtml(r.userName || 'Cliente')}</strong><p>${escapeHtml(r.text || '')}</p></div>`).join('')}</div>`;
     }
-      const items = Array.isArray(block.items) ? block.items : [];
-      if (!items.length) return '<p class="content-empty">Nenhum produto adicionado ainda.</p>';
     if (type === 'video') {
       // YouTube embed (watch, embed, youtu.be, shorts, live)
       const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
@@ -903,14 +901,19 @@ function isMobileDevice() {
   }
 
   async function start() {
-    const src = await resolveVideoSrc();
-    if (video && src && source) {
-      source.src = src;
-      source.removeAttribute('type');
-      try { video.load(); } catch (e) { /* ignore */ }
+    try {
+      const src = await resolveVideoSrc();
+      if (video && src && source) {
+        source.src = src;
+        source.removeAttribute('type');
+        try { video.load(); } catch (e) { /* ignore */ }
+      }
+      bindVideoEvents();
+      await applyContent();
+    } catch (e) {
+      console.error('Erro na intro:', e);
+      fakeProgressAndFinish();
     }
-    bindVideoEvents();
-    await applyContent();
   }
 
   fallbackTimer = setTimeout(finishIntro, 12000);
@@ -947,19 +950,19 @@ function renderCart() {
   if (cartItems) cartItems.style.display = 'block';
   if (cartFooter) cartFooter.style.display = 'block';
 
+  const products = (_cachedContent && Array.isArray(_cachedContent.products)) ? _cachedContent.products : [];
   let total = 0;
   cartItems.innerHTML = cart.map(item => {
     const product = products.find(p => p.id === item.productId);
-    const priceStr = product ? product.price || '0' : '0';
-    const priceNum = Number(priceStr.replace(/[^0-9]/g, '') || '0') * item.quantity;
+    const priceStr = product ? (product.price || '0') : '0';
+    const priceNum = (parseFloat(String(priceStr).replace(/[^0-9,.-]/g, '').replace(',', '.')) || 0) * (item.quantity || 1);
     total += priceNum;
-    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">R$ ${priceNum.toFixed(2)}</span> <button class="btn btn-ghost btn-sm cart-remove" data-product-id="${item.productId}">Remover</button></div>`;
+    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">R$ ${priceNum.toFixed(2)}</span> <button class="btn btn-ghost btn-sm cart-remove" data-product-id="${escapeHtml(String(item.productId || ''))}">Remover</button></div>`;
   }).join('');
 
-  cartTotal.textContent = total.toFixed(2);
-  checkoutBtn.onclick = () => {
+  if (cartTotal) cartTotal.textContent = total.toFixed(2);
+  if (checkoutBtn) checkoutBtn.onclick = () => {
     if (window.confirm('Confirmar pedido?')) {
-      // Aqui seria enviado para o Firebase/Backend
       saveJSON(ORDERS_KEY, [...loadJSON(ORDERS_KEY, []), { id: uid(), items: cart, total, status: 'pendente', createdAt: new Date().toISOString() }]);
       saveJSON('site_demo_cart_v1', []);
       renderCart();
@@ -967,19 +970,26 @@ function renderCart() {
   };
 }
 
-  _cachedServices = await loadServices();
-  renderServices();
-  bindTabClicks();
-  // Re-render fields now that services are loaded
-  renderRequestFields();
+(async function initSite() {
+  try {
+    _cachedServices = await loadServices();
+    renderServices();
+    bindTabClicks();
+    // Re-render fields now that services are loaded
+    renderRequestFields();
 
-  const authed = await isAuthed();
-  if (adminNavLink) adminNavLink.style.display = authed ? 'inline-flex' : 'none';
-  if (authed) await initQuickEdit();
+    const authed = await isAuthed();
+    if (adminNavLink) adminNavLink.style.display = authed ? 'inline-flex' : 'none';
+    if (authed) await initQuickEdit();
 
-  // Deep-link initial tab via hash
-  const hashTab = window.location.hash.replace('#', '');
-  if (hashTab && document.getElementById(`tab-${hashTab}`)) switchTab(hashTab);
+    renderCart();
+
+    // Deep-link initial tab via hash
+    const hashTab = window.location.hash.replace('#', '');
+    if (hashTab && document.getElementById(`tab-${hashTab}`)) switchTab(hashTab);
+  } catch (e) {
+    console.error('Erro ao inicializar site:', e);
+  }
 })();
 
 // ========== Quick edit (admin only) ==========
