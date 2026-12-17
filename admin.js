@@ -1079,6 +1079,11 @@ blockForm.addEventListener('submit', async (e) => {
     blockFeedback.className = 'form-feedback error';
     return;
   }
+  if (currentBlockType === 'socialLinks' && !values.url) {
+    blockFeedback.textContent = 'Informe o link da rede social para o botão funcionar.';
+    blockFeedback.className = 'form-feedback error';
+    return;
+  }
 
   const c = getSiteContent();
   const list = def.get(c).map(x => ({ ...x }));

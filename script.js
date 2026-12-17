@@ -301,29 +301,61 @@ function renderFooterLinks(links) {
   wrap.innerHTML = list.map(l => `<a href="${escapeHtml(l.url || '#')}">${escapeHtml(l.label || '')}</a>`).join('');
 }
 
-function socialHref(url) {
+function socialHref(url, network = '', label = '') {
   const value = String(url || '').trim();
-  if (!value) return '#';
+  if (!value) return '';
   if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
   if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(value)) return 'mailto:' + value;
-  if (/^\+?[\d\s()\-]{8,}$/.test(value)) return 'tel:' + value.replace(/[^\d+]/g, '');
+
+  const net = String(network || label || '').toLowerCase();
+  const digits = value.replace(/[^\d]/g, '');
+  if (/^\+?[\d\s()\-]{8,}$/.test(value)) {
+    if (net.includes('whats')) return 'https://wa.me/' + digits.replace(/^\+/, '');
+    return 'tel:' + value.replace(/[^\d+]/g, '');
+  }
+
+  const handle = value.replace(/^@/, '');
+  if (net.includes('instagram')) return 'https://instagram.com/' + encodeURIComponent(handle);
+  if (net.includes('tiktok')) return 'https://tiktok.com/@' + encodeURIComponent(handle);
+  if (net.includes('facebook')) return 'https://facebook.com/' + encodeURIComponent(handle);
+  if (net.includes('youtube')) return 'https://youtube.com/@' + encodeURIComponent(handle);
+  if (net.includes('email') || net.includes('e-mail')) return 'mailto:' + value;
   return 'https://' + value.replace(/^\/+/, '');
 }
 
 function renderSocialLinks(links) {
   const list = Array.isArray(links) ? links : [];
+  const items = list.map(s => {
+    const label = String(s.label || s.network || 'Rede social').trim();
+    const href = socialHref(s.url, s.network, label);
+    return { label, icon: String(s.icon || '✦').trim() || '✦', href };
+  }).filter(s => !!s.href);
+
   ['contactSocialLinks', 'footerSocialLinks'].forEach(id => {
     const wrap = document.getElementById(id);
     if (!wrap) return;
-    if (!list.length) { wrap.innerHTML = ''; return; }
-    wrap.innerHTML = list.map(s => {
-      const label = escapeHtml(s.label || s.network || 'Rede social');
-      const icon = escapeHtml(s.icon || '✦');
-      const href = escapeHtml(socialHref(s.url));
+    if (!items.length) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = items.map(s => {
+      const label = escapeHtml(s.label);
+      const icon = escapeHtml(s.icon);
+      const href = escapeHtml(s.href);
       return `<a class="social-btn" href="${href}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
         <span class="social-icon">${icon}</span><span class="social-label">${label}</span>
       </a>`;
     }).join('');
+  });
+
+  document.querySelectorAll('.social-btn').forEach(btn => {
+    if (btn.dataset.socialBound) return;
+    btn.dataset.socialBound = '1';
+    btn.addEventListener('click', (e) => {
+      const href = btn.getAttribute('href') || '';
+      if (!href || href === '#') { e.preventDefault(); return; }
+      if (href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      e.preventDefault();
+      const opened = window.open(href, '_blank', 'noopener,noreferrer');
+      if (!opened) window.location.href = href;
+    });
   });
 }
 
@@ -942,7 +974,11 @@ async function initQuickEdit() {
       c.hero.highlight = q.highlight.value.trim();
       c.hero.subtitle = q.subtitle.value.trim();
       c.hero.backgroundImage = q.heroBg.value.trim();
-      c.socialLinks = parseSocialLines(q.social.value);
+      const parsedSocial = parseSocialLines(q.social.value).filter(s => !!s.url);
+      if (q.social.value.trim() && !parsedSocial.length) {
+        throw new Error('Informe pelo menos uma rede com link, no formato: Nome | Link | Emoji');
+      }
+      c.socialLinks = parsedSocial;
       c.visibility.stats = !!q.visStats.checked;
       c.visibility.features = !!q.visFeatures.checked;
       c.visibility.social = !!q.visSocial.checked;
