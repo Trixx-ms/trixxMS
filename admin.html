@@ -378,6 +378,7 @@
               <label class="toggle-row"><input type="checkbox" id="scVisContactCta"><span>Card de ação no contato</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisSocial"><span>Botões de redes sociais</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisFooterLinks"><span>Links do rodapé</span></label>
+              <label class="toggle-row"><input type="checkbox" id="scVisProducts"><span>Produtos / loja</span></label>
             </div>
           </details>
 
@@ -387,24 +388,24 @@
             <label class="field"><span>Observação</span><input type="text" id="scFooterNote"></label>
           </details>
 
-          <details class="editor-group">
+          <details class="editor-group" open>
             <summary>Produtos</summary>
-            <p class="demo-note">Cadastro de produtos para exibição nas abas personalizadas.</p>
-            <button class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
-          </div>
-          <div class="block-editor">
-            <div class="block-head">
-              <div><h3>Produtos</h3><p>Liste e gerencie seus produtos.</p></div>
-              <button class="btn btn-ghost btn-sm" data-add-block="products">+ Adicionar</button>
+            <p class="demo-note">Cadastro de produtos para exibição nas abas personalizadas. O mesmo catálogo é usado pelo carrinho e pelas avaliações.</p>
+            <div class="block-editor">
+              <div class="block-head">
+                <div><h3>Produtos</h3><p>Liste e gerencie seus produtos.</p></div>
+                <button type="button" class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
+              </div>
+              <div class="table-wrap">
+                <table class="admin-table compact">
+                  <thead><tr><th>Nome</th><th>Preço</th><th>Descrição</th><th>Ícone</th><th>Imagem</th><th>Ações</th></tr></thead>
+                  <tbody id="productsTableBody"></tbody>
+                </table>
+              </div>
+              <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
             </div>
-            <div class="table-wrap">
-              <table class="admin-table compact">
-                <thead><tr><th>Nome</th><th>Preço</th><th>Ícone</th><th>Ações</th></tr></thead>
-                <tbody id="productsTableBody"></tbody>
-              </table>
-            </div>
-            <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
-          </div>
+          </details>
+
           <details class="editor-group">
             <summary>Avançado (JSON)</summary>
             <p class="demo-note">Você pode editar todo o conteúdo diretamente em JSON, incluindo abas personalizadas.</p>
@@ -427,8 +428,9 @@
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Carrinho</h2>
-            <p class="admin-subtitle">Itens selecionados para compra</p>
+            <p class="admin-subtitle">Itens selecionados para compra no site</p>
           </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="cartClear">Esvaziar carrinho</button>
         </div>
         <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
         <div class="cart-items" id="cartItems" style="display:none;"></div>
@@ -436,6 +438,7 @@
           <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
           <button class="btn btn-primary" id="cartCheckout">Finalizar compra</button>
         </div>
+        <p class="form-feedback" id="cartFeedback" aria-live="polite"></p>
       </section>
 
       <!-- AVALIAÇÕES -->
@@ -449,8 +452,9 @@
         <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
         <div class="reviews-list" id="reviewsList" style="display:none;"></div>
         <div class="form-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="addReview">+ Nova avaliação</button>
+          <button type="button" class="btn btn-primary btn-sm" id="addReview">+ Nova avaliação</button>
         </div>
+        <p class="form-feedback" id="reviewsFeedback" aria-live="polite"></p>
       </section>
 
       <!-- INTRO VIDEO -->
@@ -557,6 +561,32 @@
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="tabCancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Salvar aba</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Review modal -->
+  <div class="modal-overlay" id="reviewModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+      <button class="modal-close" id="reviewModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="reviewModalTitle">Avaliação</h2>
+      <form id="reviewForm" class="admin-form" novalidate>
+        <input type="hidden" id="reviewId">
+        <label class="field"><span>Nome do cliente *</span><input type="text" id="reviewUser" placeholder="Ex: Maria S."></label>
+        <label class="field"><span>Produto (opcional)</span><select id="reviewProduct"><option value="">Nenhum produto específico</option></select></label>
+        <label class="field"><span>Nota</span><select id="reviewRating">
+          <option value="5">5 ★★★★★</option>
+          <option value="4">4 ★★★★☆</option>
+          <option value="3">3 ★★★☆☆</option>
+          <option value="2">2 ★★☆☆☆</option>
+          <option value="1">1 ★☆☆☆☆</option>
+        </select></label>
+        <label class="field"><span>Comentário</span><textarea id="reviewText" rows="4" placeholder="Escreva o comentário do cliente"></textarea></label>
+        <p class="form-feedback" id="reviewFeedback" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="reviewCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
         </div>
       </form>
     </div>

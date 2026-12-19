@@ -3,6 +3,7 @@ const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 const SETTINGS_KEY = 'site_demo_settings_v1';
 const AUTH_KEY = 'site_demo_admin_auth_v1';
+const CART_KEY = 'site_demo_cart_v1';
 const IDB_NAME = 'site_demo_admin_db';
 const IDB_STORE = 'assets';
 const INTRO_VIDEO_DESKTOP_KEY = 'introVideoDesktopBlob';
@@ -48,7 +49,7 @@ const STATUS_LABELS = {
 };
 
 // ========== Data cache (for Supabase mode) ==========
-let _cache = { orders: [], services: [], content: null, settings: null };
+let _cache = { orders: [], services: [], content: null, settings: null, cart: [] };
 
 async function refreshOrders() {
   if (window.Store) { _cache.orders = await window.Store.getOrders(); return _cache.orders; }
@@ -67,12 +68,19 @@ async function refreshSettings() {
   _cache.settings = await loadSettings();
   return _cache.settings;
 }
+async function refreshCart() {
+  if (window.Store && window.Store.isReady()) { _cache.cart = await window.Store.getCart(); return _cache.cart; }
+  const data = loadJSON(CART_KEY, []);
+  _cache.cart = Array.isArray(data) ? data : [];
+  return _cache.cart;
+}
 async function refreshAll() {
-  await Promise.all([refreshOrders(), refreshServices(), refreshContent(), refreshSettings()]);
+  await Promise.all([refreshOrders(), refreshServices(), refreshContent(), refreshSettings(), refreshCart()]);
 }
 
 function getOrdersSync() { return (window.Store && window.Store.isReady()) ? (_cache.orders || []) : (loadJSON(ORDERS_KEY, []) || []); }
 function getServicesSync() { return (window.Store && window.Store.isReady()) ? (_cache.services || []) : (loadJSON(SERVICES_KEY, null) || []); }
+function getCartSync() { return (window.Store && window.Store.isReady()) ? (_cache.cart || []) : (loadJSON(CART_KEY, []) || []); }
 
 async function saveServicesData(services) {
   if (window.Store && window.Store.isReady()) {
@@ -219,6 +227,8 @@ function renderAll() {
   renderTabs();
   renderServices();
   renderBlocks();
+  renderAdminCart();
+  renderAdminReviews();
 }
 
 function renderStats() {
@@ -843,7 +853,7 @@ function closeModal(el) {
   el.setAttribute('aria-hidden', 'true');
   if (!document.querySelector('.modal-overlay.open')) document.body.style.overflow = '';
 }
-[orderModal, serviceModal, tabModal].forEach(el => {
+[orderModal, serviceModal, tabModal, document.getElementById('reviewModal')].forEach(el => {
   el.addEventListener('click', async (e) => { if (e.target === el) closeModal(el); });
 });
 document.addEventListener('keydown', async (e) => {
@@ -1284,6 +1294,8 @@ function normalizeContent(c) {
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
   c.products = withIds(c.products);
+  c.reviews = withIds(c.reviews);
+  c.customTabs = withIds(c.customTabs);
   return c;
 }
 
@@ -1362,6 +1374,7 @@ const sc = {
   visContactCta: document.getElementById('scVisContactCta'),
   visSocial: document.getElementById('scVisSocial'),
   visFooterLinks: document.getElementById('scVisFooterLinks'),
+  visProducts: document.getElementById('scVisProducts'),
   footerCopyright: document.getElementById('scFooterCopyright'),
   footerNote: document.getElementById('scFooterNote'),
   advancedJson: document.getElementById('scAdvancedJson')
@@ -1526,20 +1539,9 @@ function collectSiteContent() {
   c.footer.copyright = getVal(sc.footerCopyright).trim();
   c.footer.note = getVal(sc.footerNote).trim();
 
-  // Coletar produtos dos blocos
-  const productsTable = document.getElementById('productsTableBody');
-  if (productsTable) {
-    const rows = productsTable.querySelectorAll('tr');
-    c.products = Array.from(rows).map(row => {
-      const cells = row.querySelectorAll('td');
-      return {
-        name: cells[0]?.querySelector('input')?.value.trim() || '',
-        price: cells[1]?.querySelector('input')?.value.trim() || '',
-        icon: cells[2]?.querySelector('input')?.value.trim() || '📦',
-        image: ''
-      };
-    }).filter(p => p.name);
-  }
+  // Produtos e avaliações são gerenciados pelos blocos/modal próprios e já
+  // estão em "c" (capturado de getSiteContent). Não reconstruir a partir da
+  // tabela: isso apagava id, descrição e imagem e quebrava carrinho/avaliações.
 
   if (!Array.isArray(c.customTabs)) c.customTabs = [];
   return c;
@@ -1551,7 +1553,7 @@ if (siteContentForm) {
     siteContentFeedback.className = 'form-feedback';
     try {
       const c = collectSiteContent();
-      setSiteContent(c);
+      await setSiteContent(c);
       setVal(sc.advancedJson, JSON.stringify(c, null, 2));
       siteContentFeedback.textContent = 'Conteúdo salvo. Atualize a página do site para ver as mudanças.';
       siteContentFeedback.classList.add('success');
@@ -1906,15 +1908,248 @@ document.getElementById('resetIntroBtn').addEventListener('click', async () => {
   introFeedback.className = 'form-feedback success';
 });
 
+// ========== Loja: carrinho e avaliações ==========
+function parsePrice(value) {
+  const n = parseFloat(String(value ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+}
+function storeProducts() {
+  const c = getSiteContent();
+  return Array.isArray(c.products) ? c.products : [];
+}
+function storeReviews() {
+  const c = getSiteContent();
+  return Array.isArray(c.reviews) ? c.reviews : [];
+}
+function setStoreFeedback(id, message, kind) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = message || '';
+  el.className = 'form-feedback' + (kind ? ' ' + kind : '');
+}
+
+function renderAdminCart() {
+  const empty = document.getElementById('cartEmpty');
+  const items = document.getElementById('cartItems');
+  const footer = document.getElementById('cartFooter');
+  const totalEl = document.getElementById('cartTotal');
+  if (!empty || !items || !footer) return;
+  const cart = getCartSync();
+  if (!cart.length) {
+    empty.style.display = 'block';
+    items.style.display = 'none';
+    footer.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  items.style.display = 'grid';
+  footer.style.display = 'flex';
+  const products = storeProducts();
+  let total = 0;
+  items.innerHTML = cart.map(item => {
+    const product = products.find(p => String(p.id) === String(item.productId));
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const line = parsePrice(product?.price) * qty;
+    total += line;
+    return `<div class="cart-item">
+      <span class="cart-item-name">${escapeHtml(product?.name || item.productName || 'Produto')}</span>
+      <span class="cart-item-qty">Qtd: ${qty}</span>
+      <span class="cart-item-price">R$ ${line.toFixed(2)}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-cart-remove="${escapeHtml(String(item.productId || ''))}" data-cart-item="${escapeHtml(String(item.id || ''))}">Remover</button>
+    </div>`;
+  }).join('');
+  if (totalEl) totalEl.textContent = total.toFixed(2);
+}
+
+function cartSnapshot() {
+  const products = storeProducts();
+  let total = 0;
+  const items = getCartSync().map(item => {
+    const product = products.find(p => String(p.id) === String(item.productId));
+    const quantity = Math.max(1, Number(item.quantity) || 1);
+    const price = parsePrice(product?.price) * quantity;
+    total += price;
+    return {
+      productId: item.productId,
+      name: product?.name || item.productName || 'Produto',
+      price: product?.price || '',
+      priceTotal: price,
+      quantity
+    };
+  });
+  return { items, total };
+}
+
+async function clearCartItems() {
+  if (window.Store && window.Store.isReady()) {
+    if (typeof window.Store.clearCart === 'function') await window.Store.clearCart();
+    else for (const item of getCartSync()) await window.Store.removeFromCart(item.productId);
+  } else {
+    saveJSON(CART_KEY, []);
+  }
+  await refreshCart();
+  renderAll();
+}
+
+const cartItemsEl = document.getElementById('cartItems');
+if (cartItemsEl) {
+  cartItemsEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-cart-remove]');
+    if (!btn) return;
+    const productId = btn.dataset.cartRemove;
+    if (window.Store && window.Store.isReady()) {
+      await window.Store.removeFromCart(productId);
+    } else {
+      saveJSON(CART_KEY, getCartSync().filter(i => String(i.productId) !== String(productId)));
+    }
+    await refreshCart();
+    renderAll();
+    setStoreFeedback('cartFeedback', 'Item removido do carrinho.', 'success');
+  });
+}
+const cartClearBtn = document.getElementById('cartClear');
+if (cartClearBtn) cartClearBtn.addEventListener('click', async () => {
+  if (!getCartSync().length) return;
+  if (!confirm('Esvaziar todo o carrinho?')) return;
+  await clearCartItems();
+  setStoreFeedback('cartFeedback', 'Carrinho esvaziado.', 'success');
+});
+const cartCheckoutBtn = document.getElementById('cartCheckout');
+if (cartCheckoutBtn) cartCheckoutBtn.addEventListener('click', async () => {
+  const { items, total } = cartSnapshot();
+  if (!items.length) { setStoreFeedback('cartFeedback', 'Carrinho vazio.', 'error'); return; }
+  if (!confirm(`Finalizar compra de ${items.length} item(ns), total R$ ${total.toFixed(2)}?`)) return;
+  if (window.Store && window.Store.isReady()) {
+    await window.Store.createOrder({ items, total, origin: 'carrinho' });
+    await clearCartItems();
+    await refreshOrders();
+  } else {
+    const orders = loadJSON(ORDERS_KEY, []) || [];
+    orders.unshift({
+      id: 'PED-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random() * 9000) + 1000),
+      items, total, origin: 'carrinho', status: 'pendente', createdAt: new Date().toISOString()
+    });
+    saveJSON(ORDERS_KEY, orders);
+    saveJSON(CART_KEY, []);
+    await refreshCart();
+  }
+  renderAll();
+  setStoreFeedback('cartFeedback', 'Pedido registrado na lista de pedidos.', 'success');
+});
+
+function renderAdminReviews() {
+  const wrap = document.getElementById('reviewsList');
+  const empty = document.getElementById('reviewsEmpty');
+  if (!wrap || !empty) return;
+  const reviews = storeReviews();
+  if (!reviews.length) {
+    empty.style.display = 'block';
+    wrap.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  wrap.style.display = 'grid';
+  const products = storeProducts();
+  wrap.innerHTML = reviews.map(r => {
+    const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+    const product = products.find(p => String(p.id) === String(r.productId));
+    return `<div class="content-review">
+      <span class="content-review-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+      <strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong>
+      ${product ? `<p class="cell-sub">Produto: ${escapeHtml(product.name)}</p>` : ''}
+      <p>${escapeHtml(r.text || r.comment || '')}</p>
+      <div class="table-actions" style="margin-top:8px;">
+        <button type="button" class="btn btn-ghost btn-sm" data-review-edit="${escapeHtml(String(r.id))}">Editar</button>
+        <button type="button" class="btn btn-danger btn-sm" data-review-delete="${escapeHtml(String(r.id))}">Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const reviewModal = document.getElementById('reviewModal');
+const reviewForm = document.getElementById('reviewForm');
+const reviewFeedback = document.getElementById('reviewFeedback');
+
+function openReviewModal(review = null) {
+  if (!reviewModal || !reviewForm) return;
+  reviewFeedback.textContent = '';
+  reviewFeedback.className = 'form-feedback';
+  document.getElementById('reviewId').value = review ? String(review.id || '') : '';
+  document.getElementById('reviewUser').value = review ? (review.userName || review.name || '') : '';
+  document.getElementById('reviewText').value = review ? (review.text || review.comment || '') : '';
+  const rating = Math.max(1, Math.min(5, Number(review?.rating) || 5));
+  document.getElementById('reviewRating').value = String(rating);
+  const productSel = document.getElementById('reviewProduct');
+  productSel.innerHTML = '<option value="">Nenhum produto específico</option>' + storeProducts().map(p =>
+    `<option value="${escapeHtml(String(p.id))}" ${review && String(review.productId) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.name || 'Produto')}</option>`
+  ).join('');
+  document.getElementById('reviewModalTitle').textContent = review ? 'Editar avaliação' : 'Nova avaliação';
+  openModal(reviewModal);
+  setTimeout(() => document.getElementById('reviewUser').focus(), 50);
+}
+
+const addReviewBtn = document.getElementById('addReview');
+if (addReviewBtn) addReviewBtn.addEventListener('click', () => openReviewModal());
+if (reviewModal) {
+  document.getElementById('reviewModalClose').addEventListener('click', () => closeModal(reviewModal));
+  document.getElementById('reviewCancel').addEventListener('click', () => closeModal(reviewModal));
+}
+if (reviewForm) reviewForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const userName = document.getElementById('reviewUser').value.trim();
+  if (!userName) {
+    reviewFeedback.textContent = 'Informe o nome do cliente.';
+    reviewFeedback.className = 'form-feedback error';
+    return;
+  }
+  const c = getSiteContent();
+  if (!Array.isArray(c.reviews)) c.reviews = [];
+  const data = {
+    userName,
+    text: document.getElementById('reviewText').value.trim(),
+    rating: Number(document.getElementById('reviewRating').value) || 5,
+    productId: document.getElementById('reviewProduct').value
+  };
+  const id = document.getElementById('reviewId').value;
+  const idx = c.reviews.findIndex(r => String(r.id) === String(id));
+  if (idx !== -1) c.reviews[idx] = { ...c.reviews[idx], ...data };
+  else c.reviews.push({ id: uid(), ...data });
+  await setSiteContent(c);
+  closeModal(reviewModal);
+  renderAll();
+  setStoreFeedback('reviewsFeedback', 'Avaliação salva.', 'success');
+});
+
+const reviewsListEl = document.getElementById('reviewsList');
+if (reviewsListEl) reviewsListEl.addEventListener('click', async (e) => {
+  const edit = e.target.closest('[data-review-edit]');
+  const del = e.target.closest('[data-review-delete]');
+  if (!edit && !del) return;
+  const id = edit ? edit.dataset.reviewEdit : del.dataset.reviewDelete;
+  const reviews = storeReviews();
+  const review = reviews.find(r => String(r.id) === String(id));
+  if (!review) return;
+  if (edit) { openReviewModal(review); return; }
+  if (!confirm(`Excluir a avaliação de "${review.userName || 'Cliente'}"?`)) return;
+  const c = getSiteContent();
+  c.reviews = reviews.filter(r => String(r.id) !== String(id));
+  await setSiteContent(c);
+  renderAll();
+  setStoreFeedback('reviewsFeedback', 'Avaliação excluída.', 'success');
+});
+
 // ========== Reset all ==========
 resetAllBtn.addEventListener('click', async () => {
   if (!confirm('Restaurar TODOS os dados (serviços, pedidos, abas, conteúdo e vídeos)?')) return;
   localStorage.removeItem(SERVICES_KEY);
   localStorage.removeItem(ORDERS_KEY);
   localStorage.removeItem(SETTINGS_KEY);
+  localStorage.removeItem(CART_KEY);
+  if (window.Store && window.Store.isReady() && typeof window.Store.clearCart === 'function') await window.Store.clearCart();
   if (typeof window.resetSiteContent === 'function') window.resetSiteContent();
   try { await idbDelete(INTRO_VIDEO_DESKTOP_KEY); } catch (e) { /* ignore */ }
   try { await idbDelete(INTRO_VIDEO_MOBILE_KEY); } catch (e) { /* ignore */ }
+  await refreshCart();
   renderAll();
   applySiteContentForm();
   await applyIntroForm();
