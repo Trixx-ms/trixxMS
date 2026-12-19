@@ -1,4 +1,4 @@
-// ========== Admin panel ==========
+﻿// ========== Admin panel ==========
 const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 const SETTINGS_KEY = 'site_demo_settings_v1';
@@ -123,9 +123,15 @@ const ordersEmpty = document.getElementById('ordersEmpty');
 const orderSearch = document.getElementById('orderSearch');
 const orderStatusFilter = document.getElementById('orderStatusFilter');
 
-const tabsTableBody = document.getElementById('tabsTableBody');
-const tabsEmpty = document.getElementById('tabsEmpty');
 const addTabBtn = document.getElementById('addTabBtn');
+const tabsPageList = document.getElementById('tabsPageList');
+const tabCanvas = document.getElementById('tabCanvas');
+const tabBlockInspector = document.getElementById('tabBlockInspector');
+const tabLabelEdit = document.getElementById('tabLabelEdit');
+const tabBackgroundEdit = document.getElementById('tabBackgroundEdit');
+const saveTabBtn = document.getElementById('saveTabBtn');
+const deleteTabBtn = document.getElementById('deleteTabBtn');
+const tabFeedbackEl = document.getElementById('tabFeedback');
 
 const servicesTableBody = document.getElementById('servicesTableBody');
 const servicesEmpty = document.getElementById('servicesEmpty');
@@ -148,11 +154,7 @@ const serviceCancel = document.getElementById('serviceCancel');
 const serviceForm = document.getElementById('serviceForm');
 const serviceFeedback = document.getElementById('serviceFeedback');
 
-const tabModal = document.getElementById('tabModal');
-const tabModalClose = document.getElementById('tabModalClose');
-const tabCancel = document.getElementById('tabCancel');
-const tabForm = document.getElementById('tabForm');
-const tabFeedback = document.getElementById('tabFeedback');
+
 
 // ========== Defaults ==========
 function defaultServices() {
@@ -301,33 +303,27 @@ function renderOrders() {
 function renderTabs() {
   const content = getSiteContent();
   const tabs = Array.isArray(content.customTabs) ? content.customTabs : [];
-  tabsEmpty.style.display = tabs.length ? 'none' : 'block';
+  if (!tabsPageList) return;
+  if (!tabs.find(t => t.id === activeTabId)) activeTabId = tabs[0]?.id || null;
 
-  tabsTableBody.innerHTML = tabs.map(t => {
-    const blocks = Array.isArray(t.blocks) ? t.blocks : [];
-    const summary = blocks.length
-      ? blocks.map(b => ({text:'texto',heading:'título',image:'foto',video:'vídeo',button:'botão',gallery:'galeria'}[b.type] || b.type)).join(', ')
-      : (t.content ? 'texto' : '(sem conteúdo)');
-    return `
-    <tr>
-      <td><p class="cell-title">${escapeHtml(t.label)}</p><p class="cell-sub">${escapeHtml(t.id)}</p></td>
-      <td><p class="cell-sub cell-limit">${escapeHtml(summary)}</p></td>
-      <td style="max-width:180px;">
-        <div style="font-size:12px;color:var(--text-dim);">${escapeHtml(t.backgroundImage ? 'Fundo configurado' : 'Sem fundo')}</div>
-        <div style="margin-top:4px;">
-          <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 6px;" data-tab-action="bg-set" data-id="${escapeHtml(t.id)}" data-bg="${escapeHtml(t.backgroundImage || '')}">Definir</button>
-          <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 6px;" data-tab-action="bg-clear" data-id="${escapeHtml(t.id)}">Limpar</button>
-        </div>
-      </td>
-      <td>
-        <div class="table-actions">
-          <button class="btn btn-ghost btn-sm" data-tab-action="edit" data-id="${escapeHtml(t.id)}">Editar</button>
-          <button class="btn btn-danger btn-sm" data-tab-action="delete" data-id="${escapeHtml(t.id)}">Excluir</button>
-        </div>
-      </td>
-    </tr>
-  `;
-  }).join('');
+  if (!tabs.length) {
+    tabsPageList.innerHTML = '<p class="tabs-page-hint" style="padding:10px 0;">Nenhuma aba personalizada ainda. Clique em "+ Nova aba".</p>';
+    if (tabLabelEdit) tabLabelEdit.value = '';
+    if (tabBackgroundEdit) tabBackgroundEdit.value = '';
+    currentTabBlocks = [];
+    selectedTabBlockIndex = -1;
+    renderTabCanvas();
+    return;
+  }
+
+  tabsPageList.innerHTML = tabs.map(t => `
+    <button type="button" class="tabs-page-item ${t.id === activeTabId ? 'active' : ''}" data-tab-select="${escapeHtml(t.id)}">
+      <span class="tabs-page-name">${escapeHtml(t.label || 'Sem nome')}</span>
+      <span class="tabs-page-meta">${(Array.isArray(t.blocks) ? t.blocks.length : 0)} blocos</span>
+    </button>`).join('');
+
+  const active = tabs.find(t => t.id === activeTabId) || tabs[0];
+  if (active) openTabEditor(active.id, { silent: true });
 }
 
 function renderServices() {
@@ -501,8 +497,10 @@ function openOrderModal(id) {
   openModal(orderModal);
 }
 
-// ========== Tabs modal (block editor) ==========
+// ========== Editor visual de abas (estilo Google Sites) ==========
 let currentTabBlocks = [];
+let activeTabId = null;
+let selectedTabBlockIndex = -1;
 
 function normalizeTabBlocksForEditor(tab) {
   if (Array.isArray(tab?.blocks) && tab.blocks.length) return tab.blocks.map(b => ({ ...b }));
@@ -514,58 +512,202 @@ function tabBlockLabel(type) {
   return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', reviews: 'Avaliações', products: 'Loja (removida)' })[type] || type;
 }
 
-function renderTabBlocksEditor() {
-  const wrap = document.getElementById('tabBlocksList');
-  if (!wrap) return;
-  if (!currentTabBlocks.length) {
-    wrap.innerHTML = '<p class="table-empty" style="padding:10px 0;">Nenhum bloco ainda. Clique em “+ Texto”, “+ Foto” ou “+ Vídeo”.</p>';
+function setTabFeedback(message, kind) {
+  if (!tabFeedbackEl) return;
+  tabFeedbackEl.textContent = message || '';
+  tabFeedbackEl.className = 'form-feedback' + (kind ? ' ' + kind : '');
+}
+
+function getActiveTab() {
+  const content = getSiteContent();
+  const tabs = Array.isArray(content.customTabs) ? content.customTabs : [];
+  return tabs.find(t => t.id === activeTabId) || null;
+}
+
+function normalizeBlocksForSave(blocks) {
+  return blocks.map(b => {
+    const out = { type: b.type || 'text' };
+    if (out.type === 'text' || out.type === 'heading') out.value = String(b.value || '').trim();
+    if (out.type === 'image') { out.url = String(b.url || '').trim(); out.caption = String(b.caption || '').trim(); }
+    if (out.type === 'video') out.url = String(b.url || '').trim();
+    if (out.type === 'button') { out.label = String(b.label || '').trim(); out.url = String(b.url || '').trim(); }
+    if (out.type === 'gallery') {
+      out.urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s => s.trim()).filter(Boolean);
+    }
+    if (out.type === 'reviews') out.title = String(b.title || '').trim();
+    if (out.type === 'products') out.title = String(b.title || '').trim();
+    return out;
+  }).filter(b => {
+    if (b.type === 'text' || b.type === 'heading') return !!b.value;
+    if (b.type === 'image' || b.type === 'video') return !!b.url;
+    if (b.type === 'button') return !!b.label || !!b.url;
+    if (b.type === 'gallery') return Array.isArray(b.urls) && b.urls.length;
+    if (b.type === 'reviews') return true;
+    if (b.type === 'products') return true;
+    return false;
+  });
+}
+
+function saveActiveTab({ silent = false } = {}) {
+  if (!activeTabId) return false;
+  const c = getSiteContent();
+  if (!Array.isArray(c.customTabs)) c.customTabs = [];
+  const idx = c.customTabs.findIndex(t => t.id === activeTabId);
+  if (idx === -1) return false;
+  const label = String(tabLabelEdit?.value || '').trim();
+  if (!label) {
+    setTabFeedback('Dê um nome para a aba.', 'error');
+    tabLabelEdit?.focus();
+    return false;
+  }
+  const payload = {
+    ...c.customTabs[idx],
+    label,
+    content: '',
+    backgroundImage: String(tabBackgroundEdit?.value || '').trim(),
+    blocks: normalizeBlocksForSave(currentTabBlocks)
+  };
+  c.customTabs[idx] = payload;
+  setSiteContent(c);
+  // refresh local blocks with normalized shape
+  currentTabBlocks = normalizeTabBlocksForEditor(payload);
+  if (selectedTabBlockIndex >= currentTabBlocks.length) selectedTabBlockIndex = currentTabBlocks.length - 1;
+  renderTabs();
+  applySiteContentForm();
+  if (!silent) setTabFeedback('Aba salva. Atualize a página do site para ver.', 'success');
+  return true;
+}
+
+function renderTabCanvas() {
+  if (!tabCanvas) return;
+  if (!activeTabId) {
+    tabCanvas.innerHTML = '<p class="tab-canvas-hint">Selecione uma aba à esquerda ou clique em "+ Nova aba".</p>';
+    if (tabBlockInspector) tabBlockInspector.innerHTML = '<p class="tabs-pane-hint">Clique em um bloco na prévia para ajustá-lo.</p>';
     return;
   }
-  wrap.innerHTML = currentTabBlocks.map((block, idx) => {
+  if (!currentTabBlocks.length) {
+    tabCanvas.innerHTML = '<div class="tab-canvas-empty"><p><strong>Página em branco</strong></p><p>Use os botões "Adicionar" acima para colocar texto, foto, vídeo, botão etc.</p></div>';
+    renderTabInspector();
+    return;
+  }
+
+  tabCanvas.innerHTML = currentTabBlocks.map((block, idx) => {
     const type = block.type || 'text';
-    let fields = '';
-    if (type === 'text') {
-      fields = `<label class="field"><span>Texto</span><textarea data-tb="${idx}" data-tbf="value" rows="4" placeholder="Escreva o texto...">${escapeHtml(block.value || '')}</textarea></label>`;
-    } else if (type === 'heading') {
-      fields = `<label class="field"><span>Título</span><input type="text" data-tb="${idx}" data-tbf="value" value="${escapeHtml(block.value || '')}" placeholder="Título da seção"></label>`;
+    const selected = idx === selectedTabBlockIndex ? ' selected' : '';
+    let inner = '';
+    if (type === 'heading') {
+      inner = `<h3 class="pv-heading">${escapeHtml(block.value || 'Título')}</h3>`;
+    } else if (type === 'text') {
+      const text = escapeHtml(block.value || 'Clique para escrever seu texto...').replace(/\n/g, '<br>');
+      inner = `<p class="pv-text${block.value ? '' : ' muted'}">${text}</p>`;
     } else if (type === 'image') {
-      fields = `
-        <label class="field"><span>URL da imagem</span><input type="text" data-tb="${idx}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>
-        <label class="field"><span>Legenda (opcional)</span><input type="text" data-tb="${idx}" data-tbf="caption" value="${escapeHtml(block.caption || '')}" placeholder="Descrição da foto"></label>
-        <label class="field"><span>Ou enviar foto</span><input type="file" accept="image/*" data-tb-file="${idx}"></label>`;
-    } else if (type === 'video') {
-      fields = `
-        <label class="field"><span>URL do vídeo (mp4 ou YouTube/Vimeo)</span><input type="text" data-tb="${idx}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>
-        <label class="field"><span>Ou enviar vídeo</span><input type="file" accept="video/*" data-tb-vfile="${idx}"></label>`;
-    } else if (type === 'button') {
-      fields = `
-        <div class="editor-grid">
-          <label class="field"><span>Texto do botão</span><input type="text" data-tb="${idx}" data-tbf="label" value="${escapeHtml(block.label || '')}" placeholder="Ex: Fale conosco"></label>
-          <label class="field"><span>Link</span><input type="text" data-tb="${idx}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>
-        </div>`;
+      if (block.url) inner = `<figure class="pv-media"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || '')}">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}</figure>`;
+      else inner = `<div class="pv-placeholder">📷 Adicione uma foto no painel ao lado</div>`;
     } else if (type === 'gallery') {
-      const val = Array.isArray(block.urls) ? block.urls.join('\n') : (block.urls || '');
-      fields = `<label class="field"><span>URLs das imagens (uma por linha)</span><textarea data-tb="${idx}" data-tbf="urls" rows="4" placeholder="https://foto1.jpg\nhttps://foto2.jpg">${escapeHtml(val)}</textarea></label>`;
-    } else if (type === 'products') {
-      fields = `<p class="form-note">Este bloco de loja foi removido. Exclua-o da aba.</p>`;
+      const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s=>s.trim()).filter(Boolean);
+      inner = urls.length
+        ? `<div class="pv-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="">`).join('')}</div>`
+        : `<div class="pv-placeholder">🖼️ Adicione URLs de imagens no painel ao lado</div>`;
+    } else if (type === 'video') {
+      if (block.url) {
+        const url = String(block.url);
+        const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]+)/);
+        if (yt) inner = `<div class="pv-video"><iframe src="https://www.youtube.com/embed/${yt[1]}" title="Vídeo" loading="lazy" allowfullscreen></iframe></div>`;
+        else inner = `<div class="pv-video"><video src="${escapeHtml(url)}" controls></video></div>`;
+      } else inner = `<div class="pv-placeholder">🎬 Adicione um vídeo no painel ao lado</div>`;
+    } else if (type === 'button') {
+      inner = `<div class="pv-button-wrap"><span class="pv-button">${escapeHtml(block.label || 'Botão')}</span></div>`;
     } else if (type === 'reviews') {
-      fields = `
-        <label class="field"><span>Título da seção (opcional)</span><input type="text" data-tb="${idx}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Avaliações dos clientes"></label>
-        <p class="form-note" style="margin-top:8px;">As avaliações exibidas vêm da seção <strong>Avaliações</strong> do painel.</p>`;
+      inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Avaliações')}</strong><p class="muted">As avaliações aparecem aqui no site.</p></div>`;
+    } else if (type === 'products') {
+      inner = `<div class="pv-placeholder">Este bloco de loja foi removido. Você pode excluí-lo.</div>`;
+    } else {
+      inner = `<div class="pv-placeholder">Bloco: ${escapeHtml(type)}</div>`;
     }
     return `
-      <div class="tab-block-item">
-        <div class="tab-block-item-head">
-          <span class="tab-block-type">${tabBlockLabel(type)}</span>
-          <div class="tab-block-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-tb-move="up" data-idx="${idx}">▲</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-tb-move="down" data-idx="${idx}">▼</button>
-            <button type="button" class="btn btn-danger btn-sm" data-tb-remove="${idx}">Remover</button>
+      <div class="canvas-block${selected}" data-canvas-idx="${idx}">
+        <div class="canvas-block-bar">
+          <span class="canvas-block-type">${tabBlockLabel(type)}</span>
+          <div class="canvas-block-actions">
+            <button type="button" class="btn-icon" data-canvas-move="up" data-idx="${idx}" title="Mover para cima">↑</button>
+            <button type="button" class="btn-icon" data-canvas-move="down" data-idx="${idx}" title="Mover para baixo">↓</button>
+            <button type="button" class="btn-icon danger" data-canvas-remove="${idx}" title="Remover">✕</button>
           </div>
         </div>
-        ${fields}
+        <div class="canvas-block-body" data-canvas-select="${idx}">${inner}</div>
       </div>`;
   }).join('');
+
+  renderTabInspector();
+}
+
+function renderTabInspector() {
+  if (!tabBlockInspector) return;
+  const block = currentTabBlocks[selectedTabBlockIndex];
+  if (!block) {
+    tabBlockInspector.innerHTML = '<p class="tabs-pane-hint">Clique em um bloco na prévia para ajustá-lo.</p>';
+    return;
+  }
+  const type = block.type || 'text';
+  let fields = '';
+  if (type === 'text') {
+    fields = `<label class="field"><span>Texto</span><textarea data-tb="${selectedTabBlockIndex}" data-tbf="value" rows="8" placeholder="Escreva o texto...">${escapeHtml(block.value || '')}</textarea></label>`;
+  } else if (type === 'heading') {
+    fields = `<label class="field"><span>Título</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="value" value="${escapeHtml(block.value || '')}" placeholder="Título da seção"></label>`;
+  } else if (type === 'image') {
+    fields = `
+      <label class="field"><span>URL da imagem</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>
+      <label class="field"><span>Legenda (opcional)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="caption" value="${escapeHtml(block.caption || '')}" placeholder="Descrição da foto"></label>
+      <label class="field"><span>Ou enviar foto</span><input type="file" accept="image/*" data-tb-file="${selectedTabBlockIndex}"></label>`;
+  } else if (type === 'gallery') {
+    const val = Array.isArray(block.urls) ? block.urls.join('\n') : (block.urls || '');
+    fields = `<label class="field"><span>URLs das imagens (uma por linha)</span><textarea data-tb="${selectedTabBlockIndex}" data-tbf="urls" rows="8" placeholder="https://foto1.jpg\nhttps://foto2.jpg">${escapeHtml(val)}</textarea></label>`;
+  } else if (type === 'video') {
+    fields = `
+      <label class="field"><span>URL do vídeo (mp4 ou YouTube/Vimeo)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>
+      <label class="field"><span>Ou enviar vídeo (pequeno)</span><input type="file" accept="video/*" data-tb-vfile="${selectedTabBlockIndex}"></label>`;
+  } else if (type === 'button') {
+    fields = `
+      <label class="field"><span>Texto do botão</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="label" value="${escapeHtml(block.label || '')}" placeholder="Ex: Fale conosco"></label>
+      <label class="field"><span>Link</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="url" value="${escapeHtml(block.url || '')}" placeholder="https://..."></label>`;
+  } else if (type === 'reviews') {
+    fields = `
+      <label class="field"><span>Título (opcional)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Avaliações dos clientes"></label>
+      <p class="form-note">As avaliações exibidas vêm da seção "Avaliações" do painel.</p>`;
+  } else if (type === 'products') {
+    fields = `<p class="form-note">Este bloco de loja foi removido. Você pode excluí-lo.</p>`;
+  } else {
+    fields = `<p class="form-note">Tipo de bloco: ${escapeHtml(type)}</p>`;
+  }
+
+  tabBlockInspector.innerHTML = `
+    <div class="inspector-head">
+      <span class="canvas-block-type">${tabBlockLabel(type)}</span>
+    </div>
+    ${fields}
+    <div class="inspector-actions">
+      <button type="button" class="btn btn-danger btn-sm" data-canvas-remove="${selectedTabBlockIndex}">Remover bloco</button>
+    </div>`;
+}
+
+function openTabEditor(tabId, opts = {}) {
+  const content = getSiteContent();
+  const tabs = Array.isArray(content.customTabs) ? content.customTabs : [];
+  const tab = tabs.find(t => t.id === tabId);
+  if (!tab) return;
+  activeTabId = tab.id;
+  selectedTabBlockIndex = -1;
+  currentTabBlocks = normalizeTabBlocksForEditor(tab);
+  if (tabLabelEdit) tabLabelEdit.value = tab.label || '';
+  if (tabBackgroundEdit) tabBackgroundEdit.value = tab.backgroundImage || '';
+  if (!opts.silent) setTabFeedback('', '');
+  // update active state in list
+  if (tabsPageList) {
+    tabsPageList.querySelectorAll('[data-tab-select]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tabSelect === activeTabId);
+    });
+  }
+  renderTabCanvas();
 }
 
 function collectTabBlocksFromDom() {
@@ -577,178 +719,165 @@ function collectTabBlocksFromDom() {
   });
 }
 
-document.getElementById('tabBlocksList').addEventListener('input', async (e) => {
-  const el = e.target.closest('[data-tb][data-tbf]');
-  if (!el) return;
-  const idx = Number(el.dataset.tb);
-  const key = el.dataset.tbf;
-  if (currentTabBlocks[idx]) currentTabBlocks[idx][key] = el.value;
+function addBlockToCurrentTab(type) {
+  if (!activeTabId) { setTabFeedback('Crie ou selecione uma aba primeiro.', 'error'); return; }
+  collectTabBlocksFromDom();
+  const block = { type };
+  if (type === 'text' || type === 'heading') block.value = '';
+  if (type === 'image') { block.url = ''; block.caption = ''; }
+  if (type === 'video') block.url = '';
+  if (type === 'button') { block.label = ''; block.url = ''; }
+  if (type === 'gallery') block.urls = '';
+  if (type === 'reviews') block.title = '';
+  currentTabBlocks.push(block);
+  selectedTabBlockIndex = currentTabBlocks.length - 1;
+  renderTabCanvas();
+}
+
+// events
+if (tabsPageList) tabsPageList.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tab-select]');
+  if (!btn) return;
+  openTabEditor(btn.dataset.tabSelect);
 });
 
-document.getElementById('tabBlocksList').addEventListener('click', async (e) => {
-  const remove = e.target.closest('[data-tb-remove]');
-  const move = e.target.closest('[data-tb-move]');
-  if (remove) {
-    collectTabBlocksFromDom();
-    currentTabBlocks.splice(Number(remove.dataset.tbRemove), 1);
-    renderTabBlocksEditor();
-    return;
-  }
-  if (move) {
-    collectTabBlocksFromDom();
-    const idx = Number(move.dataset.idx);
-    const target = move.dataset.tbMove === 'up' ? idx - 1 : idx + 1;
-    if (target < 0 || target >= currentTabBlocks.length) return;
-    [currentTabBlocks[idx], currentTabBlocks[target]] = [currentTabBlocks[target], currentTabBlocks[idx]];
-    renderTabBlocksEditor();
-  }
+if (addTabBtn) addTabBtn.addEventListener('click', () => {
+  const c = getSiteContent();
+  if (!Array.isArray(c.customTabs)) c.customTabs = [];
+  const tab = { id: 'custom_' + uid().slice(4), label: 'Nova página', content: '', blocks: [], backgroundImage: '' };
+  c.customTabs.push(tab);
+  setSiteContent(c);
+  activeTabId = tab.id;
+  renderTabs();
+  openTabEditor(tab.id);
+  setTabFeedback('Página criada. Dê um nome e adicione blocos.', 'success');
+  tabLabelEdit?.focus();
 });
 
-document.getElementById('tabBlocksList').addEventListener('change', async (e) => {
-  const imgInput = e.target.closest('[data-tb-file]');
-  const vidInput = e.target.closest('[data-tb-vfile]');
-  const field = e.target.closest('[data-tb][data-tbf]');
-  if (field) {
-    const idx = Number(field.dataset.tb);
-    const key = field.dataset.tbf;
-    if (currentTabBlocks[idx]) currentTabBlocks[idx][key] = field.value;
-  }
-  if (imgInput) {
-    const idx = Number(imgInput.dataset.tbFile);
-    const file = imgInput.files?.[0];
-    if (!file || !currentTabBlocks[idx]) return;
-    const reader = new FileReader();
-    reader.onload = () => { currentTabBlocks[idx].url = String(reader.result || ''); renderTabBlocksEditor(); };
-    reader.readAsDataURL(file);
-  }
-  if (vidInput) {
-    const idx = Number(vidInput.dataset.tbVfile);
-    const file = vidInput.files?.[0];
-    if (!file || !currentTabBlocks[idx]) return;
-    // For video, use object URL isn't persistent; store as dataURL only for small files, else warn
-    if (file.size > 2.5 * 1024 * 1024) {
-      tabFeedback.textContent = 'Vídeo muito grande para salvar no navegador. Use uma URL (YouTube/MP4).';
-      tabFeedback.className = 'form-feedback error';
-      vidInput.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => { currentTabBlocks[idx].url = String(reader.result || ''); renderTabBlocksEditor(); };
-    reader.readAsDataURL(file);
-  }
+if (saveTabBtn) saveTabBtn.addEventListener('click', () => saveActiveTab());
+if (deleteTabBtn) deleteTabBtn.addEventListener('click', () => {
+  if (!activeTabId) return;
+  const c = getSiteContent();
+  const tabs = Array.isArray(c.customTabs) ? c.customTabs : [];
+  const tab = tabs.find(t => t.id === activeTabId);
+  if (!tab) return;
+  if (!confirm(`Excluir a aba "${tab.label}"?`)) return;
+  c.customTabs = tabs.filter(t => t.id !== activeTabId);
+  setSiteContent(c);
+  activeTabId = c.customTabs[0]?.id || null;
+  currentTabBlocks = [];
+  selectedTabBlockIndex = -1;
+  renderTabs();
+  if (activeTabId) openTabEditor(activeTabId); else renderTabCanvas();
+  applySiteContentForm();
+  setTabFeedback('Aba excluída.', 'success');
 });
 
 document.querySelectorAll('[data-add-tab-block]').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    collectTabBlocksFromDom();
-    const type = btn.dataset.addTabBlock;
-    const block = { type };
-    if (type === 'text' || type === 'heading') block.value = '';
-    if (type === 'image') { block.url = ''; block.caption = ''; }
-    if (type === 'video') block.url = '';
-    if (type === 'button') { block.label = ''; block.url = ''; }
-    if (type === 'gallery') block.urls = '';
-    if (type === 'reviews') { block.title = ''; }
-    currentTabBlocks.push(block);
-    renderTabBlocksEditor();
-  });
+  btn.addEventListener('click', () => addBlockToCurrentTab(btn.dataset.addTabBlock));
 });
 
-function openTabModal(tab = null) {
-  tabFeedback.textContent = '';
-  tabFeedback.className = 'form-feedback';
-  document.getElementById('tabId').value = tab ? tab.id : '';
-  document.getElementById('tabLabel').value = tab ? tab.label : '';
-  document.getElementById('tabBackground').value = tab ? (tab.backgroundImage || '') : '';
-  document.getElementById('tabModalTitle').textContent = tab ? 'Editar aba' : 'Nova aba';
-  currentTabBlocks = normalizeTabBlocksForEditor(tab);
-  renderTabBlocksEditor();
-  openModal(tabModal);
-  setTimeout(() => document.getElementById('tabLabel').focus(), 50);
-}
-
-addTabBtn.addEventListener('click', () => openTabModal());
-tabModalClose.addEventListener('click', () => closeModal(tabModal));
-tabCancel.addEventListener('click', () => closeModal(tabModal));
-
-tabForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  collectTabBlocksFromDom();
-  const id = document.getElementById('tabId').value;
-  const label = document.getElementById('tabLabel').value.trim();
-  const background = document.getElementById('tabBackground').value.trim() || '';
-  if (!label) {
-    tabFeedback.textContent = 'Informe o nome da aba.';
-    tabFeedback.className = 'form-feedback error';
+if (tabCanvas) tabCanvas.addEventListener('click', (e) => {
+  const move = e.target.closest('[data-canvas-move]');
+  const remove = e.target.closest('[data-canvas-remove]');
+  const select = e.target.closest('[data-canvas-select]');
+  if (move) {
+    e.stopPropagation();
+    collectTabBlocksFromDom();
+    const idx = Number(move.dataset.idx);
+    const target = move.dataset.canvasMove === 'up' ? idx - 1 : idx + 1;
+    if (target < 0 || target >= currentTabBlocks.length) return;
+    [currentTabBlocks[idx], currentTabBlocks[target]] = [currentTabBlocks[target], currentTabBlocks[idx]];
+    selectedTabBlockIndex = target;
+    renderTabCanvas();
     return;
   }
+  if (remove) {
+    e.stopPropagation();
+    collectTabBlocksFromDom();
+    const idx = Number(remove.dataset.canvasRemove);
+    currentTabBlocks.splice(idx, 1);
+    if (selectedTabBlockIndex >= currentTabBlocks.length) selectedTabBlockIndex = currentTabBlocks.length - 1;
+    renderTabCanvas();
+    return;
+  }
+  if (select) {
+    collectTabBlocksFromDom();
+    selectedTabBlockIndex = Number(select.dataset.canvasSelect);
+    renderTabCanvas();
+  }
+});
 
-  // normalize blocks
-  const blocks = currentTabBlocks.map(b => {
-    const out = { type: b.type || 'text' };
-    if (out.type === 'text' || out.type === 'heading') out.value = String(b.value || '').trim();
-    if (out.type === 'image') { out.url = String(b.url || '').trim(); out.caption = String(b.caption || '').trim(); }
-    if (out.type === 'video') out.url = String(b.url || '').trim();
-    if (out.type === 'button') { out.label = String(b.label || '').trim(); out.url = String(b.url || '').trim(); }
-    if (out.type === 'gallery') {
-      out.urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s => s.trim()).filter(Boolean);
-    }
-    return out;
-  }).filter(b => {
-    if (b.type === 'text' || b.type === 'heading') return !!b.value;
-    if (b.type === 'image' || b.type === 'video') return !!b.url;
-    if (b.type === 'button') return !!b.label || !!b.url;
-    if (b.type === 'gallery') return Array.isArray(b.urls) && b.urls.length;
-    return false;
+if (tabBlockInspector) {
+  tabBlockInspector.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-tb][data-tbf]');
+    if (!el) return;
+    const idx = Number(el.dataset.tb);
+    const key = el.dataset.tbf;
+    if (currentTabBlocks[idx]) { currentTabBlocks[idx][key] = el.value; renderTabCanvasPreviewOnly(); }
   });
-
-  const c = getSiteContent();
-  if (!Array.isArray(c.customTabs)) c.customTabs = [];
-  const payload = { label, content: '', blocks, backgroundImage: background };
-  if (id) {
-    const idx = c.customTabs.findIndex(t => t.id === id);
-    if (idx !== -1) c.customTabs[idx] = { ...c.customTabs[idx], ...payload };
-  } else {
-    c.customTabs.push({ id: 'custom_' + uid().slice(4), ...payload });
-  }
-  setSiteContent(c);
-  closeModal(tabModal);
-  renderAll();
-  applySiteContentForm();
-});
-
-tabsTableBody.addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-tab-action]');
-  if (!btn) return;
-  const c = getSiteContent();
-  const tabs = Array.isArray(c.customTabs) ? c.customTabs : [];
-  const tab = tabs.find(t => t.id === btn.dataset.id);
-  if (!tab) return;
-
-  if (btn.dataset.tabAction === 'edit') {
-    openTabModal(tab);
-  } else if (btn.dataset.tabAction === 'delete') {
-    if (!confirm(`Excluir a aba "${tab.label}"?`)) return;
-    c.customTabs = tabs.filter(t => t.id !== tab.id);
-    setSiteContent(c);
-    renderAll();
-    applySiteContentForm();
-  } else if (btn.dataset.tabAction === 'bg-set') {
-    const url = prompt('Digite a URL da imagem de fundo:');
-    if (url !== null) {
-      tab.backgroundImage = url.trim() || '';
-      setSiteContent(c);
-      renderAll();
-      applySiteContentForm();
+  tabBlockInspector.addEventListener('change', (e) => {
+    const imgInput = e.target.closest('[data-tb-file]');
+    const vidInput = e.target.closest('[data-tb-vfile]');
+    const field = e.target.closest('[data-tb][data-tbf]');
+    if (field) {
+      const idx = Number(field.dataset.tb);
+      const key = field.dataset.tbf;
+      if (currentTabBlocks[idx]) { currentTabBlocks[idx][key] = field.value; renderTabCanvas(); }
     }
-  } else if (btn.dataset.tabAction === 'bg-clear') {
-    tab.backgroundImage = '';
-    setSiteContent(c);
-    renderAll();
-    applySiteContentForm();
-  }
-});
+    if (imgInput) {
+      const idx = Number(imgInput.dataset.tbFile);
+      const file = imgInput.files?.[0];
+      if (!file || !currentTabBlocks[idx]) return;
+      const reader = new FileReader();
+      reader.onload = () => { currentTabBlocks[idx].url = String(reader.result || ''); renderTabCanvas(); };
+      reader.readAsDataURL(file);
+    }
+    if (vidInput) {
+      const idx = Number(vidInput.dataset.tbVfile);
+      const file = vidInput.files?.[0];
+      if (!file || !currentTabBlocks[idx]) return;
+      if (file.size > 2.5 * 1024 * 1024) {
+        setTabFeedback('Vídeo muito grande para salvar no navegador. Use uma URL (YouTube/MP4).', 'error');
+        vidInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => { currentTabBlocks[idx].url = String(reader.result || ''); renderTabCanvas(); };
+      reader.readAsDataURL(file);
+    }
+  });
+  tabBlockInspector.addEventListener('click', (e) => {
+    const remove = e.target.closest('[data-canvas-remove]');
+    if (!remove) return;
+    collectTabBlocksFromDom();
+    const idx = Number(remove.dataset.canvasRemove);
+    currentTabBlocks.splice(idx, 1);
+    if (selectedTabBlockIndex >= currentTabBlocks.length) selectedTabBlockIndex = currentTabBlocks.length - 1;
+    renderTabCanvas();
+  });
+}
 
+function renderTabCanvasPreviewOnly() {
+  // Re-render the canvas but keep focus in inspector inputs by only updating previews
+  // Simpler: re-render canvas only, not inspector.
+  if (!tabCanvas) return;
+  // preserve inspector focus: skip full rerender, just update selected block preview
+  const sel = tabCanvas.querySelector(`[data-canvas-idx="${selectedTabBlockIndex}"] .canvas-block-body`);
+  const block = currentTabBlocks[selectedTabBlockIndex];
+  if (!sel || !block) return;
+  const type = block.type || 'text';
+  let inner = '';
+  if (type === 'heading') inner = `<h3 class="pv-heading">${escapeHtml(block.value || 'Título')}</h3>`;
+  else if (type === 'text') { const text = escapeHtml(block.value || 'Clique para escrever seu texto...').replace(/\n/g, '<br>'); inner = `<p class="pv-text${block.value ? '' : ' muted'}">${text}</p>`; }
+  else if (type === 'image') { if (block.url) inner = `<figure class="pv-media"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || '')}">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}</figure>`; else inner = `<div class="pv-placeholder">📷 Adicione uma foto no painel ao lado</div>`; }
+  else if (type === 'gallery') { const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s=>s.trim()).filter(Boolean); inner = urls.length ? `<div class="pv-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="">`).join('')}</div>` : `<div class="pv-placeholder">🖼️ Adicione URLs de imagens no painel ao lado</div>`; }
+  else if (type === 'video') { if (block.url) { const url = String(block.url); const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]+)/); if (yt) inner = `<div class="pv-video"><iframe src="https://www.youtube.com/embed/${yt[1]}" title="Vídeo" loading="lazy" allowfullscreen></iframe></div>`; else inner = `<div class="pv-video"><video src="${escapeHtml(url)}" controls></video></div>`; } else inner = `<div class="pv-placeholder">🎬 Adicione um vídeo no painel ao lado</div>`; }
+  else if (type === 'button') inner = `<div class="pv-button-wrap"><span class="pv-button">${escapeHtml(block.label || 'Botão')}</span></div>`;
+  else if (type === 'reviews') inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Avaliações')}</strong><p class="muted">As avaliações aparecem aqui no site.</p></div>`;
+  else if (type === 'products') inner = `<div class="pv-placeholder">Este bloco de loja foi removido. Você pode excluí-lo.</div>`;
+  if (inner) sel.innerHTML = inner;
+}
 // ========== Services modal ==========
 function openServiceModal(service = null) {
   serviceFeedback.textContent = '';
@@ -831,7 +960,8 @@ function closeModal(el) {
   el.setAttribute('aria-hidden', 'true');
   if (!document.querySelector('.modal-overlay.open')) document.body.style.overflow = '';
 }
-[orderModal, serviceModal, tabModal, document.getElementById('reviewModal')].forEach(el => {
+[orderModal, serviceModal, document.getElementById('reviewModal')].forEach(el => {
+    if (!el) return;
   el.addEventListener('click', async (e) => { if (e.target === el) closeModal(el); });
 });
 document.addEventListener('keydown', async (e) => {
