@@ -98,15 +98,6 @@ function normalizeContent(c) {
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
-  c.marketplace = {
-    enabled: true, title: 'Marketplace', subtitle: '', description: '',
-    bannerImage: '', currency: 'R$', whatsapp: '',
-    categories: ['Todos', 'Serviços', 'Digitais'],
-    ...(c.marketplace || {})
-  };
-  c.products = withIds(c.products).map(p => ({
-    icon: '📦', image: '', category: 'Serviços', stock: '', sku: '', active: true, ...p
-  }));
   c.reviews = withIds(c.reviews);
   return c;
 }
@@ -247,10 +238,6 @@ async function applyContent() {
 
   // Custom tabs
   renderCustomTabs(c.customTabs || []);
-
-  // Marketplace (vitrine + carrinho + avaliações)
-  renderMarketplace();
-  renderCart();
 }
 
 function applyCardStyle(style) {
@@ -482,31 +469,7 @@ function renderTabBlocksHtml(tab) {
       if (!urls.length) return '';
       return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
     }
-    if (type === 'products') {
-      if (_cachedContent && _cachedContent.visibility && _cachedContent.visibility.products === false) return '';
-      const manualItems = (block && block.name) ? [block] : (Array.isArray(block.items) ? block.items : []);
-      const catalog = (_cachedContent && Array.isArray(_cachedContent.products)) ? _cachedContent.products : [];
-      const items = manualItems.length ? manualItems : catalog;
-      const title = block && block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
-      if (!items.length) return `${title}<p class="content-empty">Nenhum produto cadastrado ainda. Adicione produtos no painel admin (seção Produtos).</p>`;
-      const mode = (block && block.mode) === 'cart' ? 'cart' : 'order';
-      const btnLabel = escapeHtml((block && block.buttonLabel) || (mode === 'cart' ? 'Adicionar ao carrinho' : 'Pedir este produto'));
-      return `${title}<div class="content-products">${items.map(p => {
-        const name = escapeHtml(p.name || 'Produto');
-        const price = escapeHtml(p.price || '');
-        const desc = p.description ? `<p class="content-product-desc">${escapeHtml(p.description)}</p>` : '';
-        const icon = escapeHtml(p.icon || '📦');
-        const img = (p.image || '').trim();
-        const media = img
-          ? `<img src="${escapeHtml(img)}" alt="${name}" class="content-product-img" loading="lazy">`
-          : `<div class="content-product-icon" aria-hidden="true">${icon}</div>`;
-        const pid = escapeHtml(String(p.id || ''));
-        const action = mode === 'cart'
-          ? `<button type="button" class="btn btn-primary btn-sm product-cart-btn" data-product-id="${pid}" data-product-name="${name}">${btnLabel}</button>`
-          : `<button type="button" class="btn btn-primary btn-sm product-order-btn" data-product-name="${name}" data-product-id="${pid}">${btnLabel}</button>`;
-        return `<div class="content-product">${media}<div class="content-product-body"><h3>${name}</h3>${price ? `<p class="content-product-price">${price}</p>` : ''}${desc}${action}</div></div>`;
-      }).join('')}</div>`;
-    }
+    // Bloco de loja removido: nao exibe mais produtos nem botoes de compra.
     if (type === 'reviews') {
       const items = Array.isArray(block.items) ? block.items : ((_cachedContent && Array.isArray(_cachedContent.reviews)) ? _cachedContent.reviews : []);
       const title = block && block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
@@ -983,270 +946,6 @@ function isMobileDevice() {
   start();
 })();
 
-// ========== Carrinho ==========
-const CART_KEY_LOCAL = 'site_demo_cart_v1';
-
-async function readCart() {
-  if (window.Store && window.Store.isReady()) {
-    try { return await window.Store.getCart(); } catch (e) { console.error(e); }
-  }
-  const data = loadJSON(CART_KEY_LOCAL, []);
-  return Array.isArray(data) ? data : [];
-}
-function cartProducts() {
-  return (_cachedContent && Array.isArray(_cachedContent.products)) ? _cachedContent.products : [];
-}
-function priceToNumber(value) {
-  const n = parseFloat(String(value ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
-}
-function marketCurrency() {
-  return (_cachedContent?.marketplace?.currency || 'R$').trim() || 'R$';
-}
-function formatPrice(value) {
-  const raw = String(value ?? '').trim();
-  if (!raw) return '';
-  const n = priceToNumber(raw);
-  if (!n && !/^[\dR$]/.test(raw)) return raw;
-  return `${marketCurrency()} ${n.toFixed(2)}`;
-}
-
-function renderMarketplace() {
-  const panel = document.getElementById('tab-marketplace');
-  if (!panel) return;
-  const c = _cachedContent || {};
-  const mp = c.marketplace || {};
-  const navBtn = document.querySelector('.nav-tab[data-tab="marketplace"]');
-  const enabled = mp.enabled !== false;
-  panel.style.display = enabled ? '' : 'none';
-  if (navBtn) navBtn.style.display = enabled ? '' : 'none';
-  if (!enabled) return;
-
-  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text || ''; };
-  setText('marketplaceEyebrow', mp.title || 'Marketplace');
-  setText('marketplaceTitle', mp.title || 'Marketplace');
-  setText('marketplaceSubtitle', mp.subtitle);
-  setText('marketplaceDescription', mp.description);
-
-  const banner = document.getElementById('marketplaceBanner');
-  if (banner) {
-    const bg = (mp.bannerImage || '').trim();
-    if (bg) {
-      banner.style.backgroundImage = `linear-gradient(rgba(11,18,32,0.35), rgba(11,18,32,0.6)), url('${bg.replace(/'/g, "\\'")}')`;
-      banner.hidden = false;
-    } else {
-      banner.style.backgroundImage = '';
-      banner.hidden = true;
-    }
-  }
-
-  const catSel = document.getElementById('marketCategory');
-  if (catSel) {
-    const cats = Array.isArray(mp.categories) && mp.categories.length ? mp.categories : ['Todos'];
-    const current = catSel.value;
-    catSel.innerHTML = '<option value="">Todas as categorias</option>' + cats
-      .filter(cat => String(cat).trim() && String(cat).trim().toLowerCase() !== 'todos')
-      .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
-    if ([...catSel.options].some(o => o.value === current)) catSel.value = current;
-  }
-
-  const products = cartProducts().filter(p => p.active !== false);
-  const term = (document.getElementById('marketSearch')?.value || '').trim().toLowerCase();
-  const category = document.getElementById('marketCategory')?.value || '';
-  const visible = products.filter(p => {
-    const matchTerm = !term || String(p.name || '').toLowerCase().includes(term) || String(p.description || '').toLowerCase().includes(term);
-    const matchCat = !category || String(p.category || 'Serviços') === category;
-    return matchTerm && matchCat;
-  });
-
-  const wrap = document.getElementById('marketProducts');
-  const empty = document.getElementById('marketEmpty');
-  if (wrap) {
-    wrap.innerHTML = visible.map(p => {
-      const name = escapeHtml(p.name || 'Produto');
-      const img = (p.image || '').trim();
-      const media = img
-        ? `<img src="${escapeHtml(img)}" alt="${name}" class="content-product-img" loading="lazy">`
-        : `<div class="content-product-icon" aria-hidden="true">${escapeHtml(p.icon || '📦')}</div>`;
-      const desc = p.description ? `<p class="content-product-desc">${escapeHtml(p.description)}</p>` : '';
-      const price = formatPrice(p.price);
-      const stock = String(p.stock ?? '').trim();
-      const stockTag = stock ? `<span class="market-stock">${escapeHtml(stock)}</span>` : '';
-      const pid = escapeHtml(String(p.id || ''));
-      return `<div class="content-product">${media}<div class="content-product-body">
-        ${stockTag}<h3>${name}</h3>${price ? `<p class="content-product-price">${escapeHtml(price)}</p>` : ''}${desc}
-        <div class="market-product-actions">
-          <button type="button" class="btn btn-primary btn-sm product-cart-btn" data-product-id="${pid}" data-product-name="${name}">Adicionar ao carrinho</button>
-          <button type="button" class="btn btn-ghost btn-sm product-order-btn" data-product-name="${name}" data-product-id="${pid}">Pedir</button>
-        </div>
-      </div></div>`;
-    }).join('');
-  }
-  if (empty) empty.style.display = visible.length ? 'none' : 'block';
-
-  const reviews = Array.isArray(c.reviews) ? c.reviews : [];
-  const reviewsWrap = document.getElementById('marketReviews');
-  const reviewsEmpty = document.getElementById('marketReviewsEmpty');
-  if (reviewsWrap) {
-    reviewsWrap.innerHTML = reviews.map(r => {
-      const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
-      return `<div class="content-review"><span class="content-review-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong><p>${escapeHtml(r.text || r.comment || '')}</p></div>`;
-    }).join('');
-  }
-  if (reviewsEmpty) reviewsEmpty.style.display = reviews.length ? 'none' : 'block';
-}
-
-async function renderCart() {
-  const cart = await readCart();
-  const cartEmpty = document.getElementById('cartEmpty');
-  const cartItems = document.getElementById('cartItems');
-  const cartFooter = document.getElementById('cartFooter');
-  const cartTotal = document.getElementById('cartTotal');
-  const checkoutBtn = document.getElementById('cartCheckout');
-
-  if (!cart || !cart.length) {
-    if (cartEmpty) cartEmpty.style.display = 'block';
-    if (cartItems) cartItems.style.display = 'none';
-    if (cartFooter) cartFooter.style.display = 'none';
-    return;
-  }
-  if (cartEmpty) cartEmpty.style.display = 'none';
-  if (cartItems) cartItems.style.display = 'grid';
-  if (cartFooter) cartFooter.style.display = 'flex';
-
-  const products = cartProducts();
-  let total = 0;
-  cartItems.innerHTML = cart.map(item => {
-    const product = products.find(p => String(p.id) === String(item.productId));
-    const priceNum = priceToNumber(product ? product.price : 0) * (item.quantity || 1);
-    total += priceNum;
-    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">${marketCurrency()} ${priceNum.toFixed(2)}</span> <button type="button" class="btn btn-ghost btn-sm cart-remove" data-product-id="${escapeHtml(String(item.productId || ''))}">Remover</button></div>`;
-  }).join('');
-
-  if (cartTotal) cartTotal.textContent = `${marketCurrency()} ${total.toFixed(2)}`;
-  if (checkoutBtn) checkoutBtn.onclick = checkoutCart;
-}
-
-async function checkoutCart() {
-  const cart = await readCart();
-  if (!cart.length) { showRequestFeedback('Carrinho vazio.', 'error'); return; }
-  const products = cartProducts();
-  const items = cart.map(item => {
-    const product = products.find(p => String(p.id) === String(item.productId));
-    const quantity = Math.max(1, Number(item.quantity) || 1);
-    return {
-      productId: item.productId,
-      name: product ? (product.name || 'Produto') : 'Produto',
-      price: product ? (product.price || '') : '',
-      priceTotal: priceToNumber(product ? product.price : 0) * quantity,
-      quantity
-    };
-  });
-  const total = items.reduce((sum, it) => sum + it.priceTotal, 0);
-  if (!window.confirm('Confirmar pedido?')) return;
-  if (window.Store && window.Store.isReady()) {
-    await window.Store.createOrder({ items, total, origin: 'carrinho' });
-    await window.Store.clearCart();
-  } else {
-    saveJSON(ORDERS_KEY, [...loadJSON(ORDERS_KEY, []), { id: uid(), items, total, origin: 'carrinho', status: 'pendente', createdAt: new Date().toISOString() }]);
-    saveJSON(CART_KEY_LOCAL, []);
-  }
-  await renderCart();
-  showRequestFeedback('Pedido registrado. Obrigado!', 'success');
-}
-
-function prefillProductOrder(productName) {
-  if (!productName) return;
-  switchTab('solicitar');
-  renderRequestFields();
-
-  const fields = Array.from(document.querySelectorAll('#requestForm [data-field-key]'));
-  // Prefer a service/product select or field
-  let target = fields.find(el => {
-    const key = (el.dataset.fieldKey || '').toLowerCase();
-    return key.includes('service') || key.includes('servico') || key.includes('produto') || key.includes('product');
-  });
-
-  // Fallback: first select
-  if (!target) target = fields.find(el => el.tagName === 'SELECT');
-
-  if (target && target.tagName === 'SELECT') {
-    let opt = Array.from(target.options).find(o => o.value === productName);
-    if (!opt) {
-      opt = document.createElement('option');
-      opt.value = productName;
-      opt.textContent = productName;
-      target.appendChild(opt);
-    }
-    target.value = productName;
-    target.dispatchEvent(new Event('change', { bubbles: true }));
-  } else if (target) {
-    target.value = productName;
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-  } else {
-    // Fallback: put in first textarea (details/message)
-    const textarea = fields.find(el => el.tagName === 'TEXTAREA');
-    if (textarea && !textarea.value.trim()) {
-      textarea.value = `Tenho interesse no produto: ${productName}`;
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  }
-
-  const form = document.getElementById('requestForm');
-  if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  showRequestFeedback(`Produto selecionado: ${productName}. Complete os dados e envie o pedido.`, 'success');
-}
-
-async function addProductToCart(productId, productName) {
-  if (!productId) {
-    showRequestFeedback('Não foi possível adicionar este produto ao carrinho. Use o modo "Pedir".', 'error');
-    return;
-  }
-  if (window.Store && window.Store.isReady()) {
-    await window.Store.addToCart(productId, 1);
-  } else {
-    const cart = loadJSON(CART_KEY_LOCAL, []);
-    const existing = cart.find(i => String(i.productId) === String(productId));
-    if (existing) existing.quantity = (existing.quantity || 1) + 1;
-    else cart.push({ productId, quantity: 1 });
-    saveJSON(CART_KEY_LOCAL, cart);
-  }
-  await renderCart();
-  showRequestFeedback(`${productName || 'Produto'} adicionado ao carrinho.`, 'success');
-}
-
-const marketSearchEl = document.getElementById('marketSearch');
-if (marketSearchEl) marketSearchEl.addEventListener('input', () => renderMarketplace());
-const marketCategoryEl = document.getElementById('marketCategory');
-if (marketCategoryEl) marketCategoryEl.addEventListener('change', () => renderMarketplace());
-
-document.addEventListener('click', async (e) => {
-  const orderBtn = e.target.closest('.product-order-btn');
-  if (orderBtn) {
-    e.preventDefault();
-    prefillProductOrder(orderBtn.getAttribute('data-product-name') || '');
-    return;
-  }
-  const cartBtn = e.target.closest('.product-cart-btn');
-  if (cartBtn) {
-    e.preventDefault();
-    await addProductToCart(cartBtn.getAttribute('data-product-id') || '', cartBtn.getAttribute('data-product-name') || '');
-    return;
-  }
-  const removeBtn = e.target.closest('.cart-remove');
-  if (removeBtn) {
-    e.preventDefault();
-    const id = removeBtn.getAttribute('data-product-id');
-    if (window.Store && window.Store.isReady()) {
-      await window.Store.removeFromCart(id);
-    } else {
-      const cart = loadJSON(CART_KEY_LOCAL, []).filter(i => String(i.productId) !== String(id));
-      saveJSON(CART_KEY_LOCAL, cart);
-    }
-    await renderCart();
-  }
-});
-
 (async function initSite() {
   try {
     _cachedServices = await loadServices();
@@ -1258,8 +957,6 @@ document.addEventListener('click', async (e) => {
     const authed = await isAuthed();
     if (adminNavLink) adminNavLink.style.display = authed ? 'inline-flex' : 'none';
     if (authed) await initQuickEdit();
-
-    await renderCart();
 
     // Deep-link initial tab via hash
     const hashTab = window.location.hash.replace('#', '');

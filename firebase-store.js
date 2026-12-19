@@ -17,8 +17,7 @@
     orders: 'site_demo_orders_v1',
     settings: 'site_demo_settings_v1',
     content: 'site_demo_content_v1',
-    auth: 'site_demo_admin_auth_v1',
-    cart: 'site_demo_cart_v1'
+    auth: 'site_demo_admin_auth_v1'
   };
   function loadJSON(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
   function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
@@ -197,52 +196,12 @@
     return auth.onAuthStateChanged((user) => cb(user));
   }
 
-  // ---------- carrinho ----------
-  async function getCart() {
-    if (!db) { const data = loadJSON(LS.cart, []); return Array.isArray(data) ? data : []; }
-    const snap = await db.collection('cart').get().catch(() => []);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  }
-  async function saveCart(cart) {
-    if (!db) { saveJSON(LS.cart, cart); return; }
-    const list = cart.map(c => ({ id: c.id || uid(), productId: c.productId, quantity: c.quantity, addedAt: c.addedAt }));
-    const snap = await db.collection('cart').get();
-    const batch = db.batch();
-    snap.docs.forEach(doc => batch.delete(doc.ref));
-    list.forEach(item => batch.set(db.collection('cart').doc(item.id), item));
-    await batch.commit();
-    return list;
-  }
-  async function clearCart() {
-    if (!db) { saveJSON(LS.cart, []); return; }
-    const snap = await db.collection('cart').get();
-    const batch = db.batch();
-    snap.docs.forEach(doc => batch.delete(doc.ref));
-    await batch.commit();
-  }
-  async function addToCart(productId, quantity = 1) {
-    const cart = await getCart();
-    const existing = cart.find(c => c.productId === productId);
-    if (existing) { existing.quantity += quantity; } else {
-      cart.push({ id: uid(), productId, quantity, addedAt: new Date().toISOString() });
-    }
-    if (!db) { saveJSON(LS.cart, cart); return cart; }
-    return saveCart(cart);
-  }
-  async function removeFromCart(productId) {
-    const cart = await getCart();
-    const filtered = cart.filter(c => c.productId !== productId);
-    if (!db) { saveJSON(LS.cart, filtered); return filtered; }
-    return saveCart(filtered);
-  }
-
   window.Store = {
     configured,
     isReady,
     getContent, saveContent, resetContent,
     getServices, saveServices,
     getOrders, createOrder, updateOrder, deleteOrder,
-    getCart, addToCart, removeFromCart, clearCart,
     getSettings, saveSettings,
     getSession, signIn, signOut, onAuthChange
   };

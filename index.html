@@ -49,7 +49,6 @@
           <button class="nav-tab active" data-tab="inicio">Início</button>
           <button class="nav-tab" data-tab="servicos">Serviços</button>
           <button class="nav-tab" data-tab="solicitar">Solicitar</button>
-          <button class="nav-tab" data-tab="marketplace">Marketplace</button>
           <button class="nav-tab" data-tab="contato">Contato</button>
           <!-- abas personalizadas entram aqui -->
         </div>
@@ -206,49 +205,6 @@
             <p id="contactCtaText">Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.</p>
             <div class="social-links" id="contactSocialLinks"></div>
             <button class="btn btn-primary" id="contactCtaBtn" data-tab-link="solicitar">Solicitar serviço</button>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- TAB: Marketplace -->
-    <section class="tab-panel" id="tab-marketplace">
-      <section class="section marketplace-section" id="marketplace">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow" id="marketplaceEyebrow">Marketplace</p>
-            <h2 class="section-title" id="marketplaceTitle">Marketplace</h2>
-            <p class="section-subtitle" id="marketplaceSubtitle">Encontre o que você precisa</p>
-            <p class="section-subtitle" id="marketplaceDescription">Escolha um produto, adicione ao carrinho e finalize seu pedido.</p>
-          </div>
-
-          <div class="market-banner" id="marketplaceBanner" hidden></div>
-
-          <div class="market-tools">
-            <input type="search" id="marketSearch" class="market-search" placeholder="Buscar produto...">
-            <select id="marketCategory" class="market-select" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select>
-          </div>
-
-          <div class="content-products" id="marketProducts"></div>
-          <p class="content-empty" id="marketEmpty" style="display:none;">Nenhum produto disponível no momento.</p>
-
-          <div class="market-bottom">
-            <div class="market-cart">
-              <div class="block-head"><div><h3>Seu carrinho</h3><p>Revise os itens antes de finalizar.</p></div></div>
-              <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
-              <div class="cart-items" id="cartItems" style="display:none;"></div>
-              <div class="cart-footer" id="cartFooter" style="display:none;">
-                <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
-                <button type="button" class="btn btn-primary" id="cartCheckout">Finalizar pedido</button>
-              </div>
-              <p class="form-feedback" id="cartFeedback" aria-live="polite"></p>
-            </div>
-
-            <div class="market-reviews">
-              <div class="block-head"><div><h3>Avaliações</h3><p>O que dizem os clientes.</p></div></div>
-              <div class="content-reviews" id="marketReviews"></div>
-              <p class="content-empty" id="marketReviewsEmpty" style="display:none;">Nenhuma avaliação ainda.</p>
-            </div>
           </div>
         </div>
       </section>

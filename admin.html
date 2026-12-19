@@ -64,86 +64,28 @@
 
       <div class="admin-layout">
         <aside class="admin-side" aria-label="Seções do painel">
-          <button type="button" class="admin-side-item active" data-section="sectionMarketplace">🛍️ Marketplace</button>
-          <button type="button" class="admin-side-item" data-section="sectionOrders">📦 Pedidos</button>
+          <button type="button" class="admin-side-item active" data-section="sectionOrders">📦 Pedidos</button>
           <button type="button" class="admin-side-item" data-section="sectionTabs">🧭 Abas do site</button>
           <button type="button" class="admin-side-item" data-section="sectionServices">💡 Serviços</button>
           <button type="button" class="admin-side-item" data-section="sectionBlocks">🧩 Blocos</button>
+          <button type="button" class="admin-side-item" data-section="sectionReviews">⭐ Avaliações</button>
           <button type="button" class="admin-side-item" data-section="sectionContent">✍️ Conteúdo</button>
           <button type="button" class="admin-side-item" data-section="sectionVideo">🎬 Vídeo</button>
         </aside>
         <div class="admin-content">
 
-      <!-- MARKETPLACE -->
-      <section class="admin-card admin-section" id="sectionMarketplace">
+      <!-- AVALIAÇÕES -->
+      <section class="admin-card admin-section" id="sectionReviews">
         <div class="admin-card-bar">
           <div>
-            <h2 class="admin-card-title">Marketplace</h2>
-            <p class="admin-subtitle">Tudo da loja em um só lugar: vitrine, produtos, carrinho e avaliações.</p>
+            <h2 class="admin-card-title">Avaliações</h2>
+            <p class="admin-subtitle">Depoimentos de clientes. Use o bloco “Avaliações” em uma aba para exibi-los no site.</p>
           </div>
+          <button type="button" class="btn btn-primary btn-sm" id="addReview">+ Nova avaliação</button>
         </div>
-
-        <form id="mpSettingsForm" class="admin-form" novalidate>
-          <label class="toggle-row">
-            <input type="checkbox" id="mpEnabled">
-            <span>Mostrar marketplace no site</span>
-          </label>
-          <div class="editor-grid">
-            <label class="field"><span>Título</span><input type="text" id="mpTitle" placeholder="Marketplace"></label>
-            <label class="field"><span>Subtítulo</span><input type="text" id="mpSubtitle" placeholder="Encontre o que você precisa"></label>
-          </div>
-          <label class="field"><span>Descrição</span><textarea id="mpDescription" rows="2" placeholder="Explique como funciona a loja"></textarea></label>
-          <div class="editor-grid">
-            <label class="field"><span>Moeda</span><input type="text" id="mpCurrency" placeholder="R$"></label>
-            <label class="field"><span>WhatsApp para pedidos (opcional)</span><input type="text" id="mpWhatsapp" placeholder="(00) 00000-0000"></label>
-          </div>
-          <label class="field"><span>Imagem de capa (URL)</span><input type="text" id="mpBanner" placeholder="https://... (opcional)"></label>
-          <label class="field"><span>Categorias (uma por linha)</span><textarea id="mpCategories" rows="3" placeholder="Todos&#10;Serviços&#10;Digitais"></textarea></label>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Salvar marketplace</button>
-          </div>
-          <p class="form-feedback" id="mpFeedback" aria-live="polite"></p>
-        </form>
-
-        <div class="block-editor">
-          <div class="block-head">
-            <div><h3>Produtos</h3><p>Itens disponíveis na vitrine do marketplace.</p></div>
-            <button type="button" class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
-          </div>
-          <div class="table-wrap">
-            <table class="admin-table compact">
-              <thead><tr><th>Nome</th><th>Preço</th><th>Categoria</th><th>Descrição</th><th>Imagem</th><th>Ativo</th><th>Ações</th></tr></thead>
-              <tbody id="productsTableBody"></tbody>
-            </table>
-          </div>
-          <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
-        </div>
-
-        <div class="mp-panels">
-          <div class="mp-panel">
-            <div class="block-head">
-              <div><h3>Carrinho</h3><p>Itens selecionados no site.</p></div>
-              <button type="button" class="btn btn-ghost btn-sm" id="cartClear">Esvaziar carrinho</button>
-            </div>
-            <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
-            <div class="cart-items" id="cartItems" style="display:none;"></div>
-            <div class="cart-footer" id="cartFooter" style="display:none;">
-              <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
-              <button type="button" class="btn btn-primary" id="cartCheckout">Finalizar compra</button>
-            </div>
-            <p class="form-feedback" id="cartFeedback" aria-live="polite"></p>
-          </div>
-
-          <div class="mp-panel">
-            <div class="block-head">
-              <div><h3>Avaliações</h3><p>Comentários sobre os produtos.</p></div>
-              <button type="button" class="btn btn-primary btn-sm" id="addReview">+ Nova avaliação</button>
-            </div>
-            <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
-            <div class="reviews-list" id="reviewsList" style="display:none;"></div>
-            <p class="form-feedback" id="reviewsFeedback" aria-live="polite"></p>
-          </div>
-        </div>
+        <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
+        <div class="reviews-list" id="reviewsList" style="display:none;"></div>
+        <p class="form-feedback" id="reviewsFeedback" aria-live="polite"></p>
       </section>
 
       <!-- ORDERS -->
@@ -182,17 +124,48 @@
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Abas do site</h2>
-            <p class="admin-subtitle">Crie abas novas com conteúdo próprio. Elas aparecem no menu do site.</p>
+            <p class="admin-subtitle">Clique em uma aba para editar. O que você vê aqui é como ela fica no site.</p>
           </div>
           <button class="btn btn-primary btn-sm" id="addTabBtn">+ Nova aba</button>
         </div>
-        <div class="table-wrap">
-          <table class="admin-table">
-            <thead><tr><th>Nome da aba</th><th>Conteúdo</th><th>Ações</th></tr></thead>
-            <tbody id="tabsTableBody"></tbody>
-          </table>
+
+        <div class="tabs-editor">
+          <aside class="tabs-pages">
+            <p class="tabs-pane-label">Páginas</p>
+            <div class="tabs-page-list" id="tabsPageList"></div>
+            <p class="tabs-page-hint">As abas padrão (Início, Serviços, Solicitar e Contato) já existem no site.</p>
+          </aside>
+
+          <div class="tabs-work">
+            <div class="tab-edit-top">
+              <label class="field"><span>Nome da aba</span><input type="text" id="tabLabelEdit" placeholder="Ex: Sobre nós"></label>
+              <label class="field"><span>Imagem de fundo (opcional)</span><input type="text" id="tabBackgroundEdit" placeholder="https://..."></label>
+              <div class="tab-edit-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="saveTabBtn">Salvar</button>
+                <button type="button" class="btn btn-danger btn-sm" id="deleteTabBtn">Excluir</button>
+              </div>
+            </div>
+
+            <div class="tab-add-bar">
+              <span>Adicionar:</span>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="text">Texto</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="heading">Título</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="image">Foto</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="video">Vídeo</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="button">Botão</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="gallery">Galeria</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="reviews">Avaliações</button>
+            </div>
+
+            <div class="tab-canvas" id="tabCanvas"><p class="tab-canvas-hint">Selecione uma aba à esquerda ou clique em “+ Nova aba”.</p></div>
+            <p class="form-feedback" id="tabFeedback" aria-live="polite"></p>
+          </div>
+
+          <aside class="tabs-inspector">
+            <p class="tabs-pane-label">Editar bloco</p>
+            <div id="tabBlockInspector"><p class="tabs-pane-hint">Clique em um bloco na prévia para ajustá-lo.</p></div>
+          </aside>
         </div>
-        <p class="table-empty" id="tabsEmpty" style="display:none;">Nenhuma aba personalizada. As abas padrão (Início, Serviços, Solicitar, Contato) já existem.</p>
       </section>
 
       <!-- SERVICES -->
@@ -561,44 +534,6 @@
     </div>
   </div>
 
-  <!-- Tab modal -->
-  <div class="modal-overlay" id="tabModal" aria-hidden="true">
-    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="tabModalTitle">
-      <button class="modal-close" id="tabModalClose" aria-label="Fechar">&times;</button>
-      <h2 class="modal-title" id="tabModalTitle">Nova aba</h2>
-      <form id="tabForm" class="admin-form" novalidate>
-        <input type="hidden" id="tabId">
-        <div class="editor-grid">
-          <label class="field"><span>Nome da aba *</span><input type="text" id="tabLabel" placeholder="Ex: Sobre nós"></label>
-          <label class="field"><span>Imagem de fundo (URL)</span><input type="text" id="tabBackground" placeholder="https://... (opcional)"></label>
-        </div>
-
-        <div class="tab-blocks-editor">
-          <div class="tab-blocks-head">
-            <div>
-              <h3>Conteúdo da aba</h3>
-              <p class="demo-note" style="margin:4px 0 0;">Adicione blocos de texto, foto, vídeo, botão etc.</p>
-            </div>
-            <div class="tab-blocks-add">
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="text">+ Texto</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="heading">+ Título</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="image">+ Foto</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="video">+ Vídeo</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="button">+ Botão</button>
-            </div>
-          </div>
-          <div id="tabBlocksList" class="tab-blocks-list"></div>
-        </div>
-
-        <p class="form-feedback" id="tabFeedback" aria-live="polite"></p>
-        <div class="form-actions">
-          <button type="button" class="btn btn-ghost" id="tabCancel">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Salvar aba</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Review modal -->
   <div class="modal-overlay" id="reviewModal" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
@@ -607,7 +542,6 @@
       <form id="reviewForm" class="admin-form" novalidate>
         <input type="hidden" id="reviewId">
         <label class="field"><span>Nome do cliente *</span><input type="text" id="reviewUser" placeholder="Ex: Maria S."></label>
-        <label class="field"><span>Produto (opcional)</span><select id="reviewProduct"><option value="">Nenhum produto específico</option></select></label>
         <label class="field"><span>Nota</span><select id="reviewRating">
           <option value="5">5 ★★★★★</option>
           <option value="4">4 ★★★★☆</option>

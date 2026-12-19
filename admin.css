@@ -552,24 +552,13 @@
 .tab-block-item .field { margin-bottom: 10px; }
 .tab-block-item .field:last-child { margin-bottom: 0; }
 
-/* Loja: carrinho e avaliações */
-.cart-empty, .reviews-empty {
+/* Avaliações */
+.reviews-empty {
   padding: 18px;
   text-align: center;
   color: var(--text-dim);
   border: 1px dashed var(--border);
   border-radius: 12px;
-}
-.cart-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  color: #dbe6f5;
 }
 .reviews-list { display: grid; gap: 10px; }
 .reviews-list .content-review { background: rgba(255,255,255,0.02); }
@@ -611,18 +600,9 @@
   color: #fff;
 }
 .admin-content { display: grid; gap: 20px; min-width: 0; }
+.admin-section[hidden], .admin-stats[hidden], .admin-stat[hidden] { display: none !important; }
 
-/* Marketplace no painel */
-.mp-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
-.mp-panel {
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(255,255,255,0.02);
-}
-.mp-panel .block-head { padding-top: 0; }
 @media (max-width: 900px) {
   .admin-layout { grid-template-columns: 1fr; }
   .admin-side { position: static; grid-auto-flow: column; overflow-x: auto; }
-  .mp-panels { grid-template-columns: 1fr; }
 }
