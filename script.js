@@ -98,6 +98,16 @@ function normalizeContent(c) {
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
+  c.marketplace = {
+    enabled: true, title: 'Marketplace', subtitle: '', description: '',
+    bannerImage: '', currency: 'R$', whatsapp: '',
+    categories: ['Todos', 'Serviços', 'Digitais'],
+    ...(c.marketplace || {})
+  };
+  c.products = withIds(c.products).map(p => ({
+    icon: '📦', image: '', category: 'Serviços', stock: '', sku: '', active: true, ...p
+  }));
+  c.reviews = withIds(c.reviews);
   return c;
 }
 
@@ -237,6 +247,10 @@ async function applyContent() {
 
   // Custom tabs
   renderCustomTabs(c.customTabs || []);
+
+  // Marketplace (vitrine + carrinho + avaliações)
+  renderMarketplace();
+  renderCart();
 }
 
 function applyCardStyle(style) {
@@ -986,6 +1000,101 @@ function priceToNumber(value) {
   const n = parseFloat(String(value ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
 }
+function marketCurrency() {
+  return (_cachedContent?.marketplace?.currency || 'R$').trim() || 'R$';
+}
+function formatPrice(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const n = priceToNumber(raw);
+  if (!n && !/^[\dR$]/.test(raw)) return raw;
+  return `${marketCurrency()} ${n.toFixed(2)}`;
+}
+
+function renderMarketplace() {
+  const panel = document.getElementById('tab-marketplace');
+  if (!panel) return;
+  const c = _cachedContent || {};
+  const mp = c.marketplace || {};
+  const navBtn = document.querySelector('.nav-tab[data-tab="marketplace"]');
+  const enabled = mp.enabled !== false;
+  panel.style.display = enabled ? '' : 'none';
+  if (navBtn) navBtn.style.display = enabled ? '' : 'none';
+  if (!enabled) return;
+
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text || ''; };
+  setText('marketplaceEyebrow', mp.title || 'Marketplace');
+  setText('marketplaceTitle', mp.title || 'Marketplace');
+  setText('marketplaceSubtitle', mp.subtitle);
+  setText('marketplaceDescription', mp.description);
+
+  const banner = document.getElementById('marketplaceBanner');
+  if (banner) {
+    const bg = (mp.bannerImage || '').trim();
+    if (bg) {
+      banner.style.backgroundImage = `linear-gradient(rgba(11,18,32,0.35), rgba(11,18,32,0.6)), url('${bg.replace(/'/g, "\\'")}')`;
+      banner.hidden = false;
+    } else {
+      banner.style.backgroundImage = '';
+      banner.hidden = true;
+    }
+  }
+
+  const catSel = document.getElementById('marketCategory');
+  if (catSel) {
+    const cats = Array.isArray(mp.categories) && mp.categories.length ? mp.categories : ['Todos'];
+    const current = catSel.value;
+    catSel.innerHTML = '<option value="">Todas as categorias</option>' + cats
+      .filter(cat => String(cat).trim() && String(cat).trim().toLowerCase() !== 'todos')
+      .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+    if ([...catSel.options].some(o => o.value === current)) catSel.value = current;
+  }
+
+  const products = cartProducts().filter(p => p.active !== false);
+  const term = (document.getElementById('marketSearch')?.value || '').trim().toLowerCase();
+  const category = document.getElementById('marketCategory')?.value || '';
+  const visible = products.filter(p => {
+    const matchTerm = !term || String(p.name || '').toLowerCase().includes(term) || String(p.description || '').toLowerCase().includes(term);
+    const matchCat = !category || String(p.category || 'Serviços') === category;
+    return matchTerm && matchCat;
+  });
+
+  const wrap = document.getElementById('marketProducts');
+  const empty = document.getElementById('marketEmpty');
+  if (wrap) {
+    wrap.innerHTML = visible.map(p => {
+      const name = escapeHtml(p.name || 'Produto');
+      const img = (p.image || '').trim();
+      const media = img
+        ? `<img src="${escapeHtml(img)}" alt="${name}" class="content-product-img" loading="lazy">`
+        : `<div class="content-product-icon" aria-hidden="true">${escapeHtml(p.icon || '📦')}</div>`;
+      const desc = p.description ? `<p class="content-product-desc">${escapeHtml(p.description)}</p>` : '';
+      const price = formatPrice(p.price);
+      const stock = String(p.stock ?? '').trim();
+      const stockTag = stock ? `<span class="market-stock">${escapeHtml(stock)}</span>` : '';
+      const pid = escapeHtml(String(p.id || ''));
+      return `<div class="content-product">${media}<div class="content-product-body">
+        ${stockTag}<h3>${name}</h3>${price ? `<p class="content-product-price">${escapeHtml(price)}</p>` : ''}${desc}
+        <div class="market-product-actions">
+          <button type="button" class="btn btn-primary btn-sm product-cart-btn" data-product-id="${pid}" data-product-name="${name}">Adicionar ao carrinho</button>
+          <button type="button" class="btn btn-ghost btn-sm product-order-btn" data-product-name="${name}" data-product-id="${pid}">Pedir</button>
+        </div>
+      </div></div>`;
+    }).join('');
+  }
+  if (empty) empty.style.display = visible.length ? 'none' : 'block';
+
+  const reviews = Array.isArray(c.reviews) ? c.reviews : [];
+  const reviewsWrap = document.getElementById('marketReviews');
+  const reviewsEmpty = document.getElementById('marketReviewsEmpty');
+  if (reviewsWrap) {
+    reviewsWrap.innerHTML = reviews.map(r => {
+      const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+      return `<div class="content-review"><span class="content-review-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong><p>${escapeHtml(r.text || r.comment || '')}</p></div>`;
+    }).join('');
+  }
+  if (reviewsEmpty) reviewsEmpty.style.display = reviews.length ? 'none' : 'block';
+}
 
 async function renderCart() {
   const cart = await readCart();
@@ -1011,10 +1120,10 @@ async function renderCart() {
     const product = products.find(p => String(p.id) === String(item.productId));
     const priceNum = priceToNumber(product ? product.price : 0) * (item.quantity || 1);
     total += priceNum;
-    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">R$ ${priceNum.toFixed(2)}</span> <button type="button" class="btn btn-ghost btn-sm cart-remove" data-product-id="${escapeHtml(String(item.productId || ''))}">Remover</button></div>`;
+    return `<div class="cart-item"><span class="cart-item-name">${escapeHtml(product ? product.name : 'Produto')}</span> <span class="cart-item-qty">Qtd: ${item.quantity}</span> <span class="cart-item-price">${marketCurrency()} ${priceNum.toFixed(2)}</span> <button type="button" class="btn btn-ghost btn-sm cart-remove" data-product-id="${escapeHtml(String(item.productId || ''))}">Remover</button></div>`;
   }).join('');
 
-  if (cartTotal) cartTotal.textContent = total.toFixed(2);
+  if (cartTotal) cartTotal.textContent = `${marketCurrency()} ${total.toFixed(2)}`;
   if (checkoutBtn) checkoutBtn.onclick = checkoutCart;
 }
 
@@ -1105,6 +1214,11 @@ async function addProductToCart(productId, productName) {
   await renderCart();
   showRequestFeedback(`${productName || 'Produto'} adicionado ao carrinho.`, 'success');
 }
+
+const marketSearchEl = document.getElementById('marketSearch');
+if (marketSearchEl) marketSearchEl.addEventListener('input', () => renderMarketplace());
+const marketCategoryEl = document.getElementById('marketCategory');
+if (marketCategoryEl) marketCategoryEl.addEventListener('change', () => renderMarketplace());
 
 document.addEventListener('click', async (e) => {
   const orderBtn = e.target.closest('.product-order-btn');

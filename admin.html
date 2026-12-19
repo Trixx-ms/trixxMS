@@ -62,8 +62,92 @@
         <div class="admin-stat"><p>Pedidos concluídos</p><strong id="statDone">0</strong></div>
       </div>
 
+      <div class="admin-layout">
+        <aside class="admin-side" aria-label="Seções do painel">
+          <button type="button" class="admin-side-item active" data-section="sectionMarketplace">🛍️ Marketplace</button>
+          <button type="button" class="admin-side-item" data-section="sectionOrders">📦 Pedidos</button>
+          <button type="button" class="admin-side-item" data-section="sectionTabs">🧭 Abas do site</button>
+          <button type="button" class="admin-side-item" data-section="sectionServices">💡 Serviços</button>
+          <button type="button" class="admin-side-item" data-section="sectionBlocks">🧩 Blocos</button>
+          <button type="button" class="admin-side-item" data-section="sectionContent">✍️ Conteúdo</button>
+          <button type="button" class="admin-side-item" data-section="sectionVideo">🎬 Vídeo</button>
+        </aside>
+        <div class="admin-content">
+
+      <!-- MARKETPLACE -->
+      <section class="admin-card admin-section" id="sectionMarketplace">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Marketplace</h2>
+            <p class="admin-subtitle">Tudo da loja em um só lugar: vitrine, produtos, carrinho e avaliações.</p>
+          </div>
+        </div>
+
+        <form id="mpSettingsForm" class="admin-form" novalidate>
+          <label class="toggle-row">
+            <input type="checkbox" id="mpEnabled">
+            <span>Mostrar marketplace no site</span>
+          </label>
+          <div class="editor-grid">
+            <label class="field"><span>Título</span><input type="text" id="mpTitle" placeholder="Marketplace"></label>
+            <label class="field"><span>Subtítulo</span><input type="text" id="mpSubtitle" placeholder="Encontre o que você precisa"></label>
+          </div>
+          <label class="field"><span>Descrição</span><textarea id="mpDescription" rows="2" placeholder="Explique como funciona a loja"></textarea></label>
+          <div class="editor-grid">
+            <label class="field"><span>Moeda</span><input type="text" id="mpCurrency" placeholder="R$"></label>
+            <label class="field"><span>WhatsApp para pedidos (opcional)</span><input type="text" id="mpWhatsapp" placeholder="(00) 00000-0000"></label>
+          </div>
+          <label class="field"><span>Imagem de capa (URL)</span><input type="text" id="mpBanner" placeholder="https://... (opcional)"></label>
+          <label class="field"><span>Categorias (uma por linha)</span><textarea id="mpCategories" rows="3" placeholder="Todos&#10;Serviços&#10;Digitais"></textarea></label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar marketplace</button>
+          </div>
+          <p class="form-feedback" id="mpFeedback" aria-live="polite"></p>
+        </form>
+
+        <div class="block-editor">
+          <div class="block-head">
+            <div><h3>Produtos</h3><p>Itens disponíveis na vitrine do marketplace.</p></div>
+            <button type="button" class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table compact">
+              <thead><tr><th>Nome</th><th>Preço</th><th>Categoria</th><th>Descrição</th><th>Imagem</th><th>Ativo</th><th>Ações</th></tr></thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+          <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
+        </div>
+
+        <div class="mp-panels">
+          <div class="mp-panel">
+            <div class="block-head">
+              <div><h3>Carrinho</h3><p>Itens selecionados no site.</p></div>
+              <button type="button" class="btn btn-ghost btn-sm" id="cartClear">Esvaziar carrinho</button>
+            </div>
+            <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
+            <div class="cart-items" id="cartItems" style="display:none;"></div>
+            <div class="cart-footer" id="cartFooter" style="display:none;">
+              <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
+              <button type="button" class="btn btn-primary" id="cartCheckout">Finalizar compra</button>
+            </div>
+            <p class="form-feedback" id="cartFeedback" aria-live="polite"></p>
+          </div>
+
+          <div class="mp-panel">
+            <div class="block-head">
+              <div><h3>Avaliações</h3><p>Comentários sobre os produtos.</p></div>
+              <button type="button" class="btn btn-primary btn-sm" id="addReview">+ Nova avaliação</button>
+            </div>
+            <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
+            <div class="reviews-list" id="reviewsList" style="display:none;"></div>
+            <p class="form-feedback" id="reviewsFeedback" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
       <!-- ORDERS -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionOrders">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Pedidos / Solicitações</h2>
@@ -94,7 +178,7 @@
       </section>
 
       <!-- CUSTOM TABS -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionTabs">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Abas do site</h2>
@@ -112,7 +196,7 @@
       </section>
 
       <!-- SERVICES -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionServices">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Serviços</h2>
@@ -133,7 +217,7 @@
       </section>
 
       <!-- CONTENT BLOCKS -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionBlocks">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Blocos de conteúdo</h2>
@@ -278,7 +362,7 @@
       </section>
 
       <!-- SITE CONTENT -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionContent">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Conteúdo do site</h2>
@@ -378,7 +462,6 @@
               <label class="toggle-row"><input type="checkbox" id="scVisContactCta"><span>Card de ação no contato</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisSocial"><span>Botões de redes sociais</span></label>
               <label class="toggle-row"><input type="checkbox" id="scVisFooterLinks"><span>Links do rodapé</span></label>
-              <label class="toggle-row"><input type="checkbox" id="scVisProducts"><span>Produtos / loja</span></label>
             </div>
           </details>
 
@@ -386,24 +469,6 @@
             <summary>Rodapé</summary>
             <label class="field"><span>Copyright</span><textarea id="scFooterCopyright" rows="2"></textarea></label>
             <label class="field"><span>Observação</span><input type="text" id="scFooterNote"></label>
-          </details>
-
-          <details class="editor-group" open>
-            <summary>Produtos</summary>
-            <p class="demo-note">Cadastro de produtos para exibição nas abas personalizadas. O mesmo catálogo é usado pelo carrinho e pelas avaliações.</p>
-            <div class="block-editor">
-              <div class="block-head">
-                <div><h3>Produtos</h3><p>Liste e gerencie seus produtos.</p></div>
-                <button type="button" class="btn btn-primary btn-sm" data-add-block="products">+ Adicionar produto</button>
-              </div>
-              <div class="table-wrap">
-                <table class="admin-table compact">
-                  <thead><tr><th>Nome</th><th>Preço</th><th>Descrição</th><th>Ícone</th><th>Imagem</th><th>Ações</th></tr></thead>
-                  <tbody id="productsTableBody"></tbody>
-                </table>
-              </div>
-              <p class="table-empty" id="productsEmpty" style="display:none;">Nenhum produto cadastrado.</p>
-            </div>
           </details>
 
           <details class="editor-group">
@@ -423,42 +488,8 @@
         </form>
       </section>
 
-      <!-- CARRINHO -->
-      <section class="admin-card admin-section">
-        <div class="admin-card-bar">
-          <div>
-            <h2 class="admin-card-title">Carrinho</h2>
-            <p class="admin-subtitle">Itens selecionados para compra no site</p>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="cartClear">Esvaziar carrinho</button>
-        </div>
-        <div class="cart-empty" id="cartEmpty">Carrinho vazio</div>
-        <div class="cart-items" id="cartItems" style="display:none;"></div>
-        <div class="cart-footer" id="cartFooter" style="display:none;">
-          <span>Total: <strong id="cartTotal">R$ 0,00</strong></span>
-          <button class="btn btn-primary" id="cartCheckout">Finalizar compra</button>
-        </div>
-        <p class="form-feedback" id="cartFeedback" aria-live="polite"></p>
-      </section>
-
-      <!-- AVALIAÇÕES -->
-      <section class="admin-card admin-section">
-        <div class="admin-card-bar">
-          <div>
-            <h2 class="admin-card-title">Avaliações</h2>
-            <p class="admin-subtitle">Comentários de clientes sobre os produtos</p>
-          </div>
-        </div>
-        <div class="reviews-empty" id="reviewsEmpty">Nenhuma avaliação cadastrada.</div>
-        <div class="reviews-list" id="reviewsList" style="display:none;"></div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="addReview">+ Nova avaliação</button>
-        </div>
-        <p class="form-feedback" id="reviewsFeedback" aria-live="polite"></p>
-      </section>
-
       <!-- INTRO VIDEO -->
-      <section class="admin-card admin-section">
+      <section class="admin-card admin-section" id="sectionVideo">
         <div class="admin-card-bar">
           <div>
             <h2 class="admin-card-title">Vídeo de carregamento</h2>
@@ -492,6 +523,9 @@
           <p class="form-feedback" id="introFeedback" aria-live="polite"></p>
         </form>
       </section>
+
+        </div>
+      </div>
     </section>
   </main>
 
@@ -551,7 +585,6 @@
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="image">+ Foto</button>
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="video">+ Vídeo</button>
               <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="button">+ Botão</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-add-tab-block="products">+ Loja/Produtos</button>
             </div>
           </div>
           <div id="tabBlocksList" class="tab-blocks-list"></div>

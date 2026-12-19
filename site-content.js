@@ -112,9 +112,19 @@
       { id: uid(), network: 'facebook', icon: '📘', label: 'Facebook', url: 'https://facebook.com/' },
       { id: uid(), network: 'whatsapp', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/5500000000000' }
     ],
+    marketplace: {
+      enabled: true,
+      title: 'Marketplace',
+      subtitle: 'Encontre o que você precisa',
+      description: 'Escolha um produto, adicione ao carrinho e finalize seu pedido.',
+      bannerImage: '',
+      currency: 'R$',
+      whatsapp: '',
+      categories: ['Todos', 'Serviços', 'Digitais']
+    },
     products: [
-      { id: uid(), name: 'Plano Básico', price: 'R$ 49,90', description: 'Serviço inicial', icon: '📦', image: '' },
-      { id: uid(), name: 'Plano Premium', price: 'R$ 99,90', description: 'Serviço completo', icon: '✨', image: '' }
+      { id: uid(), name: 'Plano Básico', price: 'R$ 49,90', description: 'Serviço inicial', icon: '📦', image: '', category: 'Serviços', stock: '', sku: '', active: true },
+      { id: uid(), name: 'Plano Premium', price: 'R$ 99,90', description: 'Serviço completo', icon: '✨', image: '', category: 'Serviços', stock: '', sku: '', active: true }
     ],
     reviews: [
       { id: uid(), productId: 'products_1', userName: 'Cliente satisfeito', rating: 5, text: 'Ótimo serviço, entrega rápida!' },

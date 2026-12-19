@@ -179,6 +179,7 @@ async function showDashboard() {
   try { await refreshAll(); } catch (e) { console.error(e); }
   renderAll();
   applySiteContentForm();
+  applyMarketplaceForm();
   applyIntroForm().catch(() => {});
 }
 function showLogin() {
@@ -519,7 +520,7 @@ function normalizeTabBlocksForEditor(tab) {
 }
 
 function tabBlockLabel(type) {
-  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', products: 'Loja / Produtos', reviews: 'Avaliações' })[type] || type;
+  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', products: 'Loja (antiga)', reviews: 'Avaliações' })[type] || type;
 }
 
 function renderTabBlocksEditor() {
@@ -555,20 +556,7 @@ function renderTabBlocksEditor() {
       const val = Array.isArray(block.urls) ? block.urls.join('\n') : (block.urls || '');
       fields = `<label class="field"><span>URLs das imagens (uma por linha)</span><textarea data-tb="${idx}" data-tbf="urls" rows="4" placeholder="https://foto1.jpg\nhttps://foto2.jpg">${escapeHtml(val)}</textarea></label>`;
     } else if (type === 'products') {
-      const c = getSiteContent();
-      const count = Array.isArray(c.products) ? c.products.length : 0;
-      fields = `
-        <div class="editor-grid">
-          <label class="field"><span>Título da seção (opcional)</span><input type="text" data-tb="${idx}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Nossos produtos"></label>
-          <label class="field"><span>Texto do botão</span><input type="text" data-tb="${idx}" data-tbf="buttonLabel" value="${escapeHtml(block.buttonLabel || 'Pedir este produto')}" placeholder="Pedir este produto"></label>
-        </div>
-        <label class="field"><span>Modo</span>
-          <select data-tb="${idx}" data-tbf="mode">
-            <option value="order" ${(block.mode || 'order') === 'order' ? 'selected' : ''}>Pedir (vai para a aba Solicitar)</option>
-            <option value="cart" ${block.mode === 'cart' ? 'selected' : ''}>Carrinho</option>
-          </select>
-        </label>
-        <p class="form-note" style="margin-top:8px;">Os produtos exibidos vêm da seção <strong>Produtos</strong> do painel (${count} cadastrado${count === 1 ? '' : 's'}). Cadastre/edite produtos lá e eles aparecem aqui automaticamente.</p>`;
+      fields = `<p class="form-note">Este bloco antigo não é mais configurável. Os produtos agora ficam na aba <strong>Marketplace</strong>. Remova este bloco da aba e use a vitrine do marketplace.</p>`;
     } else if (type === 'reviews') {
       fields = `
         <label class="field"><span>Título da seção (opcional)</span><input type="text" data-tb="${idx}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Avaliações dos clientes"></label>
@@ -669,7 +657,6 @@ document.querySelectorAll('[data-add-tab-block]').forEach(btn => {
     if (type === 'video') block.url = '';
     if (type === 'button') { block.label = ''; block.url = ''; }
     if (type === 'gallery') block.urls = '';
-    if (type === 'products') { block.title = ''; block.buttonLabel = 'Pedir este produto'; block.mode = 'order'; }
     if (type === 'reviews') { block.title = ''; }
     currentTabBlocks.push(block);
     renderTabBlocksEditor();
@@ -1012,13 +999,14 @@ const BLOCK_DEFS = {
     table: 'productsTableBody', empty: 'productsEmpty',
     get: c => Array.isArray(c.products) ? c.products : [],
     set: (c, arr) => { c.products = arr; },
-    defaults: { name: '', price: '', description: '', icon: '', image: '' },
+    defaults: { name: '', price: '', description: '', icon: '📦', image: '', category: 'Serviços', stock: '', sku: '', active: true },
     fields: [
       { key: 'name', label: 'Nome *', placeholder: 'Ex: Plano Básico' },
       { key: 'price', label: 'Preço', placeholder: 'Ex: R$ 49,90' },
+      { key: 'category', label: 'Categoria', placeholder: 'Ex: Serviços' },
       { key: 'description', label: 'Descrição', type: 'textarea', placeholder: 'Descreva o produto' },
-      { key: 'icon', label: 'Ícone (emoji)', placeholder: 'Ex: 📦' },
-      { key: 'image', label: 'Imagem (URL)', type: 'image', placeholder: 'https://...png (opcional)' }
+      { key: 'image', label: 'Imagem (URL)', type: 'image', placeholder: 'https://...png (opcional)' },
+      { key: 'active', label: 'Ativo na vitrine', type: 'check' }
     ]
   },
   adminOrderColumns: {
@@ -1293,7 +1281,15 @@ function normalizeContent(c) {
   c.footer.links = withIds(c.footer.links);
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
-  c.products = withIds(c.products);
+  c.marketplace = {
+    enabled: true, title: 'Marketplace', subtitle: '', description: '',
+    bannerImage: '', currency: 'R$', whatsapp: '',
+    categories: ['Todos', 'Serviços', 'Digitais'],
+    ...(c.marketplace || {})
+  };
+  c.products = withIds(c.products).map(p => ({
+    icon: '📦', image: '', category: 'Serviços', stock: '', sku: '', active: true, ...p
+  }));
   c.reviews = withIds(c.reviews);
   c.customTabs = withIds(c.customTabs);
   return c;
@@ -1374,7 +1370,6 @@ const sc = {
   visContactCta: document.getElementById('scVisContactCta'),
   visSocial: document.getElementById('scVisSocial'),
   visFooterLinks: document.getElementById('scVisFooterLinks'),
-  visProducts: document.getElementById('scVisProducts'),
   footerCopyright: document.getElementById('scFooterCopyright'),
   footerNote: document.getElementById('scFooterNote'),
   advancedJson: document.getElementById('scAdvancedJson')
@@ -1460,7 +1455,6 @@ function applySiteContentForm() {
   setCheck(sc.visContactCta, vis.contactCta);
   setCheck(sc.visSocial, vis.social);
   setCheck(sc.visFooterLinks, vis.footerLinks);
-  setCheck(sc.visProducts, vis.products);
   setVal(sc.footerCopyright, c.footer?.copyright);
   setVal(sc.footerNote, c.footer?.note);
   setVal(sc.advancedJson, JSON.stringify(c, null, 2));
@@ -1534,7 +1528,7 @@ function collectSiteContent() {
     contactCta: !!(sc.visContactCta && sc.visContactCta.checked),
     social: !!(sc.visSocial && sc.visSocial.checked),
     footerLinks: !!(sc.visFooterLinks && sc.visFooterLinks.checked),
-    products: !!(sc.visProducts && sc.visProducts.checked)
+    products: c.visibility?.products !== false
   };
   c.footer.copyright = getVal(sc.footerCopyright).trim();
   c.footer.note = getVal(sc.footerNote).trim();
@@ -1908,7 +1902,62 @@ document.getElementById('resetIntroBtn').addEventListener('click', async () => {
   introFeedback.className = 'form-feedback success';
 });
 
-// ========== Loja: carrinho e avaliações ==========
+// ========== Marketplace (configuração da loja) ==========
+const mpForm = document.getElementById('mpSettingsForm');
+const mpFields = {
+  enabled: document.getElementById('mpEnabled'),
+  title: document.getElementById('mpTitle'),
+  subtitle: document.getElementById('mpSubtitle'),
+  description: document.getElementById('mpDescription'),
+  currency: document.getElementById('mpCurrency'),
+  whatsapp: document.getElementById('mpWhatsapp'),
+  banner: document.getElementById('mpBanner'),
+  categories: document.getElementById('mpCategories')
+};
+
+function applyMarketplaceForm() {
+  if (!mpForm) return;
+  const mp = getSiteContent().marketplace || {};
+  if (mpFields.enabled) mpFields.enabled.checked = mp.enabled !== false;
+  const set = (el, value) => { if (el) el.value = value ?? ''; };
+  set(mpFields.title, mp.title);
+  set(mpFields.subtitle, mp.subtitle);
+  set(mpFields.description, mp.description);
+  set(mpFields.currency, mp.currency);
+  set(mpFields.whatsapp, mp.whatsapp);
+  set(mpFields.banner, mp.bannerImage);
+  set(mpFields.categories, Array.isArray(mp.categories) ? mp.categories.join('\n') : '');
+}
+if (mpForm) mpForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const c = getSiteContent();
+  c.marketplace = {
+    ...(c.marketplace || {}),
+    enabled: !!(mpFields.enabled && mpFields.enabled.checked),
+    title: (mpFields.title?.value || '').trim() || 'Marketplace',
+    subtitle: (mpFields.subtitle?.value || '').trim(),
+    description: (mpFields.description?.value || '').trim(),
+    currency: (mpFields.currency?.value || '').trim() || 'R$',
+    whatsapp: (mpFields.whatsapp?.value || '').trim(),
+    bannerImage: (mpFields.banner?.value || '').trim(),
+    categories: (mpFields.categories?.value || '').split('\n').map(s => s.trim()).filter(Boolean)
+  };
+  if (!c.marketplace.categories.length) c.marketplace.categories = ['Todos'];
+  await setSiteContent(c);
+  renderAll();
+  setStoreFeedback('mpFeedback', 'Marketplace salvo. Atualize a página do site para ver as mudanças.', 'success');
+});
+
+// Menu lateral: apenas navega entre as seções do painel.
+document.querySelectorAll('.admin-side-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.admin-side-item').forEach(b => b.classList.toggle('active', b === btn));
+    const target = document.getElementById(btn.dataset.section);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+// ========== Carrinho e avaliações ==========
 function parsePrice(value) {
   const n = parseFloat(String(value ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
@@ -1920,6 +1969,9 @@ function storeProducts() {
 function storeReviews() {
   const c = getSiteContent();
   return Array.isArray(c.reviews) ? c.reviews : [];
+}
+function adminCurrency() {
+  return String(getSiteContent().marketplace?.currency || 'R$').trim() || 'R$';
 }
 function setStoreFeedback(id, message, kind) {
   const el = document.getElementById(id);
@@ -1954,11 +2006,11 @@ function renderAdminCart() {
     return `<div class="cart-item">
       <span class="cart-item-name">${escapeHtml(product?.name || item.productName || 'Produto')}</span>
       <span class="cart-item-qty">Qtd: ${qty}</span>
-      <span class="cart-item-price">R$ ${line.toFixed(2)}</span>
+      <span class="cart-item-price">${adminCurrency()} ${line.toFixed(2)}</span>
       <button type="button" class="btn btn-ghost btn-sm" data-cart-remove="${escapeHtml(String(item.productId || ''))}" data-cart-item="${escapeHtml(String(item.id || ''))}">Remover</button>
     </div>`;
   }).join('');
-  if (totalEl) totalEl.textContent = total.toFixed(2);
+  if (totalEl) totalEl.textContent = `${adminCurrency()} ${total.toFixed(2)}`;
 }
 
 function cartSnapshot() {
@@ -2018,7 +2070,7 @@ const cartCheckoutBtn = document.getElementById('cartCheckout');
 if (cartCheckoutBtn) cartCheckoutBtn.addEventListener('click', async () => {
   const { items, total } = cartSnapshot();
   if (!items.length) { setStoreFeedback('cartFeedback', 'Carrinho vazio.', 'error'); return; }
-  if (!confirm(`Finalizar compra de ${items.length} item(ns), total R$ ${total.toFixed(2)}?`)) return;
+  if (!confirm(`Finalizar compra de ${items.length} item(ns), total ${adminCurrency()} ${total.toFixed(2)}?`)) return;
   if (window.Store && window.Store.isReady()) {
     await window.Store.createOrder({ items, total, origin: 'carrinho' });
     await clearCartItems();
@@ -2152,6 +2204,7 @@ resetAllBtn.addEventListener('click', async () => {
   await refreshCart();
   renderAll();
   applySiteContentForm();
+  applyMarketplaceForm();
   await applyIntroForm();
 });
 
