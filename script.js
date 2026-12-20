@@ -492,14 +492,28 @@ function renderTabBlocksHtml(tab) {
         const price = (showPrice && it.price) ? `<div class="store-item-price">${escapeHtml(it.price)}</div>` : '';
         const desc = it.description ? `<p class="store-item-desc">${escapeHtml(it.description)}</p>` : '';
         const cat = it.category ? `<span class="store-item-cat">${escapeHtml(it.category)}</span>` : '';
-        return `<article class="store-item">
+        const safeId = escapeHtml(String(it.id));
+        const safeTab = escapeHtml(tabId);
+        return `<article class="store-item" data-store-item="${safeId}">
           ${img}
           <div class="store-item-body">
             ${cat}
             <h4 class="store-item-name">${escapeHtml(it.name || 'Item')}</h4>
             ${desc}
             ${price}
-            <button type="button" class="btn btn-primary btn-sm store-buy-btn" data-buy-item="${escapeHtml(String(it.id))}" data-buy-tab="${escapeHtml(tabId)}">Comprar</button>
+            <button type="button" class="btn btn-primary btn-sm store-buy-btn" data-buy-item="${safeId}" data-buy-tab="${safeTab}" data-buy-name="${escapeHtml(it.name || 'Item')}" data-buy-price="${escapeHtml(it.price || '')}">Comprar</button>
+
+            <form class="store-order-form" data-order-item="${safeId}" data-order-tab="${safeTab}" hidden novalidate>
+              <p class="store-order-title">Finalizar pedido</p>
+              <label class="field"><span>Seu nome *</span><input type="text" name="name" required placeholder="Seu nome"></label>
+              <label class="field"><span>WhatsApp / Telefone *</span><input type="tel" name="phone" required placeholder="(00) 00000-0000"></label>
+              <label class="field"><span>Observação (opcional)</span><textarea name="note" rows="2" placeholder="Tamanho, cor, quantidade..."></textarea></label>
+              <div class="store-order-actions">
+                <button type="button" class="btn btn-ghost btn-sm" data-cancel-order="${safeId}">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Enviar pedido</button>
+              </div>
+              <p class="form-feedback" data-order-feedback="${safeId}" aria-live="polite"></p>
+            </form>
           </div>
         </article>`;
       }).join('')}</div>`;
@@ -725,8 +739,12 @@ async function fillServiceOptions() {
 
 // ========== Orders ==========
 async function createOrder(data) {
-  if (window.Store) {
-    return await window.Store.createOrder(data);
+  if (window.Store && typeof window.Store.createOrder === 'function') {
+    try {
+      return await window.Store.createOrder(data);
+    } catch (err) {
+      console.warn('Store.createOrder falhou, usando fallback local.', err);
+    }
   }
   const orders = loadOrders();
   const order = {
@@ -739,7 +757,6 @@ async function createOrder(data) {
   saveOrders(orders);
   return order;
 }
-
 function showRequestFeedback(msg, type = '') {
   if (requestFeedback) {
     requestFeedback.textContent = msg;
@@ -762,38 +779,70 @@ function showRequestFeedback(msg, type = '') {
   }
 }
 
-// Compra de item (bloco "Itens à venda")
+// Compra de item (formulário na própria aba)
 document.addEventListener('click', async (e) => {
+  const cancel = e.target.closest('[data-cancel-order]');
+  if (cancel) {
+    const form = document.querySelector(`.store-order-form[data-order-item="${CSS.escape(cancel.dataset.cancelOrder)}"]`);
+    if (form) { form.hidden = true; form.reset(); const fb = form.querySelector('[data-order-feedback]'); if (fb) { fb.textContent=''; fb.className='form-feedback'; } }
+    return;
+  }
   const btn = e.target.closest('[data-buy-item]');
   if (!btn) return;
   const itemId = btn.dataset.buyItem;
-  const tabId = btn.dataset.buyTab || '';
+  const card = btn.closest('.store-item');
+  const form = card ? card.querySelector('.store-order-form') : document.querySelector(`.store-order-form[data-order-item="${CSS.escape(itemId)}"]`);
+  if (!form) return;
+  // close other open forms
+  document.querySelectorAll('.store-order-form:not([hidden])').forEach(f => { if (f !== form) { f.hidden = true; } });
+  form.hidden = !form.hidden;
+  if (!form.hidden) {
+    const nameInput = form.querySelector('[name="name"]');
+    if (nameInput) nameInput.focus();
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('.store-order-form');
+  if (!form) return;
+  e.preventDefault();
+  const itemId = form.dataset.orderItem;
+  const tabId = form.dataset.orderTab || '';
+  const name = String(form.querySelector('[name="name"]')?.value || '').trim();
+  const phone = String(form.querySelector('[name="phone"]')?.value || '').trim();
+  const note = String(form.querySelector('[name="note"]')?.value || '').trim();
+  const fb = form.querySelector('[data-order-feedback]');
+  const setFb = (msg, kind) => { if (!fb) return; fb.textContent = msg; fb.className = 'form-feedback' + (kind ? ' ' + kind : ''); };
+  if (!name || !phone) { setFb('Preencha seu nome e WhatsApp/telefone.', 'error'); return; }
+
   const content = _cachedContent || await loadContent();
   const items = Array.isArray(content.storeItems) ? content.storeItems : [];
   const item = items.find(it => String(it.id) === String(itemId));
-  if (!item) { showRequestFeedback('Item não encontrado.', 'error'); return; }
-  const name = prompt('Seu nome para o pedido:');
-  if (name === null) return;
-  const contact = prompt('WhatsApp ou telefone para contato:');
-  if (contact === null) return;
-  if (!String(name).trim() || !String(contact).trim()) { showRequestFeedback('Informe nome e contato para comprar.', 'error'); return; }
+  if (!item) { setFb('Item não encontrado. Atualize a página.', 'error'); return; }
   const tabLabel = (content.customTabs || []).find(t => t.id === tabId)?.label || '';
-  const note = prompt('Observação (opcional): tamanho, cor, quantidade...') || '';
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando...'; }
   try {
     const order = await createOrder({
-      name: String(name).trim(),
-      phone: String(contact).trim(),
+      name,
+      phone,
       email: '',
       service: `Compra: ${item.name}${item.price ? ' (' + item.price + ')' : ''}`,
-      details: [note.trim() ? `Obs: ${note.trim()}` : '', tabLabel ? `Aba: ${tabLabel}` : '', item.category ? `Categoria: ${item.category}` : '', `Item ID: ${item.id}`].filter(Boolean).join(' | '),
+      details: [note ? `Obs: ${note}` : '', tabLabel ? `Aba: ${tabLabel}` : '', item.category ? `Categoria: ${item.category}` : '', `Item ID: ${item.id}`].filter(Boolean).join(' | '),
       deadline: ''
     });
+    form.reset();
+    form.hidden = true;
     showRequestFeedback(`Pedido ${order.id} enviado! Vamos te contatar para finalizar.`, 'success');
   } catch (err) {
     console.error(err);
-    showRequestFeedback('Não foi possível enviar o pedido. Tente novamente.', 'error');
+    setFb('Não foi possível enviar o pedido. Tente novamente.', 'error');
+  } finally {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar pedido'; }
   }
 });
+
 if (requestForm) {
   requestForm.addEventListener('submit', async (e) => {
     e.preventDefault();

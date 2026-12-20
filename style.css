@@ -1304,3 +1304,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .store-item-desc { font-size: 13px; color: #a9b8cc; line-height: 1.55; margin: 0; }
 .store-item-price { font-size: 18px; font-weight: 800; color: #d7f0ff; margin-top: auto; }
 .store-buy-btn { margin-top: 6px; align-self: flex-start; }
+
+/* Buy form inside tab */
+.store-order-form { margin-top: 12px; padding: 12px; border: 1px solid #2d4263; border-radius: 10px; background: rgba(15,23,42,0.55); display: grid; gap: 10px; }
+.store-order-form[hidden] { display: none !important; }
+.store-order-title { font-size: 13px; font-weight: 700; color: #dce8f8; margin: 0; }
+.store-order-form .field span { font-size: 12px; }
+.store-order-form .field input, .store-order-form .field textarea { font-size: 13px; padding: 9px 10px; }
+.store-order-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.store-order-form .form-feedback { font-size: 12px; min-height: 1.2em; }
