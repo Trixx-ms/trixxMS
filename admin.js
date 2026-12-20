@@ -299,12 +299,19 @@ function startEditService(id) {
   document.getElementById('servicePrice').value = s.price || '';
   document.getElementById('serviceIcon').value = s.icon || '';
   document.getElementById('serviceDescription').value = s.description || '';
+  const img = document.getElementById('serviceImage'); if (img) img.value = s.image || '';
+  const h = document.getElementById('serviceImageHeight'); if (h) h.value = s.imageHeight || '';
+  const fit = document.getElementById('serviceImageFit'); if (fit) fit.value = s.imageFit || 'cover';
+  const prev = document.getElementById('serviceImagePreview'); if (prev) { if (s.image) { prev.src = s.image; prev.style.display=''; } else { prev.removeAttribute('src'); prev.style.display='none'; } }
   document.getElementById('serviceSubmitBtn').textContent = 'Salvar servico';
   document.getElementById('serviceCancelBtn').style.display = '';
 }
 function resetServiceForm() {
   _editingServiceId = null;
-  ['serviceId','serviceName','serviceTag','servicePrice','serviceIcon','serviceDescription'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['serviceId','serviceName','serviceTag','servicePrice','serviceIcon','serviceDescription','serviceImage','serviceImageHeight'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const fit = document.getElementById('serviceImageFit'); if (fit) fit.value = 'cover';
+  const prev = document.getElementById('serviceImagePreview'); if (prev) { prev.removeAttribute('src'); prev.style.display='none'; }
+  const file = document.getElementById('serviceImageFile'); if (file) file.value = '';
   const btn = document.getElementById('serviceSubmitBtn'); if (btn) btn.textContent = 'Adicionar servico';
   const cancel = document.getElementById('serviceCancelBtn'); if (cancel) cancel.style.display = 'none';
 }
@@ -312,7 +319,20 @@ async function handleServiceSubmit(e) {
   e.preventDefault();
   const name = document.getElementById('serviceName').value.trim();
   if (!name) return;
-  const service = { id: _editingServiceId || uid(), name, category: document.getElementById('serviceTag').value.trim(), tag: document.getElementById('serviceTag').value.trim(), price: document.getElementById('servicePrice').value.trim(), icon: document.getElementById('serviceIcon').value.trim() || '•', description: document.getElementById('serviceDescription').value.trim() };
+  const imageHeight = Number(document.getElementById('serviceImageHeight')?.value || 0) || 0;
+  const imageFit = document.getElementById('serviceImageFit')?.value || 'cover';
+  const service = {
+    id: _editingServiceId || uid(),
+    name,
+    category: document.getElementById('serviceTag').value.trim(),
+    tag: document.getElementById('serviceTag').value.trim(),
+    price: document.getElementById('servicePrice').value.trim(),
+    icon: document.getElementById('serviceIcon').value.trim() || '💡',
+    description: document.getElementById('serviceDescription').value.trim(),
+    image: document.getElementById('serviceImage')?.value.trim() || '',
+    imageHeight,
+    imageFit
+  };
   try { await saveService(service); _services = await loadServices(); renderServicesAdmin(); resetServiceForm(); showToast('Servico salvo.', 'success'); }
   catch (err) { console.error(err); showToast('Erro ao salvar servico.', 'error'); }
 }
@@ -884,6 +904,7 @@ function bindForms() {
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
 
+  bindImageUpload('serviceImageFile', 'serviceImage', 'serviceImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('contentLogoFile', 'contentLogoUrl', null, { maxDim: 600, maxBytes: 700000, quality: 0.9 });
   bindImageUpload('contentHeroBgFile', 'contentHeroBg', null, { maxDim: 1800, maxBytes: 2500000 });

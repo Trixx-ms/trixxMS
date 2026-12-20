@@ -327,7 +327,9 @@ function renderStoreBlock(b, tabId) {
     const fit = (it.imageFit === 'contain') ? 'contain' : 'cover';
     const mediaStyle = h ? ` style="height:${h}px;aspect-ratio:auto;"` : '';
     const imgStyle = ` style="width:100%;height:100%;object-fit:${fit};"`;
-    const img = it.image ? `<div class="store-item-media"${mediaStyle}><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"${imgStyle}></div>` : `<div class="store-item-media store-item-media--empty"${mediaStyle}>🛍️</div>`;
+    const img = it.image
+      ? `<div class="store-item-media"${mediaStyle}><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"${imgStyle}></div>`
+      : `<div class="store-item-media store-item-media--empty"${mediaStyle}>🛍️</div>`;
     const priceVal = normalizePrice(it.price);
     const price = (showPrice && (it.price !== undefined && it.price !== null && String(it.price).trim() !== ''))
       ? `<div class="store-item-price">${escapeHtml(priceVal > 0 ? fmtBRL(priceVal) : String(it.price))}</div>` : '';
@@ -542,12 +544,18 @@ function buildServiceCard(service) {
         </button>
       </div>`;
 
+  const imgH = Number(service.imageHeight || 0) || 0;
+  const imgFit = (service.imageFit === 'contain') ? 'contain' : 'cover';
+  const imgStyle = [imgH ? `height:${imgH}px` : 'height:160px', `object-fit:${imgFit}`, 'width:100%', 'display:block', 'border-radius:14px', 'border:1px solid rgba(255,255,255,0.08)', 'background:#0f1726'].join(';');
+  const imageHtml = service.image ? `<div class="service-card-media" style="margin:2px 0 14px;"><img src="${escapeHtml(String(service.image))}" alt="${name}" loading="lazy" style="${imgStyle}"></div>` : '';
+
   return `
     <article class="service-card ${inCart ? 'is-in-cart' : ''}">
       <div class="card-top">
         <span class="card-category">${category}</span>
         <span class="card-price">${price}</span>
       </div>
+      ${imageHtml}
       <h3 class="card-title">${name}</h3>
       <p class="card-desc">${desc}</p>
       <div class="card-secondary-actions">

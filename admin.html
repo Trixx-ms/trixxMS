@@ -143,7 +143,19 @@
                 <label class="field"><span>Nome</span><input id="serviceName" type="text" placeholder="Ex: Consultoria" required></label>
                 <label class="field"><span>Categoria / Tag</span><input id="serviceTag" type="text" placeholder="Ex: Popular"></label>
                 <label class="field"><span>Preco</span><input id="servicePrice" type="text" placeholder="Ex: R$ 150 / Sob orcamento"></label>
-                <label class="field"><span>Icone (emoji)</span><input id="serviceIcon" type="text" placeholder="Ex: 🔧"></label>
+                <label class="field"><span>Icone (emoji)</span><input id="serviceIcon" type="text" placeholder="Ex: lampada"></label>
+                <label class="field"><span>Imagem do servico (URL)</span><input id="serviceImage" type="url" placeholder="https://..."></label>
+                <label class="field"><span>Upload de imagem (arquivo)</span><input id="serviceImageFile" type="file" accept="image/*"></label>
+                <div class="field"><span>Preview da imagem</span><div class="admin-image-preview"><img id="serviceImagePreview" alt="Preview" style="display:none; max-width:100%; max-height:180px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
+                <div class="admin-form-row">
+                  <label class="field"><span>Altura da imagem (px)</span><input id="serviceImageHeight" type="number" min="80" max="800" placeholder="Ex: 180"></label>
+                  <label class="field"><span>Ajuste da imagem</span>
+                    <select id="serviceImageFit">
+                      <option value="cover">Cobrir (cover)</option>
+                      <option value="contain">Conter (contain)</option>
+                    </select>
+                  </label>
+                </div>
                 <label class="field"><span>Descricao</span><textarea id="serviceDescription" rows="3" placeholder="Descreva o servico"></textarea></label>
                 <div class="admin-form-actions">
                   <button type="submit" class="btn-primary" id="serviceSubmitBtn">Adicionar servico</button>
@@ -370,6 +382,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=2"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>
