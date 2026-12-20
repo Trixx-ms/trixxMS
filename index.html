@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minha Empresa - Serviços Profissionais</title>
-  <meta name="description" content="Serviços profissionais com atendimento rápido e personalizado. Solicite seu orçamento.">
+  <title>Minha Empresa - Servicos Profissionais</title>
+  <meta name="description" content="Servicos profissionais com atendimento rapido e personalizado. Solicite seu orcamento.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#inicio" aria-label="Início">
+      <a class="brand" href="#inicio" aria-label="Inicio">
         <span class="brand-mark" id="brandMark">M</span>
         <span class="brand-name" id="brandName">Minha Empresa</span>
       </a>
@@ -46,8 +46,8 @@
 
       <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
         <div class="nav-tabs" id="navTabs">
-          <button class="nav-tab active" data-tab="inicio">Início</button>
-          <button class="nav-tab" data-tab="servicos">Serviços</button>
+          <button class="nav-tab active" data-tab="inicio">Inicio</button>
+          <button class="nav-tab" data-tab="servicos">Servicos</button>
           <button class="nav-tab" data-tab="solicitar">Solicitar</button>
           <button class="nav-tab" data-tab="contato">Contato</button>
           <!-- abas personalizadas entram aqui -->
@@ -60,7 +60,7 @@
   </header>
 
   <main>
-    <!-- TAB: Início / Hero -->
+    <!-- TAB: Inicio / Hero -->
     <section class="tab-panel active" id="tab-inicio">
       <section class="hero" id="inicio">
         <div class="hero-bg" aria-hidden="true">
@@ -70,12 +70,12 @@
         </div>
         <div class="container hero-inner">
           <div class="hero-copy">
-            <p class="eyebrow" id="heroEyebrow">Qualidade e confiança</p>
+            <p class="eyebrow" id="heroEyebrow">Qualidade e confianca</p>
             <h1 class="hero-title" id="heroTitle">
-              <span id="heroTitlePrefix">Serviços feitos para </span><span class="highlight" id="heroHighlight">você</span>
+              <span id="heroTitlePrefix">Servicos feitos para </span><span class="highlight" id="heroHighlight">voce</span>
             </h1>
             <p class="hero-subtitle" id="heroSubtitle">
-              Oferecemos soluções profissionais com atendimento rápido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.
+              Oferecemos soluções profissionais com atendimento rapido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.
             </p>
             <div class="hero-actions">
               <a href="#solicitar" class="btn btn-primary" id="heroPrimaryBtn" data-tab-link="solicitar">Solicitar serviço</a>
@@ -122,7 +122,7 @@
             <div>
               <p class="eyebrow">Por que nos escolher</p>
               <h2 class="section-title">Atendimento que faz a diferença</h2>
-              <p class="section-subtitle">Trabalhamos com foco em qualidade, prazo e confiança.</p>
+              <p class="section-subtitle">Trabalhamos com foco em qualidade, prazo e confianca.</p>
             </div>
           </div>
           <div class="features-grid" id="featuresGrid">
@@ -132,7 +132,7 @@
       </section>
     </section>
 
-    <!-- TAB: Serviços -->
+    <!-- TAB: Servicos -->
     <section class="tab-panel" id="tab-servicos">
       <section class="section">
         <div class="container">
@@ -143,7 +143,18 @@
               <p class="section-subtitle" id="servicesSubtitle">Escolha o serviço ideal para sua necessidade</p>
             </div>
           </div>
-          <div class="services-grid" id="servicesGrid">
+                  <div class="catalog-toolbar">
+          <label class="search-field">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="serviceSearch" type="search" placeholder="Buscar servicos..." aria-label="Buscar servicos">
+          </label>
+          <label class="filter-field">
+            <select id="serviceCategoryFilter" aria-label="Filtrar por categoria">
+              <option value="all">Todas as categorias</option>
+            </select>
+          </label>
+        </div>
+        <div class="services-grid" id="servicesGrid">
             <!-- cards renderizados via JS -->
           </div>
         </div>
@@ -157,20 +168,20 @@
           <div class="request-info">
             <p class="eyebrow">Pedido</p>
             <h2 class="section-title" id="requestTitle">Solicite um serviço</h2>
-            <p class="section-subtitle" id="requestSubtitle">Preencha as informações abaixo e nossa equipe retornará o mais rápido possível.</p>
+            <p class="section-subtitle" id="requestSubtitle">Preencha as informações abaixo e nossa equipe retornará o mais rapido possível.</p>
 
             <div class="info-box">
               <h3>Como funciona</h3>
               <ol class="steps-list">
-                <li><span class="step-num">1</span><span>Você envia sua solicitação com os detalhes.</span></li>
+                <li><span class="step-num">1</span><span>Voce envia sua solicitação com os detalhes.</span></li>
                 <li><span class="step-num">2</span><span>Nossa equipe analisa e confirma o pedido.</span></li>
-                <li><span class="step-num">3</span><span>Você acompanha o status até a conclusão.</span></li>
+                <li><span class="step-num">3</span><span>Voce acompanha o status até a conclusão.</span></li>
               </ol>
             </div>
 
             <div class="info-box info-box-soft">
               <p class="info-box-label">Dica</p>
-              <p>Quanto mais detalhes você informar, mais rápido conseguimos te atender.</p>
+              <p>Quanto mais detalhes voce informar, mais rapido conseguimos te atender.</p>
             </div>
           </div>
 
@@ -260,7 +271,7 @@
         <label class="field"><span>Ou enviar ícone do selo</span><input type="file" id="qeCardStatusIconFile" accept="image/*"></label>
         <label class="field"><span>Título do card</span><input type="text" id="qeCardTitle" placeholder="Seu projeto em boas mãos"></label>
         <label class="field"><span>Descrição do card</span><textarea id="qeCardText" rows="2"></textarea></label>
-        <label class="field"><span>Itens do card (um por linha: Texto | Ícone ou URL)</span><textarea id="qeCardItems" rows="3" placeholder="Orçamento sem compromisso | ✓&#10;Comunicação clara | https://...png"></textarea></label>
+        <label class="field"><span>Itens do card (um por linha: Texto | Ícone ou URL)</span><textarea id="qeCardItems" rows="3" placeholder="Orcamento sem compromisso | ✓&#10;Comunicação clara | https://...png"></textarea></label>
         <label class="field"><span>Avatares (um por linha: Inicial | Cor | URL da foto)</span><textarea id="qeCardAvatars" rows="3" placeholder="A | #3b82f6 |&#10;B | #10b981 | https://...png"></textarea></label>
         <label class="field"><span>Texto dos avatares</span><input type="text" id="qeCardFooter" placeholder="Clientes satisfeitos"></label>
         <div class="color-grid">

@@ -1313,3 +1313,45 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .store-order-form .field input, .store-order-form .field textarea { font-size: 13px; padding: 9px 10px; }
 .store-order-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .store-order-form .form-feedback { font-size: 12px; min-height: 1.2em; }
+
+/* ===== Store items on custom tabs ===== */
+.store-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:16px; margin-top:10px; }
+.store-item { background:linear-gradient(180deg,#17243a,#121c2f); border:1px solid rgba(255,255,255,.08); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+.store-item-media { aspect-ratio: 4 / 3; background:#0f1726; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.store-item-media img { width:100%; height:100%; object-fit:cover; display:block; }
+.store-item-media--empty { font-size:34px; color:#7fb0ff; }
+.store-item-body { padding:14px; display:flex; flex-direction:column; gap:8px; }
+.store-item-cat { display:inline-flex; align-self:flex-start; padding:4px 8px; border-radius:999px; background:#1a2940; color:#9fc1ff; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; }
+.store-item-name { color:#fff; font-size:16px; font-weight:800; margin:0; }
+.store-item-desc { color:#a9b8cc; font-size:13px; line-height:1.6; margin:0; }
+.store-item-price { color:#86efac; font-weight:800; font-size:15px; }
+.store-buy-btn { margin-top:4px; align-self:flex-start; }
+.store-buy-form { display:flex; flex-direction:column; gap:8px; margin-top:8px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
+.store-buy-form[hidden] { display:none !important; }
+.store-buy-form label { display:flex; flex-direction:column; gap:5px; color:#c8d7eb; font-size:12px; font-weight:600; }
+.store-buy-form input, .store-buy-form textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:#0f1828; color:#fff; font:inherit; font-size:13px; }
+.store-buy-form input:focus, .store-buy-form textarea:focus { outline:none; border-color:#4f8cff; box-shadow:0 0 0 3px rgba(79,140,255,.12); }
+.store-buy-form-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.store-buy-feedback { min-height:1.2em; font-size:12px; color:#9fb0c7; margin:0; }
+.store-buy-feedback.success { color:#86efac; }
+.store-buy-feedback.error { color:#fca5a5; }
+
+/* Catalog toolbar (public services) */
+.catalog-toolbar { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; }
+.search-field { position:relative; flex:1 1 260px; max-width:520px; }
+.search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#8ea1ba; font-size:16px; pointer-events:none; }
+.search-field input { width:100%; padding:12px 14px 12px 36px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#121c2f; color:#fff; font:inherit; font-size:14px; }
+.search-field input:focus, .filter-field select:focus { outline:none; border-color:#4f8cff; box-shadow:0 0 0 3px rgba(79,140,255,.12); }
+.filter-field select { padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#121c2f; color:#fff; font:inherit; font-size:14px; min-width:190px; }
+
+/* Toast (site) */
+.toast-root { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:10px; z-index:9999; pointer-events:none; }
+.toast { pointer-events:auto; background:#18253a; color:#fff; border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:12px 14px; font-size:13px; font-weight:600; box-shadow:0 10px 24px rgba(0,0,0,.28); opacity:0; transform:translateY(8px); transition:.2s ease; max-width:min(320px, calc(100vw - 32px)); }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast-success { border-color:rgba(34,197,94,.28); }
+.toast-error { border-color:rgba(239,68,68,.28); }
+
+@media (max-width: 700px) {
+  .catalog-toolbar { flex-direction:column; align-items:stretch; }
+  .filter-field select, .search-field { max-width:none; width:100%; }
+}

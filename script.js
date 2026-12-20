@@ -1,1364 +1,427 @@
 ﻿// ========== Storage keys ==========
 const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
-const SETTINGS_KEY = 'site_demo_settings_v1';
-const AUTH_KEY = 'site_demo_admin_auth_v1';
-
-// ========== Defaults ==========
-const DEFAULT_SERVICES = [
-  { id: uid(), name: 'Consultoria', description: 'Análise personalizada para entender sua necessidade e indicar a melhor solução.', price: 'A partir de R$ 150', tag: 'Popular', icon: '💡' },
-  { id: uid(), name: 'Desenvolvimento', description: 'Criação de soluções sob medida com foco em qualidade e resultado.', price: 'Sob orçamento', tag: 'Sob medida', icon: '🛠️' },
-  { id: uid(), name: 'Manutenção e Suporte', description: 'Acompanhamento contínuo, ajustes e suporte para manter tudo funcionando bem.', price: 'Planos mensais', tag: 'Suporte', icon: '🔧' }
-];
-
-function uid() {
-  return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function loadJSON(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw);
-  } catch (e) {
-    return fallback;
-  }
-}
-function saveJSON(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
+function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); if (!raw) return fallback; return JSON.parse(raw); } catch (e) { return fallback; } }
+function saveJSON(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+function uid() { return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function setText(id, value) { const el = document.getElementById(id); if (!el) return; if (value === undefined || value === null || value === '') return; el.textContent = value; }
 
 async function loadServices() {
-  if (window.Store) {
-    const data = await window.Store.getServices();
-    if (Array.isArray(data) && data.length) return data;
-    // No modo Firebase, mostrar padrões em memória (sem gravar) se ainda não houver cadastro.
-    const seeded = DEFAULT_SERVICES.map(s => ({ ...s }));
-    if (!window.Store.isReady()) await window.Store.saveServices(seeded);
-    return seeded;
-  }
+  if (window.Store) { const data = await window.Store.getServices(); return Array.isArray(data) ? data : []; }
   const data = loadJSON(SERVICES_KEY, null);
   if (Array.isArray(data)) return data;
-  const seeded = DEFAULT_SERVICES.map(s => ({ ...s }));
-  saveJSON(SERVICES_KEY, seeded);
+  const seeded = (window.DEFAULT_SERVICES_FALLBACK || defaultServices());
+  if (!window.Store || !window.Store.isReady()) saveJSON(SERVICES_KEY, seeded);
   return seeded;
 }
-
-function loadOrders() {
-  const data = loadJSON(ORDERS_KEY, []);
-  return Array.isArray(data) ? data : [];
+function defaultServices() {
+  return [
+    { id: uid(), name: 'Consultoria', description: 'Analise personalizada para entender sua necessidade e indicar a melhor solucao.', price: 'A partir de R$ 150', tag: 'Popular', icon: '💡' },
+    { id: uid(), name: 'Desenvolvimento', description: 'Criacao de solucoes sob medida com foco em qualidade e resultado.', price: 'Sob orcamento', tag: 'Sob medida', icon: '🛠️' },
+    { id: uid(), name: 'Manutencao e Suporte', description: 'Acompanhamento continuo, ajustes e suporte para manter tudo funcionando bem.', price: 'Planos mensais', tag: 'Suporte', icon: '🔧' }
+  ];
 }
+window.DEFAULT_SERVICES_FALLBACK = defaultServices();
+function loadOrders() { const data = loadJSON(ORDERS_KEY, []); return Array.isArray(data) ? data : []; }
 function saveOrders(orders) { saveJSON(ORDERS_KEY, orders); }
-
-async function isAuthed() {
-  if (window.Store && window.Store.isReady()) {
-    const session = await window.Store.getSession();
-    return !!session;
-  }
-  return localStorage.getItem(AUTH_KEY) === '1';
+async function isAdmin() {
+  if (window.Store && window.Store.isReady()) { const session = await window.Store.getSession(); return !!session; }
+  try { return localStorage.getItem('site_demo_admin_auth_v1') === '1'; } catch (e) { return false; }
 }
 
-// ========== DOM ==========
-const navTabs = document.getElementById('navTabs');
+// DOM
 const menuToggle = document.getElementById('menuToggle');
 const mainNav = document.getElementById('mainNav');
+const navTabs = document.getElementById('navTabs');
 const servicesGrid = document.getElementById('servicesGrid');
 const requestFieldsWrap = document.getElementById('requestFields');
 const requestForm = document.getElementById('requestForm');
 const requestFeedback = document.getElementById('requestFeedback');
 const adminNavLink = document.getElementById('adminNavLink');
 
-// ========== Content ==========
-function withIds(list) {
-  return Array.isArray(list) ? list.map((x, i) => ({ ...x, id: x.id || ('auto_' + i) })) : list;
-}
-
+// Content
+function withIds(list) { return Array.isArray(list) ? list.map((x, i) => ({ ...x, id: x.id || ('auto_' + i) })) : list; }
 function normalizeContent(c) {
-  c = c || {};
-  c.hero = c.hero || {};
-  c.hero.stats = withIds(c.hero.stats);
-  c.hero.card = c.hero.card || {};
+  c = c || {}; c.hero = c.hero || {}; c.hero.stats = withIds(c.hero.stats); c.hero.card = c.hero.card || {};
   c.hero.card.style = { ...(window.CARD_STYLE_DEFAULTS || {}), ...(c.hero.card.style || {}) };
-  c.hero.cardChecklist = withIds(c.hero.cardChecklist);
-  c.hero.cardAvatars = withIds(c.hero.cardAvatars);
-  c.features = withIds(c.features);
-  c.contact = c.contact || {};
-  c.contact.channels = withIds(c.contact.channels);
-  c.socialLinks = withIds(c.socialLinks);
-  c.footer = c.footer || {};
-  c.footer.links = withIds(c.footer.links);
-  c.requestFields = withIds(c.requestFields);
-  c.adminOrderColumns = withIds(c.adminOrderColumns);
-  c.reviews = withIds(c.reviews);
-  c.customTabs = withIds(c.customTabs);
-  c.storeItems = withIds(c.storeItems);
+  c.hero.cardChecklist = withIds(c.hero.cardChecklist); c.hero.cardAvatars = withIds(c.hero.cardAvatars);
+  c.features = withIds(c.features); c.contact = c.contact || {}; c.contact.channels = withIds(c.contact.channels);
+  c.socialLinks = withIds(c.socialLinks); c.footer = c.footer || {}; c.footer.links = withIds(c.footer.links);
+  c.requestFields = withIds(c.requestFields); c.adminOrderColumns = withIds(c.adminOrderColumns);
+  c.reviews = withIds(c.reviews); c.customTabs = withIds(c.customTabs); c.storeItems = withIds(c.storeItems);
   return c;
 }
+function getContent() { const c = (typeof window.loadSiteContent === 'function') ? window.loadSiteContent() : (window.DEFAULT_SITE_CONTENT || {}); return normalizeContent(c); }
+async function loadContent() { if (window.Store) { try { return normalizeContent(await window.Store.getContent()); } catch (e) { console.warn('Store.getContent falhou, usando localStorage', e); } } return getContent(); }
 
-function getContent() {
-  const c = (typeof window.loadSiteContent === 'function') ? window.loadSiteContent() : (window.DEFAULT_SITE_CONTENT || {});
-  return normalizeContent(c);
-}
-
-async function loadContent() {
-  if (window.Store) {
-    try { return normalizeContent(await window.Store.getContent()); } catch (e) { console.error(e); }
-  }
-  return getContent();
-}
+let _cachedContent = null;
+let _cachedServices = [];
 
 async function applyContent() {
-  const c = await loadContent();
-  _cachedContent = c;
-
-  // Theme
-  if (c.theme) {
-    if (c.theme.accent) document.documentElement.style.setProperty('--accent', c.theme.accent);
-    if (c.theme.background) document.documentElement.style.setProperty('--bg', c.theme.background);
-  }
-
-  // Meta / brand
+  const c = await loadContent(); _cachedContent = c;
+  if (c.theme) { if (c.theme.accent) document.documentElement.style.setProperty('--accent', c.theme.accent); if (c.theme.background) document.documentElement.style.setProperty('--bg', c.theme.background); }
   if (c.meta?.title) document.title = c.meta.title;
   const brandName = c.brand?.name || 'Minha Empresa';
-  const nameEl = document.getElementById('brandName');
-  const footerNameEl = document.getElementById('footerBrandName');
-  const introBrand = document.getElementById('introBrandText');
-  if (nameEl) nameEl.textContent = brandName;
-  if (footerNameEl) footerNameEl.textContent = brandName;
-  if (introBrand) introBrand.textContent = brandName;
-
+  setText('brandName', brandName); setText('footerBrandName', brandName); setText('introBrandText', brandName);
   const mark = (brandName.trim().charAt(0) || 'M').toUpperCase();
   const logoUrl = (c.brand?.logoUrl || '').trim();
-  const brandMark = document.getElementById('brandMark');
-  const footerMark = document.getElementById('footerBrandMark');
-  const introMark = document.getElementById('introBrandInitial');
-  const applyMark = (el) => {
-    if (!el) return;
-    if (logoUrl) {
-      el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`;
-      el.classList.add('has-logo');
-    } else {
-      el.textContent = mark;
-      el.classList.remove('has-logo');
-    }
-  };
-  applyMark(brandMark);
-  applyMark(footerMark);
-  applyMark(introMark);
+  const applyMark = (el) => { if (!el) return; if (logoUrl) { el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`; el.classList.add('has-logo'); } else { el.textContent = mark; el.classList.remove('has-logo'); } };
+  applyMark(document.getElementById('brandMark')); applyMark(document.getElementById('footerBrandMark'));
+  const introMark = document.getElementById('introBrandInitial'); if (introMark) { if (logoUrl) { introMark.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`; } else { introMark.textContent = mark; } }
 
-  const taglineEl = document.getElementById('footerTagline');
-  if (taglineEl) taglineEl.textContent = c.brand?.tagline || '';
+  setText('heroEyebrow', c.hero?.eyebrow); setText('heroTitlePrefix', c.hero?.titlePrefix); setText('heroHighlight', c.hero?.highlight); setText('heroSubtitle', c.hero?.subtitle);
+  const primary = document.getElementById('heroPrimaryBtn'); if (primary && c.hero?.primaryButton) { primary.textContent = c.hero.primaryButton; primary.href = c.hero.primaryButtonUrl || '#solicitar'; }
+  const secondary = document.getElementById('heroSecondaryBtn'); if (secondary && c.hero?.secondaryButton) { secondary.textContent = c.hero.secondaryButton; secondary.href = c.hero.secondaryButtonUrl || '#servicos'; }
+  const heroBg = c.hero?.backgroundImage || ''; const hero = document.querySelector('.hero');
+  if (hero) { hero.style.backgroundImage = heroBg ? `linear-gradient(180deg, rgba(11,18,32,0.35), rgba(11,18,32,0.75)), url('${heroBg}')` : ''; hero.style.backgroundSize = heroBg ? 'cover' : ''; hero.style.backgroundPosition = heroBg ? 'center' : ''; }
 
-  // Hero
-  const setText = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.textContent = val; };
-  setText('heroEyebrow', c.hero?.eyebrow);
-  setText('heroSubtitle', c.hero?.subtitle);
-  setText('heroTitlePrefix', c.hero?.titlePrefix);
-  setText('heroHighlight', c.hero?.highlight);
-  setText('heroCardStatus', c.hero?.card?.status);
-  applyCardStyle(c.hero?.card?.style);
-  renderHeroStatusIcon(c.hero?.card?.statusIcon);
-  setText('heroCardTitle', c.hero?.card?.title);
-  setText('heroCardText', c.hero?.card?.text);
-  setText('heroCardFooter', c.hero?.card?.footer);
-  renderHeroChecklist(c.hero?.cardChecklist);
-  renderHeroAvatars(c.hero?.cardAvatars);
+  setText('heroCardStatus', c.hero?.card?.status); setText('heroCardTitle', c.hero?.card?.title); setText('heroCardText', c.hero?.card?.text); setText('heroCardFooter', c.hero?.card?.footer);
+  applyCardStyle(c.hero?.card?.style || {});
+  const statusIcon = (c.hero?.card?.statusIcon || '').trim(); const statusIconWrap = document.getElementById('heroCardStatusIcon'); const statusDot = document.getElementById('heroCardStatusDot');
+  if (statusIconWrap) { if (statusIcon) { statusIconWrap.innerHTML = `<img src="${escapeHtml(statusIcon)}" alt="" class="status-icon-img">`; statusIconWrap.hidden = false; if (statusDot) statusDot.style.display = 'none'; } else { statusIconWrap.hidden = true; statusIconWrap.innerHTML = ''; if (statusDot) statusDot.style.display = ''; } }
 
-  const heroSection = document.getElementById('inicio');
-  const heroBgImage = (c.hero?.backgroundImage || '').trim();
-  if (heroSection) {
-    if (heroBgImage) {
-      heroSection.style.setProperty('--hero-bg-image', `url("${heroBgImage.replace(/"/g, '\\"')}")`);
-      heroSection.classList.add('has-bg-image');
-    } else {
-      heroSection.style.removeProperty('--hero-bg-image');
-      heroSection.classList.remove('has-bg-image');
-    }
-  }
+  const stats = Array.isArray(c.hero?.stats) ? c.hero.stats : [];
+  const s1 = stats[0] || {}, s2 = stats[1] || {}, s3 = stats[2] || {};
+  setText('stat1Number', s1.number); setText('stat1Label', s1.label); setText('stat2Number', s2.number); setText('stat2Label', s2.label); setText('stat3Number', s3.number); setText('stat3Label', s3.label);
 
-  const primaryBtn = document.getElementById('heroPrimaryBtn');
-  if (primaryBtn) {
-    primaryBtn.textContent = c.hero?.primaryButton || 'Solicitar serviço';
-    primaryBtn.setAttribute('data-tab-link', 'solicitar');
-  }
-  const secondaryBtn = document.getElementById('heroSecondaryBtn');
-  if (secondaryBtn) {
-    secondaryBtn.textContent = c.hero?.secondaryButton || 'Ver serviços';
-    secondaryBtn.setAttribute('data-tab-link', 'servicos');
-  }
-
-  renderDynamicStats(c.hero?.stats);
-  renderFeatures(c.features);
-
-  // Services section
-  setText('servicesTitle', c.servicesSection?.title);
-  setText('servicesSubtitle', c.servicesSection?.subtitle);
-
-  // Request section
-  setText('requestTitle', c.requestSection?.title);
-  setText('requestSubtitle', c.requestSection?.subtitle);
-  const reqBtn = document.getElementById('requestSubmitBtn');
-  if (reqBtn) reqBtn.textContent = c.requestSection?.button || 'Enviar solicitação';
-
-  // Contact
-  setText('contactTitle', c.contact?.title);
-  setText('contactSubtitle', c.contact?.subtitle);
-  setText('contactCtaTitle', c.contact?.ctaTitle || 'Pronto para começar?');
-  setText('contactCtaText', c.contact?.ctaText || 'Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.');
-  const contactCtaBtn = document.getElementById('contactCtaBtn');
-  if (contactCtaBtn) contactCtaBtn.textContent = c.contact?.ctaButton || 'Solicitar serviço';
-  renderContactChannels(c.contact);
-  renderSocialLinks(c.socialLinks);
-
-  // Visibility toggles (simple interactive control from admin)
-  const vis = c.visibility || {};
-  const toggleDisplay = (id, visible) => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = (visible === false) ? 'none' : '';
-  };
-  toggleDisplay('heroCard', vis.heroCard);
-  toggleDisplay('heroStats', vis.stats);
-  toggleDisplay('featuresGrid', vis.features);
-  toggleDisplay('contactCtaCard', vis.contactCta);
-  toggleDisplay('contactSocialLinks', vis.social);
-  toggleDisplay('footerSocialLinks', vis.social);
-  toggleDisplay('footerLinks', vis.footerLinks);
-
-  // Footer
-  setText('footerCopyright', c.footer?.copyright);
-  setText('footerNote', c.footer?.note);
-  renderFooterLinks(c.footer?.links);
-
-  // Custom tabs
+  renderChecklist(c.hero?.cardChecklist); renderAvatars(c.hero?.cardAvatars); renderFeatures(c.features); renderSocial(c.socialLinks); renderContact(c.contact);   renderRequestSection(c.requestSection);
+  // services section text
+  setText('servicesTitle', c.services?.title);
+  setText('servicesSubtitle', c.services?.subtitle);
+  const vis = c.visibility || {}; const toggleDisplay = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = (visible === false) ? 'none' : ''; };
+  toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresGrid', vis.features); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
+  setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
   renderCustomTabs(c.customTabs || []);
 }
 
 function applyCardStyle(style) {
-  const card = document.getElementById('heroCard');
-  if (!card || !style || typeof style !== 'object') return;
-  const map = {
-    '--card-bg-start': style.backgroundStart,
-    '--card-bg-end': style.backgroundEnd,
-    '--card-border-color': style.borderColor,
-    '--status-bg': style.statusBackground,
-    '--status-color': style.statusColor,
-    '--status-border-color': style.statusBorderColor,
-    '--status-dot-color': style.statusDotColor,
-    '--card-title-color': style.titleColor,
-    '--card-text-color': style.textColor,
-    '--check-color': style.checkColor,
-    '--check-bg': style.checkBackground,
-    '--card-check-text-color': style.checkTextColor,
-    '--card-footer-color': style.footerColor,
-    '--avatar-border-color': style.avatarBorderColor
-  };
-  Object.entries(map).forEach(([key, value]) => {
-    if (value) card.style.setProperty(key, String(value));
-    else card.style.removeProperty(key);
-  });
+  const card = document.getElementById('heroCard'); if (!card) return;
+  const s = { ...(window.CARD_STYLE_DEFAULTS || {}), ...(style || {}) };
+  card.style.background = `linear-gradient(180deg, ${s.backgroundStart}, ${s.backgroundEnd})`; card.style.borderColor = s.borderColor;
+  const title = document.getElementById('heroCardTitle'); if (title) title.style.color = s.titleColor;
+  const text = document.getElementById('heroCardText'); if (text) text.style.color = s.textColor;
+  const status = document.getElementById('heroCardStatus'); if (status) { status.style.color = s.statusColor; status.style.background = s.statusBackground; status.style.borderColor = s.statusBorderColor; }
+  const dot = document.getElementById('heroCardStatusDot'); if (dot) dot.style.background = s.statusDotColor;
+  const footer = document.getElementById('heroCardFooter'); if (footer) footer.style.color = s.footerColor;
+  card.style.setProperty('--card-check-color', s.checkColor); card.style.setProperty('--card-check-bg', s.checkBackground);
+  card.style.setProperty('--card-check-text', s.checkTextColor); card.style.setProperty('--card-avatar-border', s.avatarBorderColor);
 }
-
-function renderHeroStatusIcon(src) {
-  const dot = document.getElementById('heroCardStatusDot');
-  const iconWrap = document.getElementById('heroCardStatusIcon');
-  const url = String(src || '').trim();
-  if (!dot || !iconWrap) return;
-  if (url) {
-    iconWrap.innerHTML = `<img src="${escapeHtml(url)}" alt="">`;
-    iconWrap.hidden = false;
-    dot.style.display = 'none';
-  } else {
-    iconWrap.innerHTML = '';
-    iconWrap.hidden = true;
-    dot.style.display = '';
+function renderChecklist(items) { const list = document.getElementById('heroCardChecklist') || document.getElementById('heroCheckList'); if (!list) return; const arr = Array.isArray(items) ? items : []; list.innerHTML = arr.map(item => `<li><span class="check">✓</span><span>${escapeHtml(item.text || '')}</span></li>`).join(''); }
+function renderAvatars(items) { const wrap = document.getElementById('heroCardAvatars') || document.getElementById('heroAvatars'); if (!wrap) return; const arr = Array.isArray(items) ? items : []; wrap.innerHTML = arr.map((a, i) => { const img = (a.image || '').trim(); if (img) return `<span class="avatar has-image" ${i === 0 ? 'style="margin-left:0"' : ''}><img src="${escapeHtml(img)}" alt="${escapeHtml(a.label || 'Avatar')}" class="avatar-img"></span>`; return `<span class="avatar" ${i === 0 ? 'style="margin-left:0"' : ''}>${escapeHtml(a.label || '')}</span>`; }).join(''); }
+function renderFeatures(features) { const grid = document.getElementById('featuresGrid'); if (!grid) return; const arr = Array.isArray(features) ? features : []; grid.innerHTML = arr.map(f => `<article class="feature-card"><div class="feature-icon">${escapeHtml(f.icon || '•')}</div><h3>${escapeHtml(f.title || '')}</h3><p>${escapeHtml(f.text || '')}</p></article>`).join(''); }
+function renderSocial(links) { const contact = document.getElementById('contactSocialLinks'); const footer = document.getElementById('footerSocialLinks'); const arr = Array.isArray(links) ? links.filter(l => l && (l.label || l.url)) : []; const html = arr.map(l => `<a class="social-link" href="${escapeHtml(l.url || '#')}" target="_blank" rel="noopener">${escapeHtml(l.label || 'Link')}</a>`).join(''); if (contact) contact.innerHTML = html; if (footer) footer.innerHTML = html; }
+function renderContact(contact) { const channels = Array.isArray(contact?.channels) ? contact.channels : []; const wrap = document.getElementById('contactChannels') || document.getElementById('contactCards'); if (wrap) { wrap.innerHTML = channels.map(ch => { const val = ch.value || ''; const isLink = /^https?:\/\//i.test(val) || /^mailto:/i.test(val) || /^tel:/i.test(val); const href = isLink ? val : (val.includes('@') ? `mailto:${val}` : (/\d{6,}/.test(val) ? `https://wa.me/${val.replace(/\D/g,'')}` : '#')); const inner = isLink || href !== '#' ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(val)}</a>` : `<span>${escapeHtml(val)}</span>`; return `<div class="contact-channel"><span class="channel-label">${escapeHtml(ch.label || '')}</span>${inner}</div>`; }).join(''); } setText('contactTitle', contact?.title); setText('contactSubtitle', contact?.subtitle || contact?.text); setText('contactCtaTitle', contact?.ctaTitle); setText('contactCtaText', contact?.ctaText); const btn = document.getElementById('contactCtaBtn'); if (btn && contact?.ctaButton) { btn.textContent = contact.ctaButton; btn.href = contact.ctaButtonUrl || '#solicitar'; } }
+function renderFooterLinks(links) { const wrap = document.getElementById('footerLinks'); if (!wrap) return; const arr = Array.isArray(links) ? links : []; wrap.innerHTML = arr.map(l => `<a href="${escapeHtml(l.url || '#')}">${escapeHtml(l.label || '')}</a>`).join(''); }
+function renderRequestSection(req) {
+  if (!req) return;
+  setText('requestEyebrow', req.eyebrow);
+  setText('requestTitlePrefix', req.titlePrefix);
+  setText('requestHighlight', req.highlight);
+  setText('requestSubtitle', req.subtitle);
+  if (req.title) setText('requestTitle', req.title);
+  else {
+    const rt = document.getElementById('requestTitle');
+    if (rt && (req.titlePrefix || req.highlight)) rt.innerHTML = `${escapeHtml(req.titlePrefix||'')}<span class="highlight">${escapeHtml(req.highlight||'')}</span>`;
   }
 }
 
-function renderHeroChecklist(items) {
-  const wrap = document.getElementById('heroCheckList');
-  if (!wrap) return;
-  const list = Array.isArray(items) ? items : [];
-  wrap.innerHTML = list.map(item => {
-    const image = String(item.iconImage || '').trim();
-    const icon = image
-      ? `<img class="check-icon-img" src="${escapeHtml(image)}" alt="">`
-      : `<span class="check-icon">${escapeHtml(item.icon || '✓')}</span>`;
-    return `<li>${icon}<span>${escapeHtml(item.text || '')}</span></li>`;
-  }).join('');
-}
+// Custom tabs
+function slugifyTab(name) { return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'aba'; }
+function renderCustomTabs(tabs) {
+  const arr = Array.isArray(tabs) ? tabs.filter(t => t && t.enabled !== false && (t.name || '').trim()) : [];
+  const existing = navTabs ? Array.from(navTabs.querySelectorAll('[data-dynamic-tab="1"]')) : [];
+  existing.forEach(n => n.remove());
+  const container = document.getElementById('customTabSections') || document.getElementById('customTabPanels');
+  const panelMode = !!document.querySelector('.tab-panel') || (container && container.id === 'customTabPanels');
 
-function renderHeroAvatars(items) {
-  const wrap = document.getElementById('heroAvatars');
-  if (!wrap) return;
-  const list = Array.isArray(items) ? items : [];
-  wrap.innerHTML = list.map(item => {
-    const image = String(item.image || '').trim();
-    if (image) return `<span class="avatar avatar-img"><img src="${escapeHtml(image)}" alt=""></span>`;
-    const color = String(item.color || '').trim();
-    const initial = escapeHtml(String(item.initial || '').trim().charAt(0).toUpperCase());
-    return `<span class="avatar"${color ? ` style="background:${escapeHtml(color)}"` : ''}>${initial}</span>`;
-  }).join('');
-}
-
-function renderDynamicStats(stats) {
-  const wrap = document.getElementById('heroStats');
-  if (!wrap) return;
-  const list = Array.isArray(stats) ? stats : [];
-  if (!list.length) { wrap.innerHTML = ''; return; }
-  wrap.innerHTML = list.map(s => `
-    <div class="stat">
-      <span class="stat-number">${escapeHtml(s.number || '')}</span>
-      <span class="stat-label">${escapeHtml(s.label || '')}</span>
-    </div>
-  `).join('');
-}
-
-function renderFeatures(features) {
-  const grid = document.getElementById('featuresGrid');
-  if (!grid) return;
-  const list = Array.isArray(features)
-    ? features
-    : [
-        { icon: '⚡', title: 'Agilidade', description: 'Resposta rápida e processos simples para você não perder tempo.' },
-        { icon: '🛡️', title: 'Confiança', description: 'Transparência em cada etapa, do orçamento à entrega final.' },
-        { icon: '🎯', title: 'Personalizado', description: 'Soluções pensadas para a sua necessidade real.' },
-        { icon: '💬', title: 'Suporte', description: 'Acompanhamento próximo para tirar dúvidas quando você precisar.' }
-      ];
-  if (!list.length) { grid.innerHTML = ''; return; }
-  grid.innerHTML = list.map(f => `
-    <article class="feature-card">
-      <div class="feature-icon">${escapeHtml(f.icon || '✦')}</div>
-      <h3>${escapeHtml(f.title || '')}</h3>
-      <p>${escapeHtml(f.description || '')}</p>
-    </article>
-  `).join('');
-}
-
-function renderContactChannels(contact) {
-  const wrap = document.getElementById('contactCards');
-  if (!wrap) return;
-  let list = Array.isArray(contact?.channels) ? contact.channels : [];
-  if (!list.length) {
-    // Compatibilidade com o formato antigo
-    list = [
-      { icon: '📱', label: 'WhatsApp / Telefone', value: contact?.whatsapp || '-' },
-      { icon: '✉️', label: 'E-mail', value: contact?.email || '-' },
-      { icon: '🕒', label: 'Horário', value: contact?.hours || '-' }
-    ].filter(x => x.value !== '-');
-  }
-  if (!list.length) { wrap.innerHTML = ''; return; }
-  wrap.innerHTML = list.map(ch => {
-    const value = String(ch.value || '');
-    let href = '';
-    if (/^https?:\/\//i.test(value)) href = value;
-    else if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(value)) href = 'mailto:' + value;
-    else if (/^\+?[\d\s()\-]{8,}$/.test(value)) href = 'tel:' + value.replace(/[^\d+]/g, '');
-    const valueHtml = href
-      ? `<a href="${escapeHtml(href)}" target="${href.startsWith('http') ? '_blank' : '_self'}" rel="noopener noreferrer">${escapeHtml(value)}</a>`
-      : escapeHtml(value);
-    return `
-      <div class="contact-card">
-        <div class="contact-card-icon">${escapeHtml(ch.icon || '✦')}</div>
-        <div>
-          <p class="contact-card-label">${escapeHtml(ch.label || '')}</p>
-          <p class="contact-card-value">${valueHtml}</p>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderFooterLinks(links) {
-  const wrap = document.getElementById('footerLinks');
-  if (!wrap) return;
-  const list = Array.isArray(links) ? links : [];
-  wrap.innerHTML = list.map(l => `<a href="${escapeHtml(l.url || '#')}">${escapeHtml(l.label || '')}</a>`).join('');
-}
-
-function socialHref(url, network = '', label = '') {
-  const value = String(url || '').trim();
-  if (!value) return '';
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
-  if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(value)) return 'mailto:' + value;
-
-  const net = String(network || label || '').toLowerCase();
-  const digits = value.replace(/[^\d]/g, '');
-  if (/^\+?[\d\s()\-]{8,}$/.test(value)) {
-    if (net.includes('whats')) return 'https://wa.me/' + digits.replace(/^\+/, '');
-    return 'tel:' + value.replace(/[^\d+]/g, '');
-  }
-
-  const handle = value.replace(/^@/, '');
-  if (net.includes('instagram')) return 'https://instagram.com/' + encodeURIComponent(handle);
-  if (net.includes('tiktok')) return 'https://tiktok.com/@' + encodeURIComponent(handle);
-  if (net.includes('facebook')) return 'https://facebook.com/' + encodeURIComponent(handle);
-  if (net.includes('youtube')) return 'https://youtube.com/@' + encodeURIComponent(handle);
-  if (net.includes('email') || net.includes('e-mail')) return 'mailto:' + value;
-  return 'https://' + value.replace(/^\/+/, '');
-}
-
-function renderSocialLinks(links) {
-  const list = Array.isArray(links) ? links : [];
-  const items = list.map(s => {
-    const label = String(s.label || s.network || 'Rede social').trim();
-    const href = socialHref(s.url, s.network, label);
-    return { label, icon: String(s.icon || '✦').trim() || '✦', href };
-  }).filter(s => !!s.href);
-
-  ['contactSocialLinks', 'footerSocialLinks'].forEach(id => {
-    const wrap = document.getElementById(id);
-    if (!wrap) return;
-    if (!items.length) { wrap.innerHTML = ''; return; }
-    wrap.innerHTML = items.map(s => {
-      const label = escapeHtml(s.label);
-      const icon = escapeHtml(s.icon);
-      const href = escapeHtml(s.href);
-      return `<a class="social-btn" href="${href}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
-        <span class="social-icon">${icon}</span><span class="social-label">${label}</span>
-      </a>`;
-    }).join('');
-  });
-
-  document.querySelectorAll('.social-btn').forEach(btn => {
-    if (btn.dataset.socialBound) return;
-    btn.dataset.socialBound = '1';
-    btn.addEventListener('click', (e) => {
-      const href = btn.getAttribute('href') || '';
-      if (!href || href === '#') { e.preventDefault(); return; }
-      if (href.startsWith('mailto:') || href.startsWith('tel:')) return;
-      e.preventDefault();
-      const opened = window.open(href, '_blank', 'noopener,noreferrer');
-      if (!opened) window.location.href = href;
-    });
-  });
-}
-
-function normalizeTabBlocks(tab) {
-  if (Array.isArray(tab?.blocks) && tab.blocks.length) return tab.blocks;
-  const text = String(tab?.content || '').trim();
-  return text ? [{ type: 'text', value: text }] : [];
-}
-
-function renderTabBlocksHtml(tab) {
-  const blocks = normalizeTabBlocks(tab);
-  if (!blocks.length) return '<p class="content-empty">Nenhum conteúdo adicionado ainda.</p>';
-  return blocks.map(block => {
-    const type = block?.type || 'text';
-    if (type === 'heading') {
-      return `<h3 class="content-heading">${escapeHtml(block.value || '')}</h3>`;
-    }
-    if (type === 'text') {
-      const text = escapeHtml(block.value || '').replace(/\n/g, '<br>');
-      return text ? `<div class="content-text">${text}</div>` : '';
-    }
-    if (type === 'image') {
-      const url = escapeHtml(block.url || '');
-      if (!url) return '';
-      const caption = block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : '';
-      return `<figure class="content-media"><img src="${url}" alt="${escapeHtml(block.caption || 'Imagem')}" loading="lazy">${caption}</figure>`;
-    }
-    if (type === 'gallery') {
-      const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s => s.trim()).filter(Boolean);
-      if (!urls.length) return '';
-      return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
-    }
-    // Bloco de itens à venda (por aba)
-    if (type === 'store') {
-      const title = block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
-      const all = Array.isArray(_cachedContent?.storeItems) ? _cachedContent.storeItems : [];
-      const tabId = tab?.id || '';
-      const catFilter = String(block.category || '').trim().toLowerCase();
-      const items = all.filter(it => {
-        if (!it || it.active === false) return false;
-        const itTab = String(it.tabId || '');
-        if (itTab && tabId && itTab !== tabId) return false; // assigned to other tab
-        // if item has no tabId, show it only when block is on any tab? show everywhere is confusing; prefer show when no tabId OR matches
-        if (catFilter && String(it.category || '').trim().toLowerCase() !== catFilter) return false;
-        return true;
-      });
-      if (!items.length) return `${title}<p class="content-empty">Nenhum item à venda no momento.</p>`;
-      const showPrice = block.showPrice !== false;
-      return `${title}<div class="store-grid">${items.map(it => {
-        const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛒</div>`;
-        const price = (showPrice && it.price) ? `<div class="store-item-price">${escapeHtml(it.price)}</div>` : '';
-        const desc = it.description ? `<p class="store-item-desc">${escapeHtml(it.description)}</p>` : '';
-        const cat = it.category ? `<span class="store-item-cat">${escapeHtml(it.category)}</span>` : '';
-        const safeId = escapeHtml(String(it.id));
-        const safeTab = escapeHtml(tabId);
-        return `<article class="store-item" data-store-item="${safeId}">
-          ${img}
-          <div class="store-item-body">
-            ${cat}
-            <h4 class="store-item-name">${escapeHtml(it.name || 'Item')}</h4>
-            ${desc}
-            ${price}
-            <button type="button" class="btn btn-primary btn-sm store-buy-btn" data-buy-item="${safeId}" data-buy-tab="${safeTab}" data-buy-name="${escapeHtml(it.name || 'Item')}" data-buy-price="${escapeHtml(it.price || '')}">Comprar</button>
-
-            <form class="store-order-form" data-order-item="${safeId}" data-order-tab="${safeTab}" hidden novalidate>
-              <p class="store-order-title">Finalizar pedido</p>
-              <label class="field"><span>Seu nome *</span><input type="text" name="name" required placeholder="Seu nome"></label>
-              <label class="field"><span>WhatsApp / Telefone *</span><input type="tel" name="phone" required placeholder="(00) 00000-0000"></label>
-              <label class="field"><span>Observação (opcional)</span><textarea name="note" rows="2" placeholder="Tamanho, cor, quantidade..."></textarea></label>
-              <div class="store-order-actions">
-                <button type="button" class="btn btn-ghost btn-sm" data-cancel-order="${safeId}">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm">Enviar pedido</button>
-              </div>
-              <p class="form-feedback" data-order-feedback="${safeId}" aria-live="polite"></p>
-            </form>
-          </div>
-        </article>`;
-      }).join('')}</div>`;
-    }
-    if (type === 'reviews') {
-      const items = Array.isArray(block.items) ? block.items : ((_cachedContent && Array.isArray(_cachedContent.reviews)) ? _cachedContent.reviews : []);
-      const title = block && block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
-      if (!items.length) return `${title}<p class="content-empty">Nenhuma avaliação adicionada ainda.</p>`;
-      return `${title}<div class="content-reviews">${items.map(r => {
-        const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
-        return `<div class="content-review"><span class="content-review-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong><p>${escapeHtml(r.text || r.comment || '')}</p></div>`;
-      }).join('')}</div>`;
-    }
-    if (type === 'video') {
-      // YouTube embed (watch, embed, youtu.be, shorts, live)
-      const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-      if (yt) {
-        return `<div class="content-video"><iframe src="https://www.youtube.com/embed/${escapeHtml(yt[1])}?rel=0" title="Vídeo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
+  if (navTabs) {
+    arr.forEach(t => {
+      const slug = t.slug || slugifyTab(t.name);
+      if (panelMode) {
+        const btn = document.createElement('button');
+        btn.className = 'nav-tab';
+        btn.setAttribute('data-tab', slug);
+        btn.setAttribute('data-dynamic-tab', '1');
+        btn.textContent = t.name;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          document.querySelectorAll('.nav-tab[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + slug));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        navTabs.appendChild(btn);
+      } else {
+        const a = document.createElement('a');
+        a.className = 'nav-link nav-tab-link';
+        a.href = `#tab-${escapeHtml(slug)}`;
+        a.dataset.tabTarget = t.id;
+        a.dataset.dynamicTab = '1';
+        a.textContent = t.name;
+        navTabs.appendChild(a);
       }
-      const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-      if (vimeo) {
-        return `<div class="content-video"><iframe src="https://player.vimeo.com/video/${escapeHtml(vimeo[1])}" title="Vídeo" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
-      }
-      const safeUrl = escapeHtml(url);
-      return `<div class="content-video"><video controls playsinline preload="metadata" src="${safeUrl}"></video></div>`;
-    }
-    if (type === 'button') {
-      const label = escapeHtml(block.label || 'Clique aqui');
-      const url = escapeHtml(block.url || '#');
-      return `<div class="content-action"><a class="btn btn-primary" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></div>`;
-    }
-    return '';
-  }).join('');
-}
-
-function renderCustomTabs(customTabs) {
-  if (!navTabs) return;
-
-  // Remove previously generated custom tab buttons
-  navTabs.querySelectorAll('[data-custom-tab="true"]').forEach(el => el.remove());
-
-  // Remove previously generated panels
-  document.getElementById('customTabPanels').innerHTML = '';
-
-  const tabs = Array.isArray(customTabs) ? customTabs : [];
-  tabs.forEach(tab => {
-    if (!tab || !tab.id || !tab.label) return;
-    const btn = document.createElement('button');
-    btn.className = 'nav-tab';
-    btn.dataset.tab = tab.id;
-    btn.dataset.customTab = 'true';
-    btn.textContent = tab.label;
-    navTabs.appendChild(btn);
-
-    const panel = document.createElement('section');
-    panel.className = 'tab-panel';
-    panel.id = `tab-${tab.id}`;
-    const bg = (tab.backgroundImage || '').trim();
-    if (bg) {
-      panel.style.backgroundImage = `linear-gradient(rgba(11,18,32,0.55), rgba(11,18,32,0.72)), url('${bg.replace(/'/g, "\\'")}')`;
-      panel.style.backgroundSize = 'cover';
-      panel.style.backgroundPosition = 'center';
-      panel.style.backgroundRepeat = 'no-repeat';
-    }
-    panel.innerHTML = `
-      <section class="section custom-tab-content">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Conteúdo</p>
-            <h2 class="section-title">${escapeHtml(tab.label)}</h2>
-          </div>
-          <div class="content-card">
-            <div class="content-body">${renderTabBlocksHtml(tab)}</div>
-          </div>
-        </div>
-      </section>
-    `;
-    document.getElementById('customTabPanels').appendChild(panel);
-  });
-
-  // Rebind tab clicks
-  bindTabClicks();
-}
-
-// ========== Tabs ==========
-function switchTab(tabId) {
-  document.querySelectorAll('.tab-panel').forEach(panel => {
-    panel.classList.toggle('active', panel.id === `tab-${tabId}`);
-  });
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tabId);
-  });
-  closeMenu();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function bindTabClicks() {
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    if (btn.dataset.bound) return;
-    btn.dataset.bound = '1';
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-  document.querySelectorAll('[data-tab-link]').forEach(el => {
-    if (el.dataset.bound) return;
-    el.dataset.bound = '1';
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      switchTab(el.dataset.tabLink);
     });
-  });
-}
-
-function closeMenu() {
-  if (!mainNav || !menuToggle) return;
-  mainNav.classList.remove('open');
-  menuToggle.setAttribute('aria-expanded', 'false');
-}
-
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = mainNav.classList.toggle('open');
-    menuToggle.setAttribute('aria-expanded', String(isOpen));
-  });
-}
-
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-  anchor.addEventListener('click', (e) => {
-    const targetId = anchor.getAttribute('href');
-    if (!targetId || targetId === '#') return;
-    const target = document.querySelector(targetId);
-    if (target) {
-      e.preventDefault();
-      const top = target.getBoundingClientRect().top + window.scrollY - 90;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    }
-  });
-});
-
-// ========== Services ==========
-async function renderServices() {
-  const services = _cachedServices && _cachedServices.length ? _cachedServices : await loadServices();
-  _cachedServices = services;
-  if (!servicesGrid) return;
-
-  if (!services.length) {
-    servicesGrid.innerHTML = `
-      <div class="content-card" style="grid-column:1/-1;">
-        <p style="color:var(--text-muted)">Nenhum serviço cadastrado ainda.</p>
-      </div>`;
-    return;
   }
 
-  servicesGrid.innerHTML = services.map(s => `
-    <article class="service-card" data-service="${escapeHtml(s.name)}">
-      <div class="service-icon">${escapeHtml(s.icon || '✦')}</div>
-      <h3>${escapeHtml(s.name || 'Serviço')}</h3>
-      <p>${escapeHtml(s.description || '')}</p>
-      <div class="service-meta">
-        <span class="service-price">${escapeHtml(s.price || 'Sob orçamento')}</span>
-        ${s.tag ? `<span class="service-tag">${escapeHtml(s.tag)}</span>` : ''}
-      </div>
-      <button class="btn btn-outline btn-full" data-request-service="${escapeHtml(s.name)}">Solicitar</button>
-    </article>
-  `).join('');
+  if (!container) return;
+  container.innerHTML = arr.map(t => {
+    const slug = t.slug || slugifyTab(t.name);
+    const blocks = Array.isArray(t.blocks) ? t.blocks : [];
+    const bg = t.backgroundImage ? ` style="--tab-bg:url('${String(t.backgroundImage).replace(/'/g, "\\'")}')"` : '';
+    const bgClass = t.backgroundImage ? ' has-bg' : '';
+    const inner = `<div class="container"><div class="section-head"><p class="eyebrow">Conteudo</p><h2>${escapeHtml(t.name)}</h2></div><div class="tab-blocks">${blocks.map(b => renderTabBlock(b, t.id)).join('') || '<p class="content-empty">Nenhum bloco nesta aba ainda.</p>'}</div></div>`;
+    if (panelMode) {
+      return `<section class="tab-panel custom-tab-section${bgClass}" id="tab-${escapeHtml(slug)}" data-tab-id="${escapeHtml(t.id)}" data-tab-panel="1"${bg}>${inner}</section>`;
+    }
+    return `<section class="section section-alt custom-tab-section${bgClass}" id="tab-${escapeHtml(slug)}" data-tab-id="${escapeHtml(t.id)}"${bg}>${inner}</section>`;
+  }).join('');
+  bindStoreForms(container);
+}
+function resolveEmbedUrl(url) { const raw = String(url || '').trim(); if (!raw) return null; const yt = raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/); if (yt) return { type: 'youtube', src: `https://www.youtube.com/embed/${yt[1]}` }; const vimeo = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/); if (vimeo) return { type: 'vimeo', src: `https://player.vimeo.com/video/${vimeo[1]}` }; const drive = raw.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/); if (drive) return { type: 'gdrive', src: `https://drive.google.com/file/d/${drive[1]}/preview` }; if (/\.mp4(\?|#|$)/i.test(raw)) return { type: 'video', src: raw }; return { type: 'iframe', src: raw }; }
 
-  servicesGrid.querySelectorAll('[data-request-service]').forEach(btn => {
+function renderTabBlock(block, tabId) {
+  const b = block || {}; const type = b.type || 'text';
+  if (type === 'heading') return `<h3 class="content-heading">${escapeHtml(b.value || '')}</h3>`;
+  if (type === 'text') return `<p class="content-text">${escapeHtml(b.value || '').replace(/\n/g,'<br>')}</p>`;
+  if (type === 'image') { const url = String(b.url || '').trim(); if (!url) return ''; const cap = b.caption ? `<figcaption class="content-caption">${escapeHtml(b.caption)}</figcaption>` : ''; return `<figure class="content-image-wrap"><img class="content-image" src="${escapeHtml(url)}" alt="${escapeHtml(b.caption || 'Imagem')}" loading="lazy">${cap}</figure>`; }
+  if (type === 'gallery') { const urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s=>s.trim()).filter(Boolean); if (!urls.length) return ''; return `<div class="content-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="Imagem" loading="lazy">`).join('')}</div>`; }
+  if (type === 'button') { const label = escapeHtml(b.label || 'Saiba mais'); const url = escapeHtml(b.url || '#'); return `<div class="content-button-wrap"><a class="btn-primary" href="${url}" target="_blank" rel="noopener">${label}</a></div>`; }
+  if (type === 'video') { const url = String(b.url || '').trim(); if (!url) return ''; const emb = resolveEmbedUrl(url); if (!emb) return ''; if (emb.type === 'video') return `<div class="content-video"><video src="${escapeHtml(emb.src)}" controls playsinline></video></div>`; return `<div class="content-video"><iframe src="${escapeHtml(emb.src)}" title="Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`; }
+  if (type === 'reviews') { const title = b.title ? `<h3 class="content-heading">${escapeHtml(b.title)}</h3>` : ''; const items = Array.isArray(b.items) ? b.items : ((_cachedContent && Array.isArray(_cachedContent.reviews)) ? _cachedContent.reviews : []); if (!items.length) return `${title}<p class="content-empty">Nenhuma avaliacao adicionada ainda.</p>`; return `${title}<div class="content-reviews">${items.map(r => { const rating = Math.max(0, Math.min(5, Number(r.rating) || 0)); const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating); return `<div class="content-review"><span class="content-review-stars">${stars}</span><strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong><p>${escapeHtml(r.text || r.comment || '')}</p></div>`; }).join('')}</div>`; }
+  if (type === 'store') { return renderStoreBlock(b, tabId); }
+  if (type === 'products') return ''; // removed old block
+  return '';
+}
+
+function renderStoreBlock(b, tabId) {
+  const title = b.title ? `<h3 class="content-heading">${escapeHtml(b.title)}</h3>` : '';
+  const all = (_cachedContent && Array.isArray(_cachedContent.storeItems)) ? _cachedContent.storeItems : [];
+  const items = all.filter(it => it && it.active !== false && (!it.tabId || it.tabId === tabId));
+  if (!items.length) return `${title}<p class="content-empty">Nenhum item a venda no momento.</p>`;
+  const showPrice = b.showPrice !== false;
+  return `${title}<div class="store-grid">${items.map(it => {
+    const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛒</div>`;
+    const price = (showPrice && it.price) ? `<div class="store-item-price">${escapeHtml(it.price)}</div>` : '';
+    const desc = it.description ? `<p class="store-item-desc">${escapeHtml(it.description)}</p>` : '';
+    const cat = it.category ? `<span class="store-item-cat">${escapeHtml(it.category)}</span>` : '';
+    const safeId = escapeHtml(String(it.id));
+    const safeTab = escapeHtml(String(tabId || ''));
+    return `<article class="store-item" data-store-item="${safeId}">
+      ${img}
+      <div class="store-item-body">
+        ${cat}
+        <h4 class="store-item-name">${escapeHtml(it.name || 'Item')}</h4>
+        ${desc}
+        ${price}
+        <button type="button" class="btn-primary btn-sm store-buy-btn" data-buy-item="${safeId}" data-buy-tab="${safeTab}">Comprar</button>
+        <form class="store-buy-form" id="buy-form-${safeId}" data-item-id="${safeId}" data-tab-id="${safeTab}" hidden>
+          <label>Seu nome<input name="customerName" type="text" required placeholder="Seu nome"></label>
+          <label>WhatsApp / Telefone<input name="customerPhone" type="text" required placeholder="(00) 00000-0000"></label>
+          <label>Observacao (opcional)<textarea name="note" rows="2" placeholder="Tamanho, cor, endereco..."></textarea></label>
+          <div class="store-buy-form-actions">
+            <button type="button" class="btn-secondary btn-sm" data-cancel-buy="${safeId}">Cancelar</button>
+            <button type="submit" class="btn-primary btn-sm">Enviar pedido</button>
+          </div>
+          <p class="store-buy-feedback" id="buy-feedback-${safeId}" aria-live="polite"></p>
+        </form>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function bindStoreForms(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-buy-item]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const name = btn.dataset.requestService;
-      const select = document.getElementById('req_service');
-      if (select) {
-        const match = Array.from(select.options).find(o => o.value === name || o.textContent === name);
-        if (match) select.value = match.value;
-      }
-      switchTab('solicitar');
+      const id = btn.getAttribute('data-buy-item');
+      const form = container.querySelector('#buy-form-' + CSS.escape(id));
+      if (!form) return;
+      const isHidden = form.hasAttribute('hidden');
+      container.querySelectorAll('.store-buy-form').forEach(f => f.setAttribute('hidden', ''));
+      if (isHidden) form.removeAttribute('hidden'); else form.setAttribute('hidden', '');
+    });
+  });
+  container.querySelectorAll('[data-cancel-buy]').forEach(btn => {
+    btn.addEventListener('click', () => { const id = btn.getAttribute('data-cancel-buy'); const form = container.querySelector('#buy-form-' + CSS.escape(id)); if (form) form.setAttribute('hidden', ''); });
+  });
+  container.querySelectorAll('.store-buy-form').forEach(form => {
+    if (form.dataset.bound === '1') return; form.dataset.bound = '1';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const itemId = form.getAttribute('data-item-id'); const tabId = form.getAttribute('data-tab-id') || '';
+      const feedback = form.querySelector('.store-buy-feedback');
+      const fd = new FormData(form);
+      const customerName = String(fd.get('customerName') || '').trim();
+      const customerPhone = String(fd.get('customerPhone') || '').trim();
+      const note = String(fd.get('note') || '').trim();
+      if (!customerName || !customerPhone) { if (feedback) { feedback.textContent = 'Preencha nome e telefone.'; feedback.className = 'store-buy-feedback error'; } return; }
+      const items = (_cachedContent && Array.isArray(_cachedContent.storeItems)) ? _cachedContent.storeItems : [];
+      const item = items.find(x => x && String(x.id) === String(itemId));
+      if (!item) { if (feedback) { feedback.textContent = 'Item nao encontrado. Atualize a pagina.'; feedback.className = 'store-buy-feedback error'; } return; }
+      const order = { id: uid(), createdAt: new Date().toISOString(), status: 'pendente', type: 'purchase', serviceName: `Compra: ${item.name || 'Item'}`, itemId: item.id, itemName: item.name || '', itemPrice: item.price || '', tabId, tabName: (getTabNameById(tabId) || ''), customerName, customerPhone, customerEmail: '', notes: note, details: { itemId: item.id, itemName: item.name || '', itemPrice: item.price || '', category: item.category || '', note, source: 'tab-store' } };
+      const submitBtn = form.querySelector('button[type="submit"]'); if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando...'; }
+      try { await createOrder(order); form.reset(); if (feedback) { feedback.textContent = 'Pedido enviado! Vamos te contatar para finalizar.'; feedback.className = 'store-buy-feedback success'; } showToast('Pedido enviado com sucesso!', 'success'); setTimeout(() => { form.setAttribute('hidden',''); if (feedback) { feedback.textContent=''; feedback.className='store-buy-feedback'; } }, 2200); }
+      catch (err) { console.error(err); if (feedback) { feedback.textContent = 'Nao foi possivel enviar o pedido. Tente novamente.'; feedback.className = 'store-buy-feedback error'; } showToast('Erro ao enviar pedido.', 'error'); }
+      finally { if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar pedido'; } }
     });
   });
 }
+function getTabNameById(tabId) { const tabs = (_cachedContent && Array.isArray(_cachedContent.customTabs)) ? _cachedContent.customTabs : []; const t = tabs.find(x => x && String(x.id) === String(tabId)); return t ? t.name : ''; }
 
-let _cachedServices = [];
-let _cachedContent = null;
-
-function currentRequestFields() {
-  const c = _cachedContent || getContent();
-  const list = Array.isArray(c.requestFields) ? c.requestFields : [];
-  return list.filter(f => f.enabled !== false && f.key);
-}
-
-function renderRequestFields() {
-  if (!requestFieldsWrap) return;
-  const fields = currentRequestFields();
-  const services = _cachedServices || [];
-
-  if (!fields.length) {
-    requestFieldsWrap.innerHTML = '<p class="form-note">Nenhum campo configurado. Adicione campos no painel administrativo.</p>';
-    return;
-  }
-
-  requestFieldsWrap.innerHTML = fields.map(f => {
-    const id = 'req_' + f.key;
-    const label = escapeHtml(f.label || f.key) + (f.required ? ' *' : '');
-    const required = f.required ? 'required' : '';
-    let control;
-    if (f.type === 'service') {
-      control = `
-        <select id="${id}" data-field-key="${escapeHtml(f.key)}" ${required}>
-          <option value="">Selecione um serviço</option>
-          ${services.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')}
-        </select>`;
-    } else if (f.type === 'textarea') {
-      control = `<textarea id="${id}" data-field-key="${escapeHtml(f.key)}" rows="5" placeholder="${escapeHtml(f.placeholder || '')}" ${required}></textarea>`;
-    } else {
-      const type = ['tel', 'email', 'number', 'date'].includes(f.type) ? f.type : 'text';
-      control = `<input type="${type}" id="${id}" data-field-key="${escapeHtml(f.key)}" placeholder="${escapeHtml(f.placeholder || '')}" ${required}>`;
-    }
-    return `<label class="field"><span>${label}</span>${control}</label>`;
-  }).join('');
-}
-
-async function fillServiceOptions() {
-  _cachedServices = await loadServices();
-  renderRequestFields();
-}
-
-// ========== Orders ==========
-async function createOrder(data) {
+async function createOrder(order) {
   if (window.Store && typeof window.Store.createOrder === 'function') {
-    try {
-      return await window.Store.createOrder(data);
-    } catch (err) {
-      console.warn('Store.createOrder falhou, usando fallback local.', err);
-    }
+    try { const saved = await window.Store.createOrder(order); const orders = loadOrders(); orders.unshift({ ...order, ...(saved || {}) }); saveOrders(orders); return saved || order; }
+    catch (e) { console.warn('Store.createOrder falhou, usando localStorage', e); }
   }
-  const orders = loadOrders();
-  const order = {
-    id: 'PED-' + new Date().getFullYear() + '-' + String(orders.length + 1).padStart(4, '0'),
-    ...data,
-    status: 'pendente',
-    createdAt: new Date().toISOString()
-  };
-  orders.unshift(order);
-  saveOrders(orders);
-  return order;
-}
-function showRequestFeedback(msg, type = '') {
-  if (requestFeedback) {
-    requestFeedback.textContent = msg;
-    requestFeedback.className = `form-feedback ${type}`;
-  }
-  // Visible toast for cases where the request form is not on screen (e.g. store tab)
-  const requestTabActive = !!document.getElementById('tab-solicitar')?.classList.contains('active');
-  if (!requestTabActive || !requestFeedback) {
-    let toast = document.getElementById('siteToast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'siteToast';
-      toast.className = 'site-toast';
-      document.body.appendChild(toast);
-    }
-    toast.textContent = msg;
-    toast.className = `site-toast show ${type || ''}`.trim();
-    clearTimeout(showRequestFeedback._t);
-    showRequestFeedback._t = setTimeout(() => { toast.classList.remove('show'); }, 3200);
-  }
+  const orders = loadOrders(); orders.unshift(order); saveOrders(orders); return order;
 }
 
-// Compra de item (formulário na própria aba)
-document.addEventListener('click', async (e) => {
-  const cancel = e.target.closest('[data-cancel-order]');
-  if (cancel) {
-    const form = document.querySelector(`.store-order-form[data-order-item="${CSS.escape(cancel.dataset.cancelOrder)}"]`);
-    if (form) { form.hidden = true; form.reset(); const fb = form.querySelector('[data-order-feedback]'); if (fb) { fb.textContent=''; fb.className='form-feedback'; } }
-    return;
+// Services catalog
+function renderServices(services) {
+  const grid = document.getElementById('servicesGrid'); if (!grid) return;
+  const q = (document.getElementById('serviceSearch')?.value || '').trim().toLowerCase();
+  const cat = (document.getElementById('serviceCategoryFilter')?.value || 'all');
+  let list = Array.isArray(services) ? services.slice() : [];
+  if (cat !== 'all') list = list.filter(s => (s.category || s.tag || 'Outros') === cat);
+  if (q) list = list.filter(s => (`${s.name||''} ${s.description||''} ${s.category||s.tag||''}`).toLowerCase().includes(q));
+  if (!list.length) { grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Nenhum servico encontrado.</p></div>`; return; }
+  grid.innerHTML = list.map(s => {
+    const name = escapeHtml(s.name || 'Servico'); const desc = escapeHtml(s.description || ''); const price = escapeHtml(s.price || 'Sob consulta'); const category = escapeHtml(s.category || s.tag || 'Servico'); const icon = escapeHtml(s.icon || '•');
+    return `<article class="service-card"><div class="service-card-top"><span class="service-category">${category}</span><span class="service-price">${price}</span></div><div class="service-icon-wrap"><span class="service-icon">${icon}</span></div><h3 class="service-name">${name}</h3><p class="service-desc">${desc}</p><div class="service-card-actions"><button type="button" class="btn-primary btn-sm" data-request-service="${escapeHtml(s.name || '')}">Solicitar</button></div></article>`;
+  }).join('');
+  grid.querySelectorAll('[data-request-service]').forEach(btn => btn.addEventListener('click', () => { const name = btn.getAttribute('data-request-service') || ''; const select = document.getElementById('requestService'); if (select) { let opt = Array.from(select.options).find(o => o.value === name); if (!opt && name) { opt = document.createElement('option'); opt.value = name; opt.textContent = name; select.appendChild(opt); } select.value = name; } document.getElementById('solicitar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+}
+function populateServiceCategoryFilter(services) { const sel = document.getElementById('serviceCategoryFilter'); if (!sel) return; const current = sel.value || 'all'; const cats = Array.from(new Set((services || []).map(s => (s.category || s.tag || '').trim()).filter(Boolean))); sel.innerHTML = `<option value="all">Todas as categorias</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); if (Array.from(sel.options).some(o => o.value === current)) sel.value = current; }
+function populateServiceSelect(services) { const sel = document.getElementById('requestService'); if (!sel) return; const current = sel.value; sel.innerHTML = `<option value="">Selecione um servico...</option>` + (services || []).map(s => `<option value="${escapeHtml(s.name || '')}">${escapeHtml(s.name || 'Servico')}</option>`).join(''); if (current && Array.from(sel.options).some(o => o.value === current)) sel.value = current; }
+function renderRequestFields(fields) {
+  if (!requestFieldsWrap) return;
+  const arr = Array.isArray(fields) ? fields.filter(f => f && f.enabled !== false) : [];
+  const defaults = [
+    { id:'service', label:'Servico', type:'service', required:true, placeholder:'' },
+    { id:'name', label:'Nome', type:'text', required:true, placeholder:'Seu nome' },
+    { id:'phone', label:'WhatsApp / Telefone', type:'tel', required:true, placeholder:'(00) 00000-0000' },
+    { id:'email', label:'Email', type:'email', required:false, placeholder:'voce@email.com' },
+    { id:'notes', label:'Detalhes do pedido', type:'textarea', required:false, placeholder:'Descreva o que voce precisa' }
+  ];
+  const useList = arr.length ? arr : defaults;
+  let html = '';
+  useList.forEach(f => {
+    const id = String(f.id || f.name || uid());
+    const name = escapeHtml(f.name || id);
+    const label = escapeHtml(f.label || 'Campo');
+    const type = (f.type || 'text');
+    const req = f.required ? 'required' : '';
+    const ph = escapeHtml(f.placeholder || '');
+    const reqMark = f.required ? ' *' : '';
+    if (id === 'service' || type === 'service' || (type === 'select' && id === 'service')) {
+      html += `<label class="field"><span>${label}${reqMark}</span><select name="service" id="requestService" ${req}><option value="">Selecione um servico...</option></select></label>`;
+      return;
+    }
+    if (type === 'textarea') { html += `<label class="field"><span>${label}${reqMark}</span><textarea name="${name}" rows="4" placeholder="${ph}" ${req}></textarea></label>`; return; }
+    if (type === 'select') {
+      const options = Array.isArray(f.options) ? f.options : String(f.options || '').split(',').map(s=>s.trim()).filter(Boolean);
+      const opts = options.map(o=>'<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>').join('');
+      html += `<label class="field"><span>${label}${reqMark}</span><select name="${name}" ${req}><option value="">Selecione...</option>${opts}</select></label>`;
+      return;
+    }
+    const inputType = ['text','email','tel','number','date'].includes(type) ? type : 'text';
+    html += `<label class="field"><span>${label}${reqMark}</span><input type="${inputType}" name="${name}" placeholder="${ph}" ${req}></label>`;
+  });
+  if (!useList.some(f => f.id === 'service' || f.name === 'service' || f.type === 'service')) {
+    html = `<label class="field"><span>Servico *</span><select name="service" id="requestService" required><option value="">Selecione um servico...</option></select></label>` + html;
   }
-  const btn = e.target.closest('[data-buy-item]');
-  if (!btn) return;
-  const itemId = btn.dataset.buyItem;
-  const card = btn.closest('.store-item');
-  const form = card ? card.querySelector('.store-order-form') : document.querySelector(`.store-order-form[data-order-item="${CSS.escape(itemId)}"]`);
-  if (!form) return;
-  // close other open forms
-  document.querySelectorAll('.store-order-form:not([hidden])').forEach(f => { if (f !== form) { f.hidden = true; } });
-  form.hidden = !form.hidden;
-  if (!form.hidden) {
-    const nameInput = form.querySelector('[name="name"]');
-    if (nameInput) nameInput.focus();
-  }
-});
-
-document.addEventListener('submit', async (e) => {
-  const form = e.target.closest('.store-order-form');
-  if (!form) return;
+  requestFieldsWrap.innerHTML = html;
+}
+async function handleRequestSubmit(e) {
   e.preventDefault();
-  const itemId = form.dataset.orderItem;
-  const tabId = form.dataset.orderTab || '';
-  const name = String(form.querySelector('[name="name"]')?.value || '').trim();
-  const phone = String(form.querySelector('[name="phone"]')?.value || '').trim();
-  const note = String(form.querySelector('[name="note"]')?.value || '').trim();
-  const fb = form.querySelector('[data-order-feedback]');
-  const setFb = (msg, kind) => { if (!fb) return; fb.textContent = msg; fb.className = 'form-feedback' + (kind ? ' ' + kind : ''); };
-  if (!name || !phone) { setFb('Preencha seu nome e WhatsApp/telefone.', 'error'); return; }
-
-  const content = _cachedContent || await loadContent();
-  const items = Array.isArray(content.storeItems) ? content.storeItems : [];
-  const item = items.find(it => String(it.id) === String(itemId));
-  if (!item) { setFb('Item não encontrado. Atualize a página.', 'error'); return; }
-  const tabLabel = (content.customTabs || []).find(t => t.id === tabId)?.label || '';
-
-  const submitBtn = form.querySelector('button[type="submit"]');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando...'; }
+  if (!requestForm) return;
+  const fd = new FormData(requestForm);
+  const serviceName = String(fd.get('service') || '').trim();
+  const customerName = String(fd.get('name') || fd.get('customerName') || '').trim();
+  const customerPhone = String(fd.get('phone') || fd.get('customerPhone') || '').trim();
+  const customerEmail = String(fd.get('email') || fd.get('customerEmail') || '').trim();
+  const notes = String(fd.get('notes') || fd.get('message') || fd.get('details') || '').trim();
+  if (!serviceName || !customerName || !customerPhone) { showRequestFeedback('Preencha os campos obrigatorios (servico, nome e telefone).', 'error'); return; }
+  const details = {}; fd.forEach((v, k) => { details[k] = String(v); });
+  const order = { id: uid(), createdAt: new Date().toISOString(), status: 'pendente', type: 'service', serviceName, customerName, customerPhone, customerEmail, notes, details };
+  const btn = requestForm.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
   try {
-    const order = await createOrder({
-      name,
-      phone,
-      email: '',
-      service: `Compra: ${item.name}${item.price ? ' (' + item.price + ')' : ''}`,
-      details: [note ? `Obs: ${note}` : '', tabLabel ? `Aba: ${tabLabel}` : '', item.category ? `Categoria: ${item.category}` : '', `Item ID: ${item.id}`].filter(Boolean).join(' | '),
-      deadline: ''
-    });
-    form.reset();
-    form.hidden = true;
-    showRequestFeedback(`Pedido ${order.id} enviado! Vamos te contatar para finalizar.`, 'success');
+    await createOrder(order);
+    requestForm.reset();
+    const sel = requestForm.querySelector('select[name="service"]');
+    if (sel) sel.value = '';
+    showRequestFeedback('Solicitacao enviada com sucesso! Entraremos em contato em breve.', 'success');
+    showToast('Solicitacao enviada!', 'success');
   } catch (err) {
     console.error(err);
-    setFb('Não foi possível enviar o pedido. Tente novamente.', 'error');
+    showRequestFeedback('Nao foi possivel enviar. Tente novamente.', 'error');
+    showToast('Erro ao enviar solicitacao.', 'error');
   } finally {
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar pedido'; }
-  }
-});
-
-if (requestForm) {
-  requestForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    const fields = currentRequestFields();
-    const data = {};
-    const missing = [];
-
-    if (!fields.length) {
-      showRequestFeedback('Nenhum campo de solicitação está disponível no momento.', 'error');
-      return;
-    }
-
-    fields.forEach(f => {
-      const el = requestFieldsWrap.querySelector(`[data-field-key="${CSS.escape(f.key)}"]`);
-      const value = el ? String(el.value || '').trim() : '';
-      data[f.key] = value;
-      if (f.required && !value) missing.push(f.label || f.key);
-    });
-
-    if (missing.length) {
-      showRequestFeedback('Preencha os campos obrigatórios: ' + missing.join(', ') + '.', 'error');
-      return;
-    }
-
-    try {
-      const order = await createOrder(data);
-      requestForm.reset();
-      showRequestFeedback(`Solicitação ${order.id} enviada! Entraremos em contato em breve.`, 'success');
-    } catch (err) {
-      console.error(err);
-      showRequestFeedback('Não foi possível enviar a solicitação. Tente novamente.', 'error');
-    }
-  });
-}
-
-// ========== Intro video ==========
-const INTRO_VIDEO_DESKTOP_KEY = 'introVideoDesktopBlob';
-const INTRO_VIDEO_MOBILE_KEY = 'introVideoMobileBlob';
-const IDB_NAME = 'site_demo_admin_db';
-const IDB_STORE = 'assets';
-const DEFAULT_VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
-
-function normalizeSettings(raw) {
-  const base = { introEnabled: true, desktop: { source: 'url', url: DEFAULT_VIDEO }, mobile: { source: 'url', url: '' } };
-  if (!raw || typeof raw !== 'object') return base;
-  const s = { ...base, introEnabled: typeof raw.introEnabled === 'boolean' ? raw.introEnabled : true };
-  if (raw.desktop && typeof raw.desktop === 'object') {
-    s.desktop = { source: raw.desktop.source === 'upload' ? 'upload' : 'url', url: typeof raw.desktop.url === 'string' ? raw.desktop.url : DEFAULT_VIDEO };
-  }
-  if (raw.mobile && typeof raw.mobile === 'object') {
-    s.mobile = { source: raw.mobile.source === 'upload' ? 'upload' : 'url', url: typeof raw.mobile.url === 'string' ? raw.mobile.url : '' };
-  }
-  return s;
-}
-
-async function loadSettings() {
-  try {
-    if (window.Store) {
-      const remote = await window.Store.getSettings();
-      if (remote) return normalizeSettings(remote);
-    }
-  } catch (e) { /* fallback */ }
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    return normalizeSettings(raw ? JSON.parse(raw) : null);
-  } catch (e) {
-    return normalizeSettings(null);
+    if (btn) { btn.disabled = false; btn.textContent = 'Enviar solicitacao'; }
   }
 }
+function showRequestFeedback(msg, type) { if (!requestFeedback) return; requestFeedback.textContent = msg; requestFeedback.className = 'form-feedback ' + (type || ''); }
 
-function openIntroDb() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+// Toast
+function showToast(message, type) {
+  let root = document.getElementById('toastRoot'); if (!root) { root = document.createElement('div'); root.id = 'toastRoot'; root.className = 'toast-root'; document.body.appendChild(root); }
+  const el = document.createElement('div'); el.className = `toast toast-${type || 'info'}`; el.textContent = message; root.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, 2600);
 }
 
-async function idbGet(key) {
-  try {
-    const db = await openIntroDb();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(key);
-      req.onsuccess = () => { const val = req.result; db.close(); resolve(val); };
-      req.onerror = () => { const err = req.error; db.close(); reject(err); };
-    });
-  } catch (e) { return null; }
-}
-
-function isMobileDevice() {
-  return window.matchMedia('(max-width: 768px)').matches || window.matchMedia('(pointer: coarse)').matches;
-}
-
-(async function initIntro() {
-  const overlay = document.getElementById('introOverlay');
-  if (!overlay) return;
-  const settings = await loadSettings();
-
-  if (!settings.introEnabled) {
-    overlay.remove();
-    document.body.classList.remove('intro-active');
-    return;
+// Menu / filters / intro / scrollspy
+function initMenu() {
+  if (menuToggle && mainNav) {
+    menuToggle.addEventListener('click', () => { const open = mainNav.classList.toggle('open'); menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    mainNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { mainNav.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false'); }));
   }
-
-  document.body.classList.add('intro-active');
-  const video = document.getElementById('introVideo');
-  const source = document.getElementById('introVideoSource');
-  const fill = document.getElementById('introLoadingFill');
-  const skipBtn = document.getElementById('introSkip');
-
-  let finished = false;
-  let fallbackTimer = null;
-  let objectUrl = null;
-
-  function setProgress(pct) {
-    if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  // Panel-tab navigation (index.html variant: .nav-tab / .tab-panel)
+  const tabBtns = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
+  const panels = Array.from(document.querySelectorAll('.tab-panel'));
+  function activateTab(name) {
+    if (!name) return;
+    tabBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
+    panels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
-  function finishIntro() {
-    if (finished) return;
-    finished = true;
-    setProgress(100);
-    clearTimeout(fallbackTimer);
-    setTimeout(() => {
-      overlay.classList.add('hidden');
-      document.body.classList.remove('intro-active');
-      setTimeout(() => {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        overlay.remove();
-      }, 700);
-    }, 350);
+  if (tabBtns.length && panels.length) {
+    tabBtns.forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); activateTab(btn.getAttribute('data-tab')); }));
+    document.querySelectorAll('[data-tab-link]').forEach(el => el.addEventListener('click', (e) => {
+      const name = el.getAttribute('data-tab-link');
+      if (!name) return;
+      e.preventDefault();
+      activateTab(name);
+    }));
+    const activeBtn = tabBtns.find(b => b.classList.contains('active')) || tabBtns[0];
+    if (activeBtn) activateTab(activeBtn.getAttribute('data-tab'));
+    window.__activateTab = activateTab;
   }
-
-  function fakeProgressAndFinish() {
-    let p = 0;
-    const step = () => {
-      if (finished) return;
-      p += 8;
-      setProgress(p);
-      if (p >= 100) finishIntro();
-      else setTimeout(step, 120);
-    };
-    step();
-  }
-
-  async function resolveSourceForConfig(config, kind) {
-    if (!config) return null;
-    if (config.source === 'upload') {
-      const key = kind === 'mobile' ? INTRO_VIDEO_MOBILE_KEY : INTRO_VIDEO_DESKTOP_KEY;
-      let blob = await idbGet(key);
-      if (!blob && kind === 'desktop') blob = await idbGet('introVideoBlob');
-      if (blob) {
-        objectUrl = URL.createObjectURL(blob);
-        return objectUrl;
-      }
-      if (config.url?.trim()) return config.url.trim();
-      return null;
-    }
-    if (config.url?.trim()) return config.url.trim();
-    return null;
-  }
-
-  async function resolveVideoSrc() {
-    if (isMobileDevice()) {
-      const mobileSrc = await resolveSourceForConfig(settings.mobile, 'mobile');
-      if (mobileSrc) return mobileSrc;
-    }
-    const desktopSrc = await resolveSourceForConfig(settings.desktop, 'desktop');
-    if (desktopSrc) return desktopSrc;
-    return DEFAULT_VIDEO;
-  }
-
-  function bindVideoEvents() {
-    if (!video) { fakeProgressAndFinish(); return; }
-    video.addEventListener('timeupdate', () => {
-      if (video.duration && isFinite(video.duration)) setProgress((video.currentTime / video.duration) * 100);
-    });
-    video.addEventListener('ended', finishIntro);
-    video.addEventListener('error', fakeProgressAndFinish);
-    const promise = video.play();
-    if (promise?.catch) promise.catch(fakeProgressAndFinish);
-  }
-
-  async function start() {
-    try {
-      const src = await resolveVideoSrc();
-      if (video && src && source) {
-        source.src = src;
-        source.removeAttribute('type');
-        try { video.load(); } catch (e) { /* ignore */ }
-      }
-      bindVideoEvents();
-      await applyContent();
-    } catch (e) {
-      console.error('Erro na intro:', e);
-      fakeProgressAndFinish();
-    }
-  }
-
-  fallbackTimer = setTimeout(finishIntro, 12000);
-  if (skipBtn) skipBtn.addEventListener('click', finishIntro);
-
-  document.addEventListener('keydown', function onKey(e) {
-    if (finished) { document.removeEventListener('keydown', onKey); return; }
-    const tag = (document.activeElement && document.activeElement.tagName) || '';
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finishIntro();
-  });
-
-  start();
-})();
-
-(async function initSite() {
-  try {
-    _cachedServices = await loadServices();
-    renderServices();
-    bindTabClicks();
-    // Re-render fields now that services are loaded
-    renderRequestFields();
-
-    const authed = await isAuthed();
-    if (adminNavLink) adminNavLink.style.display = authed ? 'inline-flex' : 'none';
-    if (authed) await initQuickEdit();
-
-    // Deep-link initial tab via hash
-    const hashTab = window.location.hash.replace('#', '');
-    if (hashTab && document.getElementById(`tab-${hashTab}`)) switchTab(hashTab);
-  } catch (e) {
-    console.error('Erro ao inicializar site:', e);
-  }
-})();
-
-// ========== Quick edit (admin only) ==========
-async function saveContent(c) {
-  if (window.Store && window.Store.isReady()) {
-    await window.Store.saveContent(c);
-    return;
-  }
-  if (typeof window.saveSiteContent === 'function') window.saveSiteContent(c);
-  else localStorage.setItem('site_demo_content_v1', JSON.stringify(c));
+}
+function initServiceFilters() { const search = document.getElementById('serviceSearch'); const cat = document.getElementById('serviceCategoryFilter'); const rerender = () => renderServices(_cachedServices); if (search) search.addEventListener('input', rerender); if (cat) cat.addEventListener('change', rerender); }
+function initIntro() { const overlay = document.getElementById('introOverlay'); const video = document.getElementById('introVideo'); const skip = document.getElementById('introSkip'); if (!overlay) return; const hide = () => { overlay.classList.add('hidden'); setTimeout(() => { overlay.style.display = 'none'; }, 400); }; if (skip) skip.addEventListener('click', hide); if (video) { video.addEventListener('ended', hide); video.addEventListener('error', hide); setTimeout(hide, 4500); } else { setTimeout(hide, 800); } overlay.addEventListener('click', (e) => { if (e.target === overlay) hide(); }); }
+function initScrollSpy() {
+  if (document.querySelector('.tab-panel')) return; // panel mode uses tab clicks
+  const links = Array.from(document.querySelectorAll('.nav-link[href^="#"]'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (!sections.length) return;
+  const onScroll = () => { let current = sections[0]?.id; const y = window.scrollY + 120; sections.forEach(sec => { if (sec.offsetTop <= y) current = sec.id; }); links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current)); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
-function parseSocialLines(text) {
-  return String(text || '')
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .map((line, i) => {
-      const [label, url, icon] = line.split('|').map(s => (s || '').trim());
-      return {
-        id: 'social_quick_' + i,
-        network: (label || 'custom').toLowerCase().replace(/\s+/g, ''),
-        label: label || 'Rede social',
-        url: url || '',
-        icon: icon || '✦'
-      };
-    });
+async function init() {
+  initIntro(); initMenu(); initServiceFilters();
+  if (requestForm) requestForm.addEventListener('submit', handleRequestSubmit);
+  await applyContent();
+  _cachedServices = await loadServices();
+  populateServiceCategoryFilter(_cachedServices);
+  populateServiceSelect(_cachedServices);
+  renderServices(_cachedServices);
+  renderRequestFields((_cachedContent && _cachedContent.requestFields) || []);
+  populateServiceSelect(_cachedServices); // repopulate after fields render
+  initScrollSpy();
+  if (adminNavLink) { const ok = await isAdmin(); adminNavLink.style.display = ok ? '' : 'none'; }
 }
-
-function socialLines(c) {
-  const list = Array.isArray(c?.socialLinks) ? c.socialLinks : [];
-  return list.map(s => [s.label || '', s.url || '', s.icon || ''].join(' | ')).join('\n');
-}
-
-const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
-function setColorValue(el, v, fallback) {
-  if (!el) return;
-  el.value = HEX_COLOR_RE.test(String(v || '')) ? v : (fallback || '#000000');
-}
-function getColorValue(el, fallback) {
-  return el && HEX_COLOR_RE.test(el.value) ? el.value : (fallback || '');
-}
-
-function heroItemLines(items) {
-  const list = Array.isArray(items) ? items : [];
-  return list.map(item => [item.text || '', item.iconImage || item.icon || '✓'].join(' | ')).join('\n');
-}
-
-function parseHeroItems(text) {
-  return String(text || '')
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .map((line, i) => {
-      const [body, rawIcon] = line.split('|').map(s => (s || '').trim());
-      const icon = rawIcon || '✓';
-      const isImage = /^(data:image\/|https?:\/\/|\/[\w.-]+\.(png|jpe?g|gif|webp|svg))/i.test(icon);
-      return {
-        id: 'hero_item_quick_' + i,
-        text: body || 'Novo item',
-        icon: isImage ? '✓' : icon,
-        iconImage: isImage ? icon : ''
-      };
-    });
-}
-
-function heroAvatarLines(items) {
-  const list = Array.isArray(items) ? items : [];
-  return list.map(item => [item.initial || '', item.color || '', item.image || ''].join(' | ')).join('\n');
-}
-
-function parseHeroAvatars(text) {
-  return String(text || '')
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .map((line, i) => {
-      const [initial, color, image] = line.split('|').map(s => (s || '').trim());
-      return {
-        id: 'hero_avatar_quick_' + i,
-        initial: (initial || 'A').charAt(0).toUpperCase(),
-        color: color || '#3b82f6',
-        image
-      };
-    });
-}
-
-async function initQuickEdit() {
-  const fab = document.getElementById('quickEditFab');
-  const overlay = document.getElementById('quickEditOverlay');
-  const form = document.getElementById('quickEditForm');
-  const feedback = document.getElementById('quickEditFeedback');
-  if (!fab || !overlay || !form) return;
-
-  fab.hidden = false;
-
-  const q = {
-    brand: document.getElementById('qeBrand'),
-    metaTitle: document.getElementById('qeMetaTitle'),
-    accent: document.getElementById('qeAccent'),
-    bg: document.getElementById('qeBg'),
-    eyebrow: document.getElementById('qeEyebrow'),
-    prefix: document.getElementById('qePrefix'),
-    highlight: document.getElementById('qeHighlight'),
-    subtitle: document.getElementById('qeSubtitle'),
-    heroBg: document.getElementById('qeHeroBg'),
-    heroBgFile: document.getElementById('qeHeroBgFile'),
-    cardStatus: document.getElementById('qeCardStatus'),
-    cardStatusIcon: document.getElementById('qeCardStatusIcon'),
-    cardStatusIconFile: document.getElementById('qeCardStatusIconFile'),
-    cardTitle: document.getElementById('qeCardTitle'),
-    cardText: document.getElementById('qeCardText'),
-    cardItems: document.getElementById('qeCardItems'),
-    cardAvatars: document.getElementById('qeCardAvatars'),
-    cardFooter: document.getElementById('qeCardFooter'),
-    cardBgStart: document.getElementById('qeCardBgStart'),
-    cardBgEnd: document.getElementById('qeCardBgEnd'),
-    cardBorder: document.getElementById('qeCardBorder'),
-    statusColor: document.getElementById('qeStatusColor'),
-    statusBg: document.getElementById('qeStatusBg'),
-    statusDot: document.getElementById('qeStatusDot'),
-    cardTitleColor: document.getElementById('qeCardTitleColor'),
-    cardTextColor: document.getElementById('qeCardTextColor'),
-    social: document.getElementById('qeSocial'),
-    visHeroCard: document.getElementById('qeVisHeroCard'),
-    visStats: document.getElementById('qeVisStats'),
-    visFeatures: document.getElementById('qeVisFeatures'),
-    visSocial: document.getElementById('qeVisSocial')
-  };
-
-  const close = () => { overlay.hidden = true; };
-  const open = () => {
-    const c = _cachedContent || getContent();
-    const set = (el, v) => { if (el) el.value = v ?? ''; };
-    const check = (el, v) => { if (el) el.checked = v !== false; };
-    set(q.brand, c.brand?.name);
-    set(q.metaTitle, c.meta?.title);
-    set(q.accent, c.theme?.accent);
-    set(q.bg, c.theme?.background);
-    set(q.eyebrow, c.hero?.eyebrow);
-    set(q.prefix, c.hero?.titlePrefix);
-    set(q.highlight, c.hero?.highlight);
-    set(q.subtitle, c.hero?.subtitle);
-    set(q.heroBg, c.hero?.backgroundImage);
-    set(q.cardStatus, c.hero?.card?.status);
-    set(q.cardStatusIcon, c.hero?.card?.statusIcon);
-    set(q.cardTitle, c.hero?.card?.title);
-    set(q.cardText, c.hero?.card?.text);
-    set(q.cardItems, heroItemLines(c.hero?.cardChecklist));
-    set(q.cardAvatars, heroAvatarLines(c.hero?.cardAvatars));
-    set(q.cardFooter, c.hero?.card?.footer);
-    const cs = c.hero?.card?.style || {};
-    const defs = window.CARD_STYLE_DEFAULTS || {};
-    setColorValue(q.cardBgStart, cs.backgroundStart, defs.backgroundStart);
-    setColorValue(q.cardBgEnd, cs.backgroundEnd, defs.backgroundEnd);
-    setColorValue(q.cardBorder, cs.borderColor, defs.borderColor);
-    setColorValue(q.statusColor, cs.statusColor, defs.statusColor);
-    setColorValue(q.statusBg, cs.statusBackground, defs.statusBackground);
-    setColorValue(q.statusDot, cs.statusDotColor, defs.statusDotColor);
-    setColorValue(q.cardTitleColor, cs.titleColor, defs.titleColor);
-    setColorValue(q.cardTextColor, cs.textColor, defs.textColor);
-    set(q.social, socialLines(c));
-    check(q.visHeroCard, c.visibility?.heroCard);
-    check(q.visStats, c.visibility?.stats);
-    check(q.visFeatures, c.visibility?.features);
-    check(q.visSocial, c.visibility?.social);
-    feedback.textContent = '';
-    feedback.className = 'form-feedback';
-    overlay.hidden = false;
-  };
-
-  fab.addEventListener('click', open);
-  document.getElementById('quickEditClose')?.addEventListener('click', close);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay.hidden) close(); });
-
-  q.heroBgFile?.addEventListener('change', () => {
-    const file = q.heroBgFile.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      feedback.textContent = 'Escolha uma imagem válida.';
-      feedback.className = 'form-feedback error';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => { q.heroBg.value = String(reader.result || ''); };
-    reader.readAsDataURL(file);
-  });
-
-  q.cardStatusIconFile?.addEventListener('change', () => {
-    const file = q.cardStatusIconFile.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      feedback.textContent = 'Escolha uma imagem válida para o ícone do selo.';
-      feedback.className = 'form-feedback error';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => { q.cardStatusIcon.value = String(reader.result || ''); };
-    reader.readAsDataURL(file);
-  });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    feedback.textContent = 'Salvando...';
-    feedback.className = 'form-feedback';
-    try {
-      const c = JSON.parse(JSON.stringify(_cachedContent || getContent()));
-      c.brand = c.brand || {};
-      c.meta = c.meta || {};
-      c.theme = c.theme || {};
-      c.hero = c.hero || {};
-      c.visibility = c.visibility || {};
-
-      c.brand.name = q.brand.value.trim() || c.brand.name;
-      c.meta.title = q.metaTitle.value.trim() || c.meta.title;
-      c.theme.accent = q.accent.value.trim() || c.theme.accent;
-      c.theme.background = q.bg.value.trim() || c.theme.background;
-      c.hero.eyebrow = q.eyebrow.value.trim();
-      c.hero.titlePrefix = q.prefix.value;
-      c.hero.highlight = q.highlight.value.trim();
-      c.hero.subtitle = q.subtitle.value.trim();
-      c.hero.backgroundImage = q.heroBg.value.trim();
-      c.hero.card = c.hero.card || {};
-      c.hero.card.status = q.cardStatus.value.trim();
-      c.hero.card.statusIcon = q.cardStatusIcon.value.trim();
-      c.hero.card.title = q.cardTitle.value.trim();
-      c.hero.card.text = q.cardText.value.trim();
-      c.hero.cardChecklist = parseHeroItems(q.cardItems.value);
-      c.hero.cardAvatars = parseHeroAvatars(q.cardAvatars.value);
-      c.hero.card.footer = q.cardFooter.value.trim();
-      c.hero.card.style = {
-        ...c.hero.card.style,
-        backgroundStart: getColorValue(q.cardBgStart),
-        backgroundEnd: getColorValue(q.cardBgEnd),
-        borderColor: getColorValue(q.cardBorder),
-        statusColor: getColorValue(q.statusColor),
-        statusBackground: getColorValue(q.statusBg),
-        statusDotColor: getColorValue(q.statusDot),
-        titleColor: getColorValue(q.cardTitleColor),
-        textColor: getColorValue(q.cardTextColor)
-      };
-      const parsedSocial = parseSocialLines(q.social.value).filter(s => !!s.url);
-      if (q.social.value.trim() && !parsedSocial.length) {
-        throw new Error('Informe pelo menos uma rede com link, no formato: Nome | Link | Emoji');
-      }
-      c.socialLinks = parsedSocial;
-      c.visibility.heroCard = !!q.visHeroCard.checked;
-      c.visibility.stats = !!q.visStats.checked;
-      c.visibility.features = !!q.visFeatures.checked;
-      c.visibility.social = !!q.visSocial.checked;
-
-      await saveContent(c);
-      feedback.textContent = 'Salvo! Atualizando página...';
-      feedback.className = 'form-feedback success';
-      setTimeout(() => window.location.reload(), 500);
-    } catch (err) {
-      console.error(err);
-      feedback.textContent = 'Não foi possível salvar. Tente novamente.';
-      feedback.className = 'form-feedback error';
-    }
-  });
-}
-
-// ========== Avaliações ==========
-function renderReviews(reviews) {
-  const wrapper = document.getElementById('reviewsList');
-  const empty = document.getElementById('reviewsEmpty');
-  if (!wrapper || !empty) return;
-  if (!reviews || !reviews.length) {
-    if (empty) empty.style.display = 'block';
-    if (wrapper) wrapper.style.display = 'none';
-    return;
-  }
-  if (empty) empty.style.display = 'none';
-  if (wrapper) wrapper.style.display = 'block';
-  wrapper.innerHTML = reviews.map(r => {
-    const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
-    return `<div class="review-item"><span class="review-stars">${stars}</span><strong>${escapeHtml(r.userName || 'Cliente')}</p><p>${escapeHtml(r.text || '')}</p></div>`;
-  }).join('');
-}
-
-// ========== Fim Avaliações ==========
+document.addEventListener('DOMContentLoaded', init);
