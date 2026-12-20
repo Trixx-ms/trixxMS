@@ -109,7 +109,67 @@ async function applyContent() {
   toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresGrid', vis.features); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
   setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
   applyIntroSettings(c);
+  applySiteTabsConfig(c.siteTabs || []);
   renderCustomTabs(c.customTabs || []);
+}
+
+function applySiteTabsConfig(siteTabs) {
+  const defaults = [
+    { id: "inicio", label: "Inicio", enabled: true },
+    { id: "servicos", label: "Servicos", enabled: true },
+    { id: "solicitar", label: "Solicitar", enabled: true },
+    { id: "contato", label: "Contato", enabled: true }
+  ];
+  const arr = Array.isArray(siteTabs) && siteTabs.length
+    ? defaults.map(d => {
+        const found = siteTabs.find(t => t && t.id === d.id) || {};
+        return { id: d.id, label: String(found.label || d.label), enabled: found.enabled !== false };
+      })
+    : defaults;
+
+  const nav = document.getElementById("navTabs");
+  if (!nav) return;
+
+  // Reorder/rename/toggle fixed tabs
+  arr.forEach(cfg => {
+    const btn = nav.querySelector(`.nav-tab[data-tab="${cfg.id}"]`);
+    const panel = document.getElementById(`tab-${cfg.id}`);
+    if (btn) {
+      btn.textContent = cfg.label;
+      btn.style.display = cfg.enabled ? "" : "none";
+      btn.disabled = !cfg.enabled;
+      btn.setAttribute("aria-hidden", cfg.enabled ? "false" : "true");
+      nav.appendChild(btn); // reorder to match config
+    }
+    if (panel) {
+      panel.classList.toggle("is-disabled-tab", !cfg.enabled);
+      if (!cfg.enabled) panel.classList.remove("active");
+    }
+  });
+
+  // Ensure an enabled tab is active
+  const active = nav.querySelector('.nav-tab[data-tab].active:not([style*="display: none"])');
+  if (!active) {
+    const first = arr.find(t => t.enabled);
+    if (first) {
+      const btn = nav.querySelector(`.nav-tab[data-tab="${first.id}"]`);
+      const panel = document.getElementById(`tab-${first.id}`);
+      nav.querySelectorAll('.nav-tab[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${first.id}`));
+      if (btn && panel) { /* activated */ }
+    }
+  }
+
+  // Hide CTA buttons pointing to disabled tabs
+  document.querySelectorAll('[data-tab-link]').forEach(el => {
+    const target = el.getAttribute('data-tab-link');
+    const cfg = arr.find(t => t.id === target);
+    if (cfg && !cfg.enabled) {
+      el.style.display = 'none';
+    } else if (cfg) {
+      el.style.display = '';
+    }
+  });
 }
 
 function applyCardStyle(style) {
@@ -217,70 +277,51 @@ function renderStoreBlock(b, tabId) {
   if (!items.length) return `${title}<p class="content-empty">Nenhum item a venda no momento.</p>`;
   const showPrice = b.showPrice !== false;
   return `${title}<div class="store-grid">${items.map(it => {
-    const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛒</div>`;
-    const price = (showPrice && it.price) ? `<div class="store-item-price">${escapeHtml(it.price)}</div>` : '';
+    const id = String(it.id);
+    const qty = cartQty(id);
+    const inCart = qty > 0;
+    const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛍️</div>`;
+    const priceVal = normalizePrice(it.price);
+    const price = (showPrice && (it.price !== undefined && it.price !== null && String(it.price).trim() !== ''))
+      ? `<div class="store-item-price">${escapeHtml(priceVal > 0 ? fmtBRL(priceVal) : String(it.price))}</div>` : '';
     const desc = it.description ? `<p class="store-item-desc">${escapeHtml(it.description)}</p>` : '';
     const cat = it.category ? `<span class="store-item-cat">${escapeHtml(it.category)}</span>` : '';
-    const safeId = escapeHtml(String(it.id));
-    const safeTab = escapeHtml(String(tabId || ''));
-    return `<article class="store-item" data-store-item="${safeId}">
+    const safeId = escapeHtml(id);
+    const action = inCart ? `
+        <div class="card-purchase-row in-cart" style="margin-top:10px;">
+          <span class="in-cart-label"><span class="in-cart-dot" aria-hidden="true"></span>No carrinho</span>
+          <div class="qty-control" aria-label="Controle de quantidade">
+            <button type="button" class="qty-btn" data-dec="${safeId}" aria-label="Diminuir quantidade">−</button>
+            <span class="qty-value" aria-live="polite">${qty}</span>
+            <button type="button" class="qty-btn qty-btn-plus" data-inc="${safeId}" aria-label="Aumentar quantidade">+</button>
+          </div>
+        </div>` : `
+        <button type="button" class="btn-primary btn-sm store-buy-btn" data-add="${safeId}">+ Adicionar ao carrinho</button>`;
+    return `<article class="store-item ${inCart ? 'is-in-cart' : ''}" data-store-item="${safeId}">
       ${img}
       <div class="store-item-body">
         ${cat}
         <h4 class="store-item-name">${escapeHtml(it.name || 'Item')}</h4>
         ${desc}
         ${price}
-        <button type="button" class="btn-primary btn-sm store-buy-btn" data-buy-item="${safeId}" data-buy-tab="${safeTab}">Comprar</button>
-        <form class="store-buy-form" id="buy-form-${safeId}" data-item-id="${safeId}" data-tab-id="${safeTab}" hidden>
-          <label>Seu nome<input name="customerName" type="text" required placeholder="Seu nome"></label>
-          <label>WhatsApp / Telefone<input name="customerPhone" type="text" required placeholder="(00) 00000-0000"></label>
-          <label>Observacao (opcional)<textarea name="note" rows="2" placeholder="Tamanho, cor, endereco..."></textarea></label>
-          <div class="store-buy-form-actions">
-            <button type="button" class="btn-secondary btn-sm" data-cancel-buy="${safeId}">Cancelar</button>
-            <button type="submit" class="btn-primary btn-sm">Enviar pedido</button>
-          </div>
-          <p class="store-buy-feedback" id="buy-feedback-${safeId}" aria-live="polite"></p>
-        </form>
+        ${action}
       </div>
     </article>`;
   }).join('')}</div>`;
 }
-
 function bindStoreForms(container) {
   if (!container) return;
-  container.querySelectorAll('[data-buy-item]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-buy-item');
-      const form = container.querySelector('#buy-form-' + CSS.escape(id));
-      if (!form) return;
-      const isHidden = form.hasAttribute('hidden');
-      container.querySelectorAll('.store-buy-form').forEach(f => f.setAttribute('hidden', ''));
-      if (isHidden) form.removeAttribute('hidden'); else form.setAttribute('hidden', '');
-    });
+  container.querySelectorAll('[data-add]').forEach(btn => {
+    if (btn.dataset.boundAdd === '1') return; btn.dataset.boundAdd = '1';
+    btn.addEventListener('click', () => addToCart(btn.getAttribute('data-add')));
   });
-  container.querySelectorAll('[data-cancel-buy]').forEach(btn => {
-    btn.addEventListener('click', () => { const id = btn.getAttribute('data-cancel-buy'); const form = container.querySelector('#buy-form-' + CSS.escape(id)); if (form) form.setAttribute('hidden', ''); });
+  container.querySelectorAll('[data-inc]').forEach(btn => {
+    if (btn.dataset.boundInc === '1') return; btn.dataset.boundInc = '1';
+    btn.addEventListener('click', () => addToCart(btn.getAttribute('data-inc')));
   });
-  container.querySelectorAll('.store-buy-form').forEach(form => {
-    if (form.dataset.bound === '1') return; form.dataset.bound = '1';
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const itemId = form.getAttribute('data-item-id'); const tabId = form.getAttribute('data-tab-id') || '';
-      const feedback = form.querySelector('.store-buy-feedback');
-      const fd = new FormData(form);
-      const customerName = String(fd.get('customerName') || '').trim();
-      const customerPhone = String(fd.get('customerPhone') || '').trim();
-      const note = String(fd.get('note') || '').trim();
-      if (!customerName || !customerPhone) { if (feedback) { feedback.textContent = 'Preencha nome e telefone.'; feedback.className = 'store-buy-feedback error'; } return; }
-      const items = (_cachedContent && Array.isArray(_cachedContent.storeItems)) ? _cachedContent.storeItems : [];
-      const item = items.find(x => x && String(x.id) === String(itemId));
-      if (!item) { if (feedback) { feedback.textContent = 'Item nao encontrado. Atualize a pagina.'; feedback.className = 'store-buy-feedback error'; } return; }
-      const order = { id: uid(), createdAt: new Date().toISOString(), status: 'pendente', type: 'purchase', serviceName: `Compra: ${item.name || 'Item'}`, itemId: item.id, itemName: item.name || '', itemPrice: item.price || '', tabId, tabName: (getTabNameById(tabId) || ''), customerName, customerPhone, customerEmail: '', notes: note, details: { itemId: item.id, itemName: item.name || '', itemPrice: item.price || '', category: item.category || '', note, source: 'tab-store' } };
-      const submitBtn = form.querySelector('button[type="submit"]'); if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando...'; }
-      try { await createOrder(order); form.reset(); if (feedback) { feedback.textContent = 'Pedido enviado! Vamos te contatar para finalizar.'; feedback.className = 'store-buy-feedback success'; } showToast('Pedido enviado com sucesso!', 'success'); setTimeout(() => { form.setAttribute('hidden',''); if (feedback) { feedback.textContent=''; feedback.className='store-buy-feedback'; } }, 2200); }
-      catch (err) { console.error(err); if (feedback) { feedback.textContent = 'Nao foi possivel enviar o pedido. Tente novamente.'; feedback.className = 'store-buy-feedback error'; } showToast('Erro ao enviar pedido.', 'error'); }
-      finally { if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar pedido'; } }
-    });
+  container.querySelectorAll('[data-dec]').forEach(btn => {
+    if (btn.dataset.boundDec === '1') return; btn.dataset.boundDec = '1';
+    btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-dec')));
   });
 }
 function getTabNameById(tabId) { const tabs = (_cachedContent && Array.isArray(_cachedContent.customTabs)) ? _cachedContent.customTabs : []; const t = tabs.find(x => x && String(x.id) === String(tabId)); return t ? t.name : ''; }
@@ -315,8 +356,37 @@ function loadCatalogCart() {
   } catch { return {}; }
 }
 function saveCatalogCart() { localStorage.setItem(CATALOG_CART_KEY, JSON.stringify(catalogState.cart)); }
-function getCatalogServices() { return Array.isArray(_cachedServices) && _cachedServices.length ? _cachedServices : (window.DEFAULT_SERVICES_FALLBACK || []); }
-function getCatalogService(id) { return getCatalogServices().find(s => String(s.id) === String(id)) || null; }
+function getStoreBuyableItems() {
+  const items = (_cachedContent && Array.isArray(_cachedContent.storeItems)) ? _cachedContent.storeItems : [];
+  return items.filter(it => it && it.active !== false).map(it => ({
+    id: String(it.id),
+    name: it.name || 'Item',
+    category: it.category || getTabNameById(it.tabId) || 'Loja',
+    price: it.price ?? 0,
+    description: it.description || '',
+    details: it.description || '',
+    image: it.image || '',
+    rating: Number(it.rating || 5),
+    reviewsCount: Number(it.reviewsCount || 0),
+    reviews: Array.isArray(it.reviews) ? it.reviews : [],
+    _source: 'store',
+    tabId: it.tabId || ''
+  }));
+}
+function getCatalogDisplayServices() {
+  const services = Array.isArray(_cachedServices) && _cachedServices.length ? _cachedServices : (window.DEFAULT_SERVICES_FALLBACK || []);
+  return services.map(s => ({ ...s, id: s.id || s.name, _source: s._source || 'service' }));
+}
+function getAllBuyableItems() {
+  const map = new Map();
+  getCatalogDisplayServices().forEach(s => { if (s && s.id != null) map.set(String(s.id), s); });
+  getStoreBuyableItems().forEach(s => { if (s && s.id != null && !map.has(String(s.id))) map.set(String(s.id), s); });
+  return Array.from(map.values());
+}
+// catalog grid shows only catalog services (store items appear in their own store blocks)
+function getCatalogServices() { return getCatalogDisplayServices(); }
+// cart/lookup resolves both catalog services and store items
+function getCatalogService(id) { return getAllBuyableItems().find(s => String(s.id) === String(id)) || null; }
 function cartQty(id) { return Number(catalogState.cart[id] || 0); }
 function cartTotalQty() { return Object.values(catalogState.cart).reduce((sum, q) => sum + (Number(q) || 0), 0); }
 function normalizePrice(value) {
@@ -528,7 +598,38 @@ function pulseCartBadge() {
   void badge.offsetWidth;
   badge.classList.add('pulse');
 }
-function syncCatalogUI() { renderHeaderCart(); renderCart(); renderServices(); }
+function refreshStoreBlocksUI() {
+  document.querySelectorAll('[data-store-item]').forEach(card => {
+    const id = card.getAttribute('data-store-item');
+    if (!id) return;
+    const qty = cartQty(id);
+    const inCart = qty > 0;
+    card.classList.toggle('is-in-cart', inCart);
+    const actionHost = card.querySelector('.store-item-body');
+    if (!actionHost) return;
+    // replace last action area (button or qty row)
+    const existingBtn = actionHost.querySelector(':scope > .store-buy-btn, :scope > .card-purchase-row');
+    const html = inCart ? `
+        <div class="card-purchase-row in-cart" style="margin-top:10px;">
+          <span class="in-cart-label"><span class="in-cart-dot" aria-hidden="true"></span>No carrinho</span>
+          <div class="qty-control" aria-label="Controle de quantidade">
+            <button type="button" class="qty-btn" data-dec="${escapeHtml(id)}" aria-label="Diminuir quantidade">−</button>
+            <span class="qty-value" aria-live="polite">${qty}</span>
+            <button type="button" class="qty-btn qty-btn-plus" data-inc="${escapeHtml(id)}" aria-label="Aumentar quantidade">+</button>
+          </div>
+        </div>` : `<button type="button" class="btn-primary btn-sm store-buy-btn" data-add="${escapeHtml(id)}">+ Adicionar ao carrinho</button>`;
+    if (existingBtn) existingBtn.outerHTML = html; 
+  });
+  // bind events for refreshed controls
+  document.querySelectorAll('[data-store-item] [data-add], [data-store-item] [data-inc], [data-store-item] [data-dec]').forEach(btn => {
+    const key = 'boundCart' + (btn.hasAttribute('data-add') ? 'Add' : btn.hasAttribute('data-inc') ? 'Inc' : 'Dec');
+    if (btn.dataset[key] === '1') return; btn.dataset[key] = '1';
+    const attr = btn.hasAttribute('data-add') ? 'data-add' : btn.hasAttribute('data-inc') ? 'data-inc' : 'data-dec';
+    const id = btn.getAttribute(attr);
+    btn.addEventListener('click', () => { if (attr === 'data-dec') decrementFromCart(id); else addToCart(id); });
+  });
+}
+function syncCatalogUI() { renderHeaderCart(); renderCart(); renderServices(); refreshStoreBlocksUI(); }
 
 function openInfoModal(serviceId, mode) {
   const service = getCatalogService(serviceId);
@@ -630,12 +731,13 @@ function handleCheckout() {
   const buyer = (buyerInput?.value || '').trim();
   const items = cartItemsDetailed();
   if (feedback) { feedback.textContent = ''; feedback.className = 'form-feedback'; }
-  if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um servico antes de finalizar.'; feedback.classList.add('error'); } return; }
-  if (!buyer) { if (feedback) { feedback.textContent = 'Informe sua identificacao (RA, nome ou usuario) para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
+  if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um item antes de finalizar.'; feedback.classList.add('error'); } return; }
+  if (!buyer) { if (feedback) { feedback.textContent = 'Informe seu nome ou identificacao para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
 
   const order = {
     id: makeOrderId(),
     buyer,
+    contact,
     createdAt: new Date(),
     items: items.map(i => ({ id: i.id, name: i.name, category: i.category || i.tag || 'Servico', price: i.unitPrice, quantity: i.quantity, subtotal: i.subtotal })),
     totalQty: cartTotalQty(),
@@ -665,9 +767,9 @@ function handleCheckout() {
           itemPrice: fmtBRL(item.price),
           quantity: item.quantity,
           customerName: buyer,
-          customerPhone: '',
+          customerPhone: contact,
           customerEmail: '',
-          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)}`,
+          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)} | Contato: ${contact || '-'}`,
           details: { orderId: order.id, buyer, category: item.category, quantity: item.quantity, unitPrice: item.price, subtotal: item.subtotal, totalOrderValue: order.totalValue, source: 'catalog-cart' }
         });
       } catch (e) { console.warn('Falha ao registrar pedido do catalogo no admin', e); }
@@ -677,6 +779,7 @@ function handleCheckout() {
   showSuccessModal(order);
   clearCart();
   if (buyerInput) buyerInput.value = '';
+  const contactInput2 = document.getElementById('buyerContact'); if (contactInput2) contactInput2.value = '';
   closeCart();
 }
 
@@ -705,6 +808,7 @@ function showSuccessModal(order) {
     <div class="summary-top">
       <div class="summary-row"><span>Pedido</span><strong>${escapeHtml(order.id)}</strong></div>
       <div class="summary-row"><span>Identificacao</span><strong>${escapeHtml(order.buyer)}</strong></div>
+      ${order.contact ? `<div class=\"summary-row\"><span>Contato</span><strong>${escapeHtml(order.contact)}</strong></div>` : ''}
       <div class="summary-row"><span>Data</span><strong>${escapeHtml(dateStr)}</strong></div>
     </div>
     <div class="summary-divider"></div>
@@ -729,6 +833,7 @@ function bindCatalogEvents() {
   const search = document.getElementById('serviceSearch');
   if (search) search.addEventListener('input', (e) => { catalogState.search = e.target.value || ''; renderServices(); });
   document.getElementById('cartTrigger')?.addEventListener('click', openCart);
+  document.getElementById('openCartFromRequest')?.addEventListener('click', openCart);
   document.getElementById('cartClose')?.addEventListener('click', closeCart);
   document.getElementById('cartOverlay')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'cartOverlay') closeCart(); });
   document.getElementById('infoClose')?.addEventListener('click', closeInfoModal);
@@ -842,23 +947,33 @@ function initMenu() {
     mainNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { mainNav.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false'); }));
   }
   // Panel-tab navigation (index.html variant: .nav-tab / .tab-panel)
-  const tabBtns = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
-  const panels = Array.from(document.querySelectorAll('.tab-panel'));
+  const getTabBtns = () => Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
+  const getVisibleTabBtns = () => getTabBtns().filter(b => b.style.display !== 'none' && !b.disabled);
+  const getPanels = () => Array.from(document.querySelectorAll('.tab-panel'));
   function activateTab(name) {
-    if (!name) return;
-    tabBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
-    panels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    const visible = getVisibleTabBtns();
+    if (!visible.length) return;
+    const targetBtn = visible.find(b => b.getAttribute('data-tab') === name) || visible[0];
+    const targetName = targetBtn ? targetBtn.getAttribute('data-tab') : name;
+    getTabBtns().forEach(b => b.classList.toggle('active', b === targetBtn));
+    getPanels().forEach(p => p.classList.toggle('active', p.id === 'tab-' + targetName));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  if (tabBtns.length && panels.length) {
-    tabBtns.forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); activateTab(btn.getAttribute('data-tab')); }));
+  if (getTabBtns().length && getPanels().length) {
+    getTabBtns().forEach(btn => btn.addEventListener('click', (e) => {
+      if (btn.style.display === 'none' || btn.disabled) return;
+      e.preventDefault();
+      activateTab(btn.getAttribute('data-tab'));
+    }));
     document.querySelectorAll('[data-tab-link]').forEach(el => el.addEventListener('click', (e) => {
       const name = el.getAttribute('data-tab-link');
       if (!name) return;
+      const targetBtn = document.querySelector('.nav-tab[data-tab="' + CSS.escape(name) + '"]');
+      if (targetBtn && (targetBtn.style.display === 'none' || targetBtn.disabled)) return;
       e.preventDefault();
       activateTab(name);
     }));
-    const activeBtn = tabBtns.find(b => b.classList.contains('active')) || tabBtns[0];
+    const activeBtn = getVisibleTabBtns().find(b => b.classList.contains('active')) || getVisibleTabBtns()[0];
     if (activeBtn) activateTab(activeBtn.getAttribute('data-tab'));
     window.__activateTab = activateTab;
   }

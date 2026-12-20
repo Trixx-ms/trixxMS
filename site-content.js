@@ -1,4 +1,4 @@
-﻿// Shared site content/config (used by index + admin)
+// Shared site content/config (used by index + admin)
 (function () {
   const SITE_CONTENT_KEY = 'site_demo_content_v1';
 
@@ -142,6 +142,13 @@
       accent: '#2563eb',
       background: '#0f172a'
     },
+    // Fixed site tabs (can be renamed/reordered/enabled)
+    siteTabs: [
+      { id: 'inicio', label: 'Inicio', enabled: true },
+      { id: 'servicos', label: 'Servicos', enabled: true },
+      { id: 'solicitar', label: 'Solicitar', enabled: true },
+      { id: 'contato', label: 'Contato', enabled: true }
+    ],
     // Custom tabs created by admin (content tabs)
     customTabs: [
       // { id: 'tab_xxx', label: 'Sobre', content: 'Texto da aba...', backgroundImage: '' }

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -182,40 +182,33 @@
 
     <!-- TAB: Solicitar -->
     <section class="tab-panel" id="tab-solicitar">
-      <section class="section">
+      <section class="section section-accent">
         <div class="container request-layout">
-          <div class="request-info">
-            <p class="eyebrow">Pedido</p>
-            <h2 class="section-title" id="requestTitle">Solicite um servico</h2>
-            <p class="section-subtitle" id="requestSubtitle">Preencha as informações abaixo e nossa equipe retornará o mais rapido possível.</p>
-
-            <div class="info-box">
-              <h3>Como funciona</h3>
-              <ol class="steps-list">
-                <li><span class="step-num">1</span><span>Voce envia sua solicitação com os detalhes.</span></li>
-                <li><span class="step-num">2</span><span>Nossa equipe analisa e confirma o pedido.</span></li>
-                <li><span class="step-num">3</span><span>Voce acompanha o status ate a conclusão.</span></li>
-              </ol>
+          <div class="request-copy">
+            <p class="eyebrow">Pedir agora</p>
+            <h2 class="section-title">Solicite pelo carrinho</h2>
+            <p class="section-subtitle section-subtitle-left">Escolha os servicos ou itens, ajuste as quantidades no carrinho e finalize tudo em um unico pedido. Os dados pessoais sao pedidos so na confirmacao da compra.</p>
+            <div class="request-points" id="requestPoints">
+              <!-- renderizado via JS -->
             </div>
-
-            <div class="info-box info-box-soft">
-              <p class="info-box-label">Dica</p>
-              <p>Quanto mais detalhes voce informar, mais rapido conseguimos te atender.</p>
+            <div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" data-tab-link="servicos">Ver catalogo</button>
+              <button type="button" class="btn btn-secondary" id="openCartFromRequest">Abrir carrinho</button>
             </div>
           </div>
 
           <div class="request-form-wrap">
-            <form class="form-card" id="requestForm" novalidate>
-              <div id="requestFields"></div>
-              <p class="form-note">Ao enviar, sua solicitação sera registrada para nossa equipe. Entraremos em contato em breve.</p>
-              <button type="submit" class="btn btn-primary btn-full" id="requestSubmitBtn">Enviar solicitação</button>
-              <p class="form-feedback" id="requestFeedback" aria-live="polite"></p>
-            </form>
+            <div class="form-card">
+              <h3 style="margin-bottom:8px; color:#fff;">Como funciona</h3>
+              <p class="content-text" style="margin-bottom:14px; color:var(--text-muted);">1. Adicione os itens/servicos ao carrinho.<br>2. Ajuste as quantidades (+ / -).<br>3. Abra o carrinho e finalize o pedido.<br>4. Preencha seus dados apenas na confirmacao.</p>
+              <div id="requestFields" style="display:none;"></div>
+              <form id="requestForm" style="display:none;"></form>
+              <p class="form-feedback" id="requestFeedback" role="status" aria-live="polite"></p>
+            </div>
           </div>
         </div>
       </section>
     </section>
-
     <!-- TAB: Contato -->
     <section class="tab-panel" id="tab-contato">
       <section class="section">
@@ -288,10 +281,14 @@
         </div>
         <div class="checkout-box">
           <label class="field" for="buyerId">
-            <span>Identificacao (RA, nome ou usuario) <span class="req">*</span></span>
-            <input id="buyerId" type="text" placeholder="Ex: 12345 ou Seu Nome" autocomplete="off">
+            <span>Nome / identificacao (RA ou usuario) <span class="req">*</span></span>
+            <input id="buyerId" type="text" placeholder="Ex: Seu nome ou RA" autocomplete="off">
           </label>
-          <p class="field-hint">Informe sua identificacao para finalizar o pedido.</p>
+          <label class="field" for="buyerContact">
+            <span>WhatsApp / contato (opcional)</span>
+            <input id="buyerContact" type="text" placeholder="(00) 00000-0000" autocomplete="off">
+          </label>
+          <p class="field-hint">Seus dados sao solicitados so na confirmacao do pedido.</p>
           <p class="form-feedback" id="checkoutFeedback" aria-live="polite"></p>
           <button class="btn-primary btn-full" id="checkoutBtn" type="button">Finalizar pedido</button>
         </div>
@@ -396,6 +393,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=2"></script>
   <script src="firebase-store.js?v=2"></script>
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

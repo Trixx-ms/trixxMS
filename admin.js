@@ -1,4 +1,4 @@
-﻿// ========== Admin Panel (compact rebuild) ==========
+// ========== Admin Panel (compact rebuild) ==========
 const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 
@@ -42,6 +42,17 @@ function normalizeContent(c) {
   c.storeItems = Array.isArray(c.storeItems) ? c.storeItems : [];
   c.intro = c.intro || {};
   c.theme = c.theme || {}; c.visibility = c.visibility || {};
+  const fixedDefaults = [
+    { id: "inicio", label: "Inicio", enabled: true },
+    { id: "servicos", label: "Servicos", enabled: true },
+    { id: "solicitar", label: "Solicitar", enabled: true },
+    { id: "contato", label: "Contato", enabled: true }
+  ];
+  const src = Array.isArray(c.siteTabs) ? c.siteTabs : [];
+  c.siteTabs = fixedDefaults.map(d => {
+    const f = src.find(t => t && t.id === d.id) || {};
+    return { id: d.id, label: String(f.label || d.label), enabled: f.enabled !== false };
+  });
   return c;
 }
 
@@ -379,8 +390,58 @@ async function handleDeleteStoreItem(id) {
 function getSelectedTab() { const tabs = Array.isArray(_content?.customTabs) ? _content.customTabs : []; return tabs[_selectedTabIndex] || null; }
 function ensureTabSelection() { const tabs = _content?.customTabs || []; if (!tabs.length) { _selectedTabIndex = 0; _selectedBlockIndex = -1; return; } if (_selectedTabIndex < 0) _selectedTabIndex = 0; if (_selectedTabIndex >= tabs.length) _selectedTabIndex = tabs.length - 1; const t = tabs[_selectedTabIndex]; if (!Array.isArray(t.blocks)) t.blocks = []; if (_selectedBlockIndex >= t.blocks.length) _selectedBlockIndex = t.blocks.length - 1; }
 
+function renderFixedTabsManager() {
+  const wrap = document.getElementById("fixedTabsManager");
+  if (!wrap) return;
+  const tabs = Array.isArray(_content?.siteTabs) ? _content.siteTabs : [];
+  if (!tabs.length) { wrap.innerHTML = '<div class="admin-empty">Nenhuma aba fixa encontrada.</div>'; return; }
+  wrap.innerHTML = tabs.map((t, i) => `
+    <div class="admin-list-item admin-list-item--stack">
+      <div class="admin-list-item-top">
+        <div class="admin-list-item-main">
+          <strong>${escapeHtml(t.label || t.id)}</strong>
+          <div class="admin-item-meta">ID: ${escapeHtml(t.id)} • ${t.enabled !== false ? 'Visivel' : 'Oculta'}</div>
+        </div>
+        <div class="admin-list-item-actions">
+          <button type="button" class="btn-secondary btn-sm" data-fixed-tab-move="${i}" data-dir="-1">Subir</button>
+          <button type="button" class="btn-secondary btn-sm" data-fixed-tab-move="${i}" data-dir="1">Descer</button>
+        </div>
+      </div>
+      <div class="admin-form-grid" style="margin-top:10px;">
+        <label class="field"><span>Nome da aba</span><input type="text" data-fixed-tab-label="${i}" value="${escapeHtml(t.label || '')}"></label>
+        <label class="field field-check"><input type="checkbox" data-fixed-tab-enabled="${i}" ${t.enabled !== false ? 'checked' : ''}> <span>Mostrar no site</span></label>
+      </div>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('[data-fixed-tab-label]').forEach(inp => inp.addEventListener('input', (e) => {
+    const idx = Number(inp.getAttribute('data-fixed-tab-label'));
+    if (!_content.siteTabs[idx]) return;
+    _content.siteTabs[idx].label = e.target.value;
+    const title = inp.closest('.admin-list-item')?.querySelector('strong');
+    if (title) title.textContent = e.target.value || _content.siteTabs[idx].id;
+  }));
+  wrap.querySelectorAll('[data-fixed-tab-enabled]').forEach(inp => inp.addEventListener('change', (e) => {
+    const idx = Number(inp.getAttribute('data-fixed-tab-enabled'));
+    if (!_content.siteTabs[idx]) return;
+    _content.siteTabs[idx].enabled = !!e.target.checked;
+    renderFixedTabsManager();
+  }));
+  wrap.querySelectorAll('[data-fixed-tab-move]').forEach(btn => btn.addEventListener('click', () => {
+    const idx = Number(btn.getAttribute('data-fixed-tab-move'));
+    const dir = Number(btn.getAttribute('data-dir'));
+    const arr = _content.siteTabs || [];
+    const j = idx + dir;
+    if (idx < 0 || idx >= arr.length || j < 0 || j >= arr.length) return;
+    const [item] = arr.splice(idx, 1);
+    arr.splice(j, 0, item);
+    renderFixedTabsManager();
+  }));
+}
+
 function renderTabsEditor() {
   ensureTabSelection();
+  renderFixedTabsManager();
   renderTabsPageList();
   renderTabCanvas();
   renderTabInspector();
@@ -390,15 +451,20 @@ function renderTabsPageList() {
   const wrap = document.getElementById('tabsPageList'); if (!wrap) return;
   const tabs = Array.isArray(_content?.customTabs) ? _content.customTabs : [];
   if (!tabs.length) { wrap.innerHTML = '<div class="admin-empty">Nenhuma aba. Clique em "+ Nova aba".</div>'; return; }
-  wrap.innerHTML = tabs.map((t, i) => `<button type="button" class="tabs-page-item ${i===_selectedTabIndex?'active':''}" data-tab-index="${i}"><span class="tabs-page-item-name">${escapeHtml(t.name || 'Aba')}</span><span class="tabs-page-item-meta">${(t.blocks||[]).length} blocos</span></button>`).join('');
+  wrap.innerHTML = tabs.map((t, i) => `<button type="button" class="tabs-page-item ${i===_selectedTabIndex?'active':''}" data-tab-index="${i}"><span class="tabs-page-item-name">${escapeHtml(t.name || 'Aba')}</span><span class="tabs-page-item-meta">${(t.blocks||[]).length} blocos • ${t.enabled === false ? 'oculta' : 'visivel'}</span></button>`).join('');
   wrap.querySelectorAll('[data-tab-index]').forEach(btn => btn.addEventListener('click', () => { syncTabMetaFromInputs(); _selectedTabIndex = Number(btn.getAttribute('data-tab-index')); _selectedBlockIndex = -1; renderTabsEditor(); }));
 }
 function fillTabMetaFields() {
   const t = getSelectedTab();
-  const name = document.getElementById('tabNameInput'); const bg = document.getElementById('tabBgInput');
+  const name = document.getElementById('tabNameInput');
+  const bg = document.getElementById('tabBgInput');
+  const en = document.getElementById('tabEnabledInput');
   if (name) name.value = t ? (t.name || '') : '';
   if (bg) bg.value = t ? (t.backgroundImage || '') : '';
-  const disabled = !t; [name,bg].forEach(el => { if (el) el.disabled = disabled; });
+  if (en) en.checked = t ? (t.enabled !== false) : true;
+  const disabled = !t;
+  [name,bg,en].forEach(el => { if (el) el.disabled = disabled; });
+  ['moveTabUpBtn','moveTabDownBtn','deleteTabBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = disabled; });
 }
 function renderTabCanvas() {
   const canvas = document.getElementById('tabCanvas'); if (!canvas) return;
@@ -522,7 +588,31 @@ async function addTab() {
 }
 async function saveTabs() {
   syncTabMetaFromInputs();
-  try { await saveContent(_content); renderTabsPageList(); fillStoreTabSelect(); showToast('Abas salvas.', 'success'); }
+  // normalize fixed tabs before save
+  const defaults = [
+    { id: "inicio", label: "Inicio", enabled: true },
+    { id: "servicos", label: "Servicos", enabled: true },
+    { id: "solicitar", label: "Solicitar", enabled: true },
+    { id: "contato", label: "Contato", enabled: true }
+  ];
+  const src = Array.isArray(_content.siteTabs) ? _content.siteTabs : [];
+  _content.siteTabs = defaults.map(d => {
+    const f = src.find(t => t && t.id === d.id) || src[defaults.indexOf(d)] || {};
+    // preserve order by current _content.siteTabs if ids match
+    return null;
+  });
+  // Keep current order but ensure valid fixed tabs only
+  const ordered = [];
+  (Array.isArray(src) ? src : []).forEach(t => {
+    const d = defaults.find(x => x.id === (t && t.id));
+    if (!d) return;
+    if (ordered.some(x => x.id === d.id)) return;
+    ordered.push({ id: d.id, label: String(t.label || d.label).trim() || d.label, enabled: t.enabled !== false });
+  });
+  defaults.forEach(d => { if (!ordered.some(x => x.id === d.id)) ordered.push({ ...d }); });
+  _content.siteTabs = ordered;
+
+  try { await saveContent(_content); renderTabsPageList(); renderFixedTabsManager(); fillStoreTabSelect(); showToast('Abas salvas.', 'success'); }
   catch (err) { console.error(err); showToast('Erro ao salvar abas.', 'error'); }
 }
 function slugify(name) { return String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'aba'; }
@@ -548,11 +638,26 @@ function syncTabMetaFromInputs() {
   t.name = document.getElementById('tabNameInput')?.value.trim() || t.name || 'Aba';
   t.slug = slugify(t.name);
   t.backgroundImage = document.getElementById('tabBgInput')?.value.trim() || '';
+  const en = document.getElementById('tabEnabledInput');
+  if (en) t.enabled = !!en.checked;
+}
+function moveSelectedTab(dir) {
+  const tabs = Array.isArray(_content?.customTabs) ? _content.customTabs : [];
+  const i = _selectedTabIndex;
+  const j = i + dir;
+  if (i < 0 || i >= tabs.length || j < 0 || j >= tabs.length) return;
+  syncTabMetaFromInputs();
+  const [item] = tabs.splice(i, 1);
+  tabs.splice(j, 0, item);
+  _selectedTabIndex = j;
+  renderTabsEditor();
 }
 function bindTabsEditor() {
   document.getElementById('addTabBtn')?.addEventListener('click', addTab);
   document.getElementById('saveTabsBtn')?.addEventListener('click', saveTabs);
   document.getElementById('deleteTabBtn')?.addEventListener('click', deleteSelectedTab);
+  document.getElementById('moveTabUpBtn')?.addEventListener('click', () => moveSelectedTab(-1));
+  document.getElementById('moveTabDownBtn')?.addEventListener('click', () => moveSelectedTab(1));
   document.getElementById('tabNameInput')?.addEventListener('input', (e) => {
     const t = getSelectedTab(); if (!t) return;
     t.name = e.target.value;
@@ -560,6 +665,7 @@ function bindTabsEditor() {
     if (active) active.textContent = t.name || 'Aba';
   });
   document.getElementById('tabBgInput')?.addEventListener('input', (e) => { const t = getSelectedTab(); if (t) t.backgroundImage = e.target.value; });
+  document.getElementById('tabEnabledInput')?.addEventListener('change', (e) => { const t = getSelectedTab(); if (t) { t.enabled = !!e.target.checked; renderTabsPageList(); } });
   document.querySelectorAll('[data-add-block]').forEach(btn => btn.addEventListener('click', () => addBlock(btn.getAttribute('data-add-block'))));
 }
 // ---- Content form ----
