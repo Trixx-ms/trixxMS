@@ -51,9 +51,6 @@
       <nav class="main-nav" id="mainNav" aria-label="Navegacao principal">
         <div class="nav-tabs" id="navTabs">
           <button class="nav-tab active" data-tab="inicio">Inicio</button>
-          <button class="nav-tab" data-tab="servicos">Servicos</button>
-          <button class="nav-tab" data-tab="solicitar">Solicitar</button>
-          <button class="nav-tab" data-tab="contato">Contato</button>
           <!-- abas personalizadas entram aqui -->
         </div>
         <div class="nav-actions">
@@ -89,8 +86,8 @@
               Oferecemos solucoes profissionais com atendimento rapido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.
             </p>
             <div class="hero-actions">
-              <a href="#solicitar" class="btn btn-primary" id="heroPrimaryBtn" data-tab-link="solicitar">Solicitar servico</a>
-              <a href="#servicos" class="btn btn-outline" id="heroSecondaryBtn" data-tab-link="servicos">Ver servicos</a>
+              <a href="#catalogo" class="btn btn-primary" id="heroPrimaryBtn">Ver conteudo</a>
+              <button type="button" class="btn btn-outline" id="heroSecondaryBtn" onclick="document.getElementById('cartTrigger')?.click()">Abrir carrinho</button>
             </div>
             <div class="hero-stats" id="heroStats">
               <div class="stat">
@@ -143,96 +140,38 @@
       </section>
     </section>
 
-    <!-- TAB: Servicos -->
-    <section class="tab-panel" id="tab-servicos">
-      <section class="section">
-        <div class="container">
-          <div class="section-head section-head-row">
-            <div>
-              <p class="eyebrow">O que fazemos</p>
-              <h2 class="section-title" id="servicesTitle">Nossos servicos</h2>
-              <p class="section-subtitle" id="servicesSubtitle">Escolha o servico ideal para sua necessidade</p>
-            </div>
-          </div>
-          <div class="catalog-toolbar">
-            <label class="search-field">
-              <span class="search-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              </span>
-              <input id="serviceSearch" type="search" placeholder="Buscar por nome ou descricao..." autocomplete="off">
-            </label>
-            <div class="toolbar-meta">
-              <span id="resultsCount" class="results-count">0 servicos</span>
-            </div>
-          </div>
-
-          <div class="category-filters" id="categoryFilters" aria-label="Filtros por categoria"></div>
-
-          <div class="services-grid catalog-grid" id="servicesGrid">
-            <!-- cards renderizados via JS -->
-          </div>
-          <div class="empty-state" id="emptyState" style="display:none;">
-            <div class="empty-icon">🔎</div>
-            <h3>Nenhum servico encontrado</h3>
-            <p>Tente buscar por outro termo ou selecione outra categoria.</p>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- TAB: Solicitar -->
-    <section class="tab-panel" id="tab-solicitar">
-      <section class="section section-accent">
-        <div class="container request-layout">
-          <div class="request-copy">
-            <p class="eyebrow">Pedir agora</p>
-            <h2 class="section-title">Solicite pelo carrinho</h2>
-            <p class="section-subtitle section-subtitle-left">Escolha os servicos ou itens, ajuste as quantidades no carrinho e finalize tudo em um unico pedido. Os dados pessoais sao pedidos so na confirmacao da compra.</p>
-            <div class="request-points" id="requestPoints">
-              <!-- renderizado via JS -->
-            </div>
-            <div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" data-tab-link="servicos">Ver catalogo</button>
-              <button type="button" class="btn btn-secondary" id="openCartFromRequest">Abrir carrinho</button>
-            </div>
-          </div>
-
-          <div class="request-form-wrap">
-            <div class="form-card">
-              <h3 style="margin-bottom:8px; color:#fff;">Como funciona</h3>
-              <p class="content-text" style="margin-bottom:14px; color:var(--text-muted);">1. Adicione os itens/servicos ao carrinho.<br>2. Ajuste as quantidades (+ / -).<br>3. Abra o carrinho e finalize o pedido.<br>4. Preencha seus dados apenas na confirmacao.</p>
-              <div id="requestFields" style="display:none;"></div>
-              <form id="requestForm" style="display:none;"></form>
-              <p class="form-feedback" id="requestFeedback" role="status" aria-live="polite"></p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
-    <!-- TAB: Contato -->
-    <section class="tab-panel" id="tab-contato">
-      <section class="section">
-        <div class="container contact-layout">
+    <!-- Catalogo / Servicos (sem aba separada) -->
+    <section class="section" id="catalogo">
+      <div class="container">
+        <div class="section-head section-head-row">
           <div>
-            <p class="eyebrow">Contato</p>
-            <h2 class="section-title" id="contactTitle">Fale conosco</h2>
-            <p class="section-subtitle" id="contactSubtitle">Estamos prontos para ajudar.</p>
-
-            <div class="contact-cards" id="contactCards">
-              <!-- renderizado via JS -->
-            </div>
-          </div>
-
-          <div class="contact-cta-card" id="contactCtaCard">
-            <h3 id="contactCtaTitle">Pronto para começar?</h3>
-            <p id="contactCtaText">Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.</p>
-            <div class="social-links" id="contactSocialLinks"></div>
-            <button class="btn btn-primary" id="contactCtaBtn" data-tab-link="solicitar">Solicitar servico</button>
+            <p class="eyebrow">Catalogo</p>
+            <h2 class="section-title" id="servicesTitle">Nossos servicos</h2>
+            <p class="section-subtitle" id="servicesSubtitle">Escolha os servicos ideais, ajuste as quantidades no carrinho e finalize em um unico pedido.</p>
           </div>
         </div>
-      </section>
+        <div class="catalog-toolbar">
+          <label class="search-field">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <input id="serviceSearch" type="search" placeholder="Buscar por nome ou descricao..." autocomplete="off">
+          </label>
+          <div class="toolbar-meta">
+            <span id="resultsCount" class="results-count">0 servicos</span>
+          </div>
+        </div>
+        <div class="category-filters" id="categoryFilters" aria-label="Filtros por categoria"></div>
+        <div class="services-grid catalog-grid" id="servicesGrid">
+          <!-- cards renderizados via JS -->
+        </div>
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <div class="empty-icon">🔎</div>
+          <h3>Nenhum servico encontrado</h3>
+          <p>Tente buscar por outro termo ou selecione outra categoria.</p>
+        </div>
+      </div>
     </section>
-
     <!-- Custom tabs container (rendered by JS) -->
     <div id="customTabPanels"></div>
   </main>
@@ -393,6 +332,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=2"></script>
   <script src="firebase-store.js?v=2"></script>
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

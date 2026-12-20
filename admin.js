@@ -43,10 +43,7 @@ function normalizeContent(c) {
   c.intro = c.intro || {};
   c.theme = c.theme || {}; c.visibility = c.visibility || {};
   const fixedDefaults = [
-    { id: "inicio", label: "Inicio", enabled: true },
-    { id: "servicos", label: "Servicos", enabled: true },
-    { id: "solicitar", label: "Solicitar", enabled: true },
-    { id: "contato", label: "Contato", enabled: true }
+    { id: "inicio", label: "Inicio", enabled: true }
   ];
   const src = Array.isArray(c.siteTabs) ? c.siteTabs : [];
   c.siteTabs = fixedDefaults.map(d => {
@@ -645,10 +642,7 @@ async function saveTabs() {
   syncTabMetaFromInputs();
   // normalize fixed tabs before save
   const defaults = [
-    { id: "inicio", label: "Inicio", enabled: true },
-    { id: "servicos", label: "Servicos", enabled: true },
-    { id: "solicitar", label: "Solicitar", enabled: true },
-    { id: "contato", label: "Contato", enabled: true }
+    { id: "inicio", label: "Inicio", enabled: true }
   ];
   const src = Array.isArray(_content.siteTabs) ? _content.siteTabs : [];
   _content.siteTabs = defaults.map(d => {

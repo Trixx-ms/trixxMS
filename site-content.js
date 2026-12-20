@@ -41,10 +41,10 @@
       titlePrefix: 'Servicos feitos para ',
       highlight: 'voce',
       subtitle: 'Oferecemos solucoes profissionais com atendimento rapido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.',
-      primaryButton: 'Solicitar servico',
-      primaryButtonUrl: '#solicitar',
-      secondaryButton: 'Ver servicos',
-      secondaryButtonUrl: '#servicos',
+      primaryButton: 'Ver conteudo',
+      primaryButtonUrl: '#customTabPanels',
+      secondaryButton: 'Abrir carrinho',
+      secondaryButtonUrl: '#customTabPanels',
       backgroundImage: '',
       card: {
         status: 'Atendimento ativo',
@@ -134,8 +134,8 @@
       note: 'Feito com dedicacao.',
       links: [
         { id: uid(), label: 'Início', url: '#inicio' },
-        { id: uid(), label: 'Servicos', url: '#servicos' },
-        { id: uid(), label: 'Contato', url: '#contato' }
+        { id: uid(), label: 'Inicio', url: '#inicio' },
+        { id: uid(), label: 'Carrinho', url: '#' }
       ]
     },
     theme: {
@@ -144,10 +144,7 @@
     },
     // Fixed site tabs (can be renamed/reordered/enabled)
     siteTabs: [
-      { id: 'inicio', label: 'Inicio', enabled: true },
-      { id: 'servicos', label: 'Servicos', enabled: true },
-      { id: 'solicitar', label: 'Solicitar', enabled: true },
-      { id: 'contato', label: 'Contato', enabled: true }
+      { id: 'inicio', label: 'Inicio', enabled: true }
     ],
     // Custom tabs created by admin (content tabs)
     customTabs: [

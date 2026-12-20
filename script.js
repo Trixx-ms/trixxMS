@@ -142,10 +142,7 @@ async function applyContent() {
 
 function applySiteTabsConfig(siteTabs) {
   const defaults = [
-    { id: "inicio", label: "Inicio", enabled: true },
-    { id: "servicos", label: "Servicos", enabled: true },
-    { id: "solicitar", label: "Solicitar", enabled: true },
-    { id: "contato", label: "Contato", enabled: true }
+    { id: "inicio", label: "Inicio", enabled: true }
   ];
   const arr = Array.isArray(siteTabs) && siteTabs.length
     ? defaults.map(d => {
