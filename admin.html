@@ -177,6 +177,17 @@
                   <label class="field"><span>Categoria</span><input id="storeItemCategory" type="text" placeholder="Ex: Roupas"></label>
                 </div>
                 <label class="field"><span>Imagem (URL)</span><input id="storeItemImage" type="url" placeholder="https://..."></label>
+                <label class="field"><span>Upload de imagem (arquivo)</span><input id="storeItemImageFile" type="file" accept="image/*"></label>
+                <div class="field"><span>Preview da imagem</span><div class="admin-image-preview"><img id="storeItemImagePreview" alt="Preview" style="display:none; max-width:100%; max-height:180px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
+                <div class="admin-form-row">
+                  <label class="field"><span>Altura da imagem (px)</span><input id="storeItemImageHeight" type="number" min="80" max="800" placeholder="Ex: 220"></label>
+                  <label class="field"><span>Ajuste da imagem</span>
+                    <select id="storeItemImageFit">
+                      <option value="cover">Cobrir (cover)</option>
+                      <option value="contain">Conter (contain)</option>
+                    </select>
+                  </label>
+                </div>
                 <label class="field"><span>Descricao</span><textarea id="storeItemDescription" rows="3" placeholder="Detalhes do item"></textarea></label>
                 <label class="field"><span>Mostrar na aba</span><select id="storeItemTab"><option value="">Todas / sem vinculo</option></select></label>
                 <label class="field field-check"><input id="storeItemActive" type="checkbox" checked> <span>Item ativo (visivel no site)</span></label>
@@ -283,7 +294,10 @@
             <label class="field"><span>Texto botao principal</span><input id="contentHeroPrimary" type="text"></label>
             <label class="field"><span>Texto botao secundario</span><input id="contentHeroSecondary" type="text"></label>
             <label class="field field-full"><span>URL da logo (opcional)</span><input id="contentLogoUrl" type="url" placeholder="https://..."></label>
+            <label class="field"><span>Upload da logo</span><input id="contentLogoFile" type="file" accept="image/*"></label>
+            <label class="field"><span>Tamanho da logo (px)</span><input id="contentLogoSize" type="number" min="24" max="120" placeholder="42"></label>
             <label class="field field-full"><span>Imagem de fundo do hero (URL)</span><input id="contentHeroBg" type="url" placeholder="https://..."></label>
+            <label class="field field-full"><span>Upload do fundo do hero</span><input id="contentHeroBgFile" type="file" accept="image/*"></label>
           </div>
           <div class="admin-subsection">
             <h3 class="admin-pane-title">Intro / carregamento</h3>
@@ -356,6 +370,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js"></script>
+  <script src="admin.js?v=2"></script>
 </body>
 </html>

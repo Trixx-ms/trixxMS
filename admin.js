@@ -359,21 +359,41 @@ function startEditStoreItem(id) {
   document.getElementById('storeItemDescription').value = it.description || '';
   fillStoreTabSelect(); document.getElementById('storeItemTab').value = it.tabId || '';
   document.getElementById('storeItemActive').checked = it.active !== false;
+  const h = document.getElementById('storeItemImageHeight'); if (h) h.value = it.imageHeight || '';
+  const fit = document.getElementById('storeItemImageFit'); if (fit) fit.value = it.imageFit || 'cover';
+  const prev = document.getElementById('storeItemImagePreview');
+  if (prev) { if (it.image) { prev.src = it.image; prev.style.display = ''; } else { prev.removeAttribute('src'); prev.style.display = 'none'; } }
   document.getElementById('storeItemSubmitBtn').textContent = 'Salvar item';
   document.getElementById('storeItemCancelBtn').style.display = '';
 }
 function resetStoreItemForm() {
   _editingStoreItemId = null;
-  ['storeItemId','storeItemName','storeItemPrice','storeItemCategory','storeItemImage','storeItemDescription'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['storeItemId','storeItemName','storeItemPrice','storeItemCategory','storeItemImage','storeItemDescription','storeItemImageHeight'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   const t = document.getElementById('storeItemTab'); if (t) t.value = '';
   const a = document.getElementById('storeItemActive'); if (a) a.checked = true;
+  const fit = document.getElementById('storeItemImageFit'); if (fit) fit.value = 'cover';
+  const prev = document.getElementById('storeItemImagePreview'); if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+  const file = document.getElementById('storeItemImageFile'); if (file) file.value = '';
   const btn = document.getElementById('storeItemSubmitBtn'); if (btn) btn.textContent = 'Adicionar item';
   const cancel = document.getElementById('storeItemCancelBtn'); if (cancel) cancel.style.display = 'none';
 }
 async function handleStoreItemSubmit(e) {
   e.preventDefault();
   const name = document.getElementById('storeItemName').value.trim(); if (!name) return;
-  const item = { id: _editingStoreItemId || uid(), name, price: document.getElementById('storeItemPrice').value.trim(), category: document.getElementById('storeItemCategory').value.trim(), image: document.getElementById('storeItemImage').value.trim(), description: document.getElementById('storeItemDescription').value.trim(), tabId: document.getElementById('storeItemTab').value || '', active: document.getElementById('storeItemActive').checked };
+  const imageHeight = Number(document.getElementById('storeItemImageHeight')?.value || 0) || 0;
+  const imageFit = document.getElementById('storeItemImageFit')?.value || 'cover';
+  const item = {
+    id: _editingStoreItemId || uid(),
+    name,
+    price: document.getElementById('storeItemPrice').value.trim(),
+    category: document.getElementById('storeItemCategory').value.trim(),
+    image: document.getElementById('storeItemImage').value.trim(),
+    imageHeight,
+    imageFit,
+    description: document.getElementById('storeItemDescription').value.trim(),
+    tabId: document.getElementById('storeItemTab').value || '',
+    active: document.getElementById('storeItemActive').checked
+  };
   const list = Array.isArray(_content.storeItems) ? _content.storeItems.slice() : [];
   const idx = list.findIndex(x => x.id === item.id); if (idx >= 0) list[idx] = { ...list[idx], ...item }; else list.push(item);
   _content.storeItems = list;
@@ -518,10 +538,16 @@ function renderTabInspector() {
     html += `<label class="field"><span>${type === 'heading' ? 'Titulo' : 'Texto'}</span><textarea id="insValue" rows="${type==='text'?5:2}">${escapeHtml(b.value || '')}</textarea></label>`;
   } else if (type === 'image') {
     html += `<label class="field"><span>URL da imagem</span><input id="insUrl" type="url" value="${escapeHtml(b.url || '')}"></label>`;
+    html += `<label class="field"><span>Upload de imagem</span><input id="insImageFile" type="file" accept="image/*"></label>`;
+    html += `<div class="field"><span>Preview</span><div class="admin-image-preview"><img id="insImagePreview" src="${escapeHtml(b.url||'')}" alt="Preview" style="${b.url?'':'display:none;'}max-width:100%;max-height:180px;border-radius:10px;border:1px solid rgba(255,255,255,.08);object-fit:contain;"></div></div>`;
     html += `<label class="field"><span>Legenda</span><input id="insCaption" type="text" value="${escapeHtml(b.caption || '')}"></label>`;
+    html += `<div class="admin-form-row"><label class="field"><span>Largura (px, opcional)</span><input id="insWidth" type="number" min="60" max="1600" value="${escapeHtml(b.width||'')}"></label><label class="field"><span>Altura (px, opcional)</span><input id="insHeight" type="number" min="60" max="1200" value="${escapeHtml(b.height||'')}"></label></div>`;
+    html += `<label class="field"><span>Ajuste</span><select id="insFit"><option value="cover" ${b.fit!=='contain'?'selected':''}>Cobrir (cover)</option><option value="contain" ${b.fit==='contain'?'selected':''}>Conter (contain)</option></select></label>`;
   } else if (type === 'gallery') {
     const v = Array.isArray(b.urls) ? b.urls.join('\n') : (b.urls || '');
     html += `<label class="field"><span>URLs (uma por linha)</span><textarea id="insUrls" rows="5">${escapeHtml(v)}</textarea></label>`;
+    html += `<label class="field"><span>Upload de imagens (varias)</span><input id="insGalleryFiles" type="file" accept="image/*" multiple></label>`;
+    html += `<div class="admin-form-row"><label class="field"><span>Altura das imagens (px)</span><input id="insGalleryHeight" type="number" min="80" max="800" value="${escapeHtml(b.height||'')}"></label><label class="field"><span>Ajuste</span><select id="insGalleryFit"><option value="cover" ${b.fit!=='contain'?'selected':''}>Cobrir (cover)</option><option value="contain" ${b.fit==='contain'?'selected':''}>Conter (contain)</option></select></label></div>`;
   } else if (type === 'video') {
     html += `<label class="field"><span>URL do video (YouTube/Vimeo/MP4)</span><input id="insUrl" type="url" value="${escapeHtml(b.url || '')}"></label>`;
   } else if (type === 'button') {
@@ -540,12 +566,21 @@ function renderTabInspector() {
   html += `<div class="admin-form-actions" style="margin-top:10px;"><button type="button" class="btn-primary btn-sm" id="insApplyBtn">Aplicar</button></div>`;
   wrap.innerHTML = html;
   const apply = document.getElementById('insApplyBtn'); if (apply) apply.addEventListener('click', applyInspectorToBlock);
+  if (type === 'image') bindImageUpload('insImageFile', 'insUrl', 'insImagePreview', { maxDim: 1600, maxBytes: 2000000 });
+  if (type === 'gallery') bindGalleryUpload('insGalleryFiles', 'insUrls');
 }
 function applyInspectorToBlock() {
   const t = getSelectedTab(); if (!t) return; const b = t.blocks[_selectedBlockIndex]; if (!b) return;
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
   if (b.type === 'heading' || b.type === 'text') { const v = val('insValue'); if (v !== undefined) b.value = v; }
-  if (b.type === 'image') { if (val('insUrl') !== undefined) b.url = val('insUrl'); if (val('insCaption') !== undefined) b.caption = val('insCaption'); }
+  if (b.type === 'image') {
+    if (val('insUrl') !== undefined) b.url = val('insUrl');
+    if (val('insCaption') !== undefined) b.caption = val('insCaption');
+    const w = Number(val('insWidth') || 0) || 0;
+    const h = Number(val('insHeight') || 0) || 0;
+    b.width = w; b.height = h;
+    const fit = val('insFit'); if (fit) b.fit = fit;
+  }
   if (b.type === 'gallery') { if (val('insUrls') !== undefined) b.urls = String(val('insUrls')).split('\n').map(s=>s.trim()).filter(Boolean); }
   if (b.type === 'video') { if (val('insUrl') !== undefined) b.url = val('insUrl'); }
   if (b.type === 'button') { if (val('insLabel') !== undefined) b.label = val('insLabel'); if (val('insUrl') !== undefined) b.url = val('insUrl'); }
@@ -559,7 +594,7 @@ function addBlock(type) {
   const b = { type };
   if (type === 'heading') b.value = 'Novo titulo';
   if (type === 'text') b.value = 'Novo texto...';
-  if (type === 'image') { b.url = ''; b.caption = ''; }
+  if (type === 'image') { b.url = ''; b.caption = ''; b.width = 0; b.height = 0; b.fit = 'cover'; }
   if (type === 'gallery') b.urls = [];
   if (type === 'video') b.url = '';
   if (type === 'button') { b.label = 'Saiba mais'; b.url = '#'; }
@@ -669,9 +704,106 @@ function bindTabsEditor() {
   document.querySelectorAll('[data-add-block]').forEach(btn => btn.addEventListener('click', () => addBlock(btn.getAttribute('data-add-block'))));
 }
 // ---- Content form ----
+function readImageFileAsDataUrl(file, { maxDim = 1600, quality = 0.86, maxBytes = 2500000 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error("Arquivo invalido"));
+    if (!file.type || !file.type.startsWith("image/")) return reject(new Error("Selecione um arquivo de imagem."));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Falha ao ler imagem."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Imagem invalida."));
+      img.onload = () => {
+        let { width, height } = img;
+        const scale = Math.min(1, maxDim / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0,0,width,height);
+        ctx.drawImage(img, 0, 0, width, height);
+        let out = canvas.toDataURL("image/jpeg", quality);
+        if (out.length * 0.75 > maxBytes) out = canvas.toDataURL("image/jpeg", 0.72);
+        if (out.length * 0.75 > maxBytes) out = canvas.toDataURL("image/jpeg", 0.6);
+        resolve(out);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function bindGalleryUpload(inputId, textareaId) {
+  const input = document.getElementById(inputId);
+  const ta = document.getElementById(textareaId);
+  if (!input || !ta || input.dataset.bound === "1") return;
+  input.dataset.bound = "1";
+  input.addEventListener("change", async () => {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    try {
+      const urls = [];
+      for (const file of files) {
+        const dataUrl = await readImageFileAsDataUrl(file, { maxDim: 1400, maxBytes: 1200000, quality: 0.82 });
+        urls.push(dataUrl);
+      }
+      const existing = String(ta.value || "").split(/\n/).map(s => s.trim()).filter(Boolean);
+      ta.value = existing.concat(urls).join("\n");
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      ta.dispatchEvent(new Event("change", { bubbles: true }));
+      showToast("Imagens adicionadas na galeria.", "success");
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || "Erro ao carregar imagens.", "error");
+    } finally {
+      input.value = "";
+    }
+  });
+}
+
+async function bindImageUpload(inputId, targetInputId, previewImgId, opts = {}) {
+  const input = document.getElementById(inputId);
+  const target = document.getElementById(targetInputId);
+  const preview = previewImgId ? document.getElementById(previewImgId) : null;
+  if (!input || input.dataset.bound === "1") return;
+  input.dataset.bound = "1";
+  const syncPreview = () => {
+    if (!preview) return;
+    const url = (target?.value || "").trim();
+    if (url) { preview.src = url; preview.style.display = ""; } else { preview.removeAttribute("src"); preview.style.display = "none"; }
+  };
+  if (target && preview && target.dataset.previewBound !== "1") {
+    target.dataset.previewBound = "1";
+    target.addEventListener("input", syncPreview);
+    target.addEventListener("change", syncPreview);
+  }
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file, opts);
+      if (target) {
+        target.value = dataUrl;
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      syncPreview();
+      showToast("Imagem carregada.", "success");
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || "Erro ao carregar imagem.", "error");
+    } finally {
+      input.value = "";
+    }
+  });
+  syncPreview();
+}
+
 function fillContentForm() {
   const c = _content || {};
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
   const setCheck = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
   set('contentBrandName', c.brand?.name || '');
   set('contentMetaTitle', c.meta?.title || '');
@@ -684,6 +816,7 @@ function fillContentForm() {
   set('contentHeroPrimary', c.hero?.primaryButton || '');
   set('contentHeroSecondary', c.hero?.secondaryButton || '');
   set('contentLogoUrl', c.brand?.logoUrl || '');
+  set('contentLogoSize', c.brand?.logoSize || '');
   set('contentHeroBg', c.hero?.backgroundImage || '');
   set('contentIntroVideoUrl', c.intro?.videoUrl || '');
   set('contentIntroLoadingText', c.intro?.loadingText || '');
@@ -708,6 +841,7 @@ async function saveContentForm() {
   _content.hero.primaryButton = v('contentHeroPrimary').trim();
   _content.hero.secondaryButton = v('contentHeroSecondary').trim();
   _content.brand.logoUrl = v('contentLogoUrl').trim();
+  _content.brand.logoSize = Number(v('contentLogoSize') || 0) || 0;
   _content.hero.backgroundImage = v('contentHeroBg').trim();
   _content.intro.videoUrl = v('contentIntroVideoUrl').trim();
   _content.intro.loadingText = v('contentIntroLoadingText').trim();
@@ -749,6 +883,10 @@ function bindForms() {
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
+
+  bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });
+  bindImageUpload('contentLogoFile', 'contentLogoUrl', null, { maxDim: 600, maxBytes: 700000, quality: 0.9 });
+  bindImageUpload('contentHeroBgFile', 'contentHeroBg', null, { maxDim: 1800, maxBytes: 2500000 });
 }
 function bindAuth() {
   if (loginForm) loginForm.addEventListener('submit', async (e) => {

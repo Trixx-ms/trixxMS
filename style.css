@@ -1656,3 +1656,10 @@ body.modal-open{ overflow:hidden; }
   .cart-item-bottom,.summary-row,.info-box-row{ flex-direction:column; align-items:flex-start; }
   .cart-item-subtotal,.summary-row strong{ text-align:left; }
 }
+
+/* Image sizing controls support */
+.content-image-wrap { margin: 0 0 12px; max-width: 100%; }
+.content-image { width: 100%; max-width: 100%; border-radius: 12px; display: block; }
+.content-caption { margin-top: 8px; color: var(--text-muted); font-size: 13px; }
+.brand-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.admin-image-preview { min-height: 44px; display:flex; align-items:center; }

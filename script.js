@@ -82,9 +82,36 @@ async function applyContent() {
   setText('brandName', brandName); setText('footerBrandName', brandName); setText('introBrandText', brandName);
   const mark = (brandName.trim().charAt(0) || 'M').toUpperCase();
   const logoUrl = (c.brand?.logoUrl || '').trim();
-  const applyMark = (el) => { if (!el) return; if (logoUrl) { el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`; el.classList.add('has-logo'); } else { el.textContent = mark; el.classList.remove('has-logo'); } };
-  applyMark(document.getElementById('brandMark')); applyMark(document.getElementById('footerBrandMark'));
-  const introMark = document.getElementById('introBrandInitial'); if (introMark) { if (logoUrl) { introMark.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img">`; } else { introMark.textContent = mark; } }
+  const logoSize = Number(c.brand?.logoSize || 0) || 0;
+  const applyMark = (el, sizePx) => {
+    if (!el) return;
+    if (logoUrl) {
+      const sizeStyle = sizePx ? ` style="width:${sizePx}px;height:${sizePx}px;"` : '';
+      const imgStyle = sizePx ? ` style="width:100%;height:100%;object-fit:contain;"` : '';
+      el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img"${imgStyle}>`;
+      el.classList.add('has-logo');
+      if (sizePx) { el.style.width = sizePx + 'px'; el.style.height = sizePx + 'px'; }
+      else { el.style.width = ''; el.style.height = ''; }
+      // keep inner image styled
+      const img = el.querySelector('img'); if (img && sizePx) { img.style.width='100%'; img.style.height='100%'; img.style.objectFit='contain'; }
+    } else {
+      el.textContent = mark;
+      el.classList.remove('has-logo');
+      el.style.width = ''; el.style.height = '';
+    }
+  };
+  applyMark(document.getElementById('brandMark'), logoSize);
+  applyMark(document.getElementById('footerBrandMark'), logoSize);
+  const introMark = document.getElementById('introBrandInitial');
+  if (introMark) {
+    if (logoUrl) {
+      introMark.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="brand-logo-img"${logoSize ? ` style="width:100%;height:100%;object-fit:contain;"` : ''}>`;
+      if (logoSize) { introMark.style.width = logoSize + 'px'; introMark.style.height = logoSize + 'px'; }
+    } else {
+      introMark.textContent = mark;
+      introMark.style.width = ''; introMark.style.height = '';
+    }
+  }
 
   setText('heroEyebrow', c.hero?.eyebrow); setText('heroTitlePrefix', c.hero?.titlePrefix); setText('heroHighlight', c.hero?.highlight); setText('heroSubtitle', c.hero?.subtitle);
   const primary = document.getElementById('heroPrimaryBtn'); if (primary && c.hero?.primaryButton) { primary.textContent = c.hero.primaryButton; primary.href = c.hero.primaryButtonUrl || '#solicitar'; }
@@ -260,8 +287,24 @@ function renderTabBlock(block, tabId) {
   const b = block || {}; const type = b.type || 'text';
   if (type === 'heading') return `<h3 class="content-heading">${escapeHtml(b.value || '')}</h3>`;
   if (type === 'text') return `<p class="content-text">${escapeHtml(b.value || '').replace(/\n/g,'<br>')}</p>`;
-  if (type === 'image') { const url = String(b.url || '').trim(); if (!url) return ''; const cap = b.caption ? `<figcaption class="content-caption">${escapeHtml(b.caption)}</figcaption>` : ''; return `<figure class="content-image-wrap"><img class="content-image" src="${escapeHtml(url)}" alt="${escapeHtml(b.caption || 'Imagem')}" loading="lazy">${cap}</figure>`; }
-  if (type === 'gallery') { const urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s=>s.trim()).filter(Boolean); if (!urls.length) return ''; return `<div class="content-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="Imagem" loading="lazy">`).join('')}</div>`; }
+  if (type === 'image') {
+    const url = String(b.url || '').trim(); if (!url) return '';
+    const cap = b.caption ? `<figcaption class="content-caption">${escapeHtml(b.caption)}</figcaption>` : '';
+    const w = Number(b.width || 0) || 0;
+    const h = Number(b.height || 0) || 0;
+    const fit = (b.fit === 'contain') ? 'contain' : 'cover';
+    const wrapStyle = [w ? `max-width:${w}px` : '', h ? `height:${h}px` : ''].filter(Boolean).join(';');
+    const imgStyle = [w ? `width:100%` : '', h ? `height:100%` : '', `object-fit:${fit}`].filter(Boolean).join(';');
+    return `<figure class="content-image-wrap"${wrapStyle ? ` style="${wrapStyle}"` : ''}><img class="content-image" src="${escapeHtml(url)}" alt="${escapeHtml(b.caption || 'Imagem')}" loading="lazy"${imgStyle ? ` style="${imgStyle}"` : ''}>${cap}</figure>`;
+  }
+  if (type === 'gallery') {
+    const urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s=>s.trim()).filter(Boolean);
+    if (!urls.length) return '';
+    const h = Number(b.height || 0) || 0;
+    const fit = (b.fit === 'contain') ? 'contain' : 'cover';
+    const imgStyle = [h ? `height:${h}px` : '', `object-fit:${fit}`, 'width:100%', 'display:block', 'border-radius:12px'].join(';');
+    return `<div class="content-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="Imagem" loading="lazy" style="${imgStyle}">`).join('')}</div>`;
+  }
   if (type === 'button') { const label = escapeHtml(b.label || 'Saiba mais'); const url = escapeHtml(b.url || '#'); return `<div class="content-button-wrap"><a class="btn-primary" href="${url}" target="_blank" rel="noopener">${label}</a></div>`; }
   if (type === 'video') { const url = String(b.url || '').trim(); if (!url) return ''; const emb = resolveEmbedUrl(url); if (!emb) return ''; if (emb.type === 'video') return `<div class="content-video"><video src="${escapeHtml(emb.src)}" controls playsinline></video></div>`; return `<div class="content-video"><iframe src="${escapeHtml(emb.src)}" title="Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`; }
   if (type === 'reviews') { const title = b.title ? `<h3 class="content-heading">${escapeHtml(b.title)}</h3>` : ''; const items = Array.isArray(b.items) ? b.items : ((_cachedContent && Array.isArray(_cachedContent.reviews)) ? _cachedContent.reviews : []); if (!items.length) return `${title}<p class="content-empty">Nenhuma avaliacao adicionada ainda.</p>`; return `${title}<div class="content-reviews">${items.map(r => { const rating = Math.max(0, Math.min(5, Number(r.rating) || 0)); const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating); return `<div class="content-review"><span class="content-review-stars">${stars}</span><strong>${escapeHtml(r.userName || r.name || 'Cliente')}</strong><p>${escapeHtml(r.text || r.comment || '')}</p></div>`; }).join('')}</div>`; }
@@ -280,7 +323,11 @@ function renderStoreBlock(b, tabId) {
     const id = String(it.id);
     const qty = cartQty(id);
     const inCart = qty > 0;
-    const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛍️</div>`;
+    const h = Number(it.imageHeight || 0) || 0;
+    const fit = (it.imageFit === 'contain') ? 'contain' : 'cover';
+    const mediaStyle = h ? ` style="height:${h}px;aspect-ratio:auto;"` : '';
+    const imgStyle = ` style="width:100%;height:100%;object-fit:${fit};"`;
+    const img = it.image ? `<div class="store-item-media"${mediaStyle}><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"${imgStyle}></div>` : `<div class="store-item-media store-item-media--empty"${mediaStyle}>🛍️</div>`;
     const priceVal = normalizePrice(it.price);
     const price = (showPrice && (it.price !== undefined && it.price !== null && String(it.price).trim() !== ''))
       ? `<div class="store-item-price">${escapeHtml(priceVal > 0 ? fmtBRL(priceVal) : String(it.price))}</div>` : '';
