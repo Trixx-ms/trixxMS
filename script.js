@@ -114,8 +114,25 @@ async function applyContent() {
   }
 
   setText('heroEyebrow', c.hero?.eyebrow); setText('heroTitlePrefix', c.hero?.titlePrefix); setText('heroHighlight', c.hero?.highlight); setText('heroSubtitle', c.hero?.subtitle);
-  const primary = document.getElementById('heroPrimaryBtn'); if (primary && c.hero?.primaryButton) { primary.textContent = c.hero.primaryButton; primary.href = c.hero.primaryButtonUrl || '#solicitar'; }
-  const secondary = document.getElementById('heroSecondaryBtn'); if (secondary && c.hero?.secondaryButton) { secondary.textContent = c.hero.secondaryButton; secondary.href = c.hero.secondaryButtonUrl || '#servicos'; }
+  const primary = document.getElementById('heroPrimaryBtn');
+  if (primary && c.hero?.primaryButton) {
+    primary.textContent = c.hero.primaryButton;
+    if (primary.tagName === 'A') primary.href = c.hero.primaryButtonUrl || '#catalogo';
+  }
+  const secondary = document.getElementById('heroSecondaryBtn');
+  if (secondary) {
+    if (c.hero?.secondaryButton) secondary.textContent = c.hero.secondaryButton;
+    const action = c.hero?.secondaryAction || ((c.hero?.secondaryButtonUrl || '').includes('cart') ? 'cart' : 'link');
+    if (secondary.tagName === 'A') {
+      if (action === 'cart') { secondary.href = '#'; secondary.onclick = (e) => { e.preventDefault(); document.getElementById('cartTrigger')?.click(); }; }
+      else { secondary.onclick = null; secondary.href = c.hero?.secondaryButtonUrl || '#catalogo'; }
+    } else {
+      // button
+      secondary.onclick = (action === 'cart')
+        ? () => document.getElementById('cartTrigger')?.click()
+        : () => { const u = c.hero?.secondaryButtonUrl || '#catalogo'; if (u.startsWith('#')) { document.querySelector(u)?.scrollIntoView({behavior:'smooth'}); } else { window.location.href = u; } };
+    }
+  }
   const heroBg = c.hero?.backgroundImage || ''; const hero = document.querySelector('.hero');
   if (hero) { hero.style.backgroundImage = heroBg ? `linear-gradient(180deg, rgba(11,18,32,0.35), rgba(11,18,32,0.75)), url('${heroBg}')` : ''; hero.style.backgroundSize = heroBg ? 'cover' : ''; hero.style.backgroundPosition = heroBg ? 'center' : ''; }
 
@@ -129,11 +146,16 @@ async function applyContent() {
   setText('stat1Number', s1.number); setText('stat1Label', s1.label); setText('stat2Number', s2.number); setText('stat2Label', s2.label); setText('stat3Number', s3.number); setText('stat3Label', s3.label);
 
   renderChecklist(c.hero?.cardChecklist); renderAvatars(c.hero?.cardAvatars); renderFeatures(c.features); renderSocial(c.socialLinks); renderContact(c.contact);   renderRequestSection(c.requestSection);
-  // services section text
-  setText('servicesTitle', c.services?.title || c.services?.name || 'Nossos Servicos');
-  setText('servicesSubtitle', c.services?.subtitle || c.services?.text || 'Escolha o servico ideal para sua necessidade.');
+  // sections text
+  setText('featuresEyebrow', c.featuresSection?.eyebrow || 'Por que nos escolher');
+  setText('featuresTitle', c.featuresSection?.title || 'Atendimento que faz a diferenca');
+  setText('featuresSubtitle', c.featuresSection?.subtitle || 'Trabalhamos com foco em qualidade, prazo e confianca.');
+  setText('catalogEyebrow', c.servicesSection?.eyebrow || 'Catalogo');
+  setText('servicesTitle', c.servicesSection?.title || c.services?.title || c.services?.name || 'Nossos Servicos');
+  setText('servicesSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || c.services?.text || 'Escolha o servico ideal para sua necessidade.');
   const vis = c.visibility || {}; const toggleDisplay = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = (visible === false) ? 'none' : ''; };
-  toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresGrid', vis.features); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
+  toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresSection', vis.featuresSection !== false && vis.features !== false);
+  toggleDisplay('featuresGrid', vis.featuresGrid !== false); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
   setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
   applyIntroSettings(c);
   applySiteTabsConfig(c.siteTabs || []);
@@ -199,7 +221,11 @@ function applySiteTabsConfig(siteTabs) {
 function applyCardStyle(style) {
   const card = document.getElementById('heroCard'); if (!card) return;
   const s = { ...(window.CARD_STYLE_DEFAULTS || {}), ...(style || {}) };
-  card.style.background = `linear-gradient(180deg, ${s.backgroundStart}, ${s.backgroundEnd})`; card.style.borderColor = s.borderColor;
+  card.style.background = `linear-gradient(180deg, ${s.backgroundStart}, ${s.backgroundEnd})`;
+  card.style.borderColor = s.borderColor;
+  card.style.borderWidth = (Number(s.borderWidth) || 0) + 'px';
+  card.style.borderStyle = 'solid';
+  card.style.borderRadius = (Number(s.borderRadius) || 0) + 'px';
   const title = document.getElementById('heroCardTitle'); if (title) title.style.color = s.titleColor;
   const text = document.getElementById('heroCardText'); if (text) text.style.color = s.textColor;
   const status = document.getElementById('heroCardStatus'); if (status) { status.style.color = s.statusColor; status.style.background = s.statusBackground; status.style.borderColor = s.statusBorderColor; }

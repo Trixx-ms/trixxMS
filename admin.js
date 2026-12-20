@@ -835,6 +835,69 @@ async function bindImageUpload(inputId, targetInputId, previewImgId, opts = {}) 
   syncPreview();
 }
 
+function renderHeroStatsEditor() {
+  const wrap = document.getElementById("heroStatsEditor");
+  if (!wrap) return;
+  _content.hero = _content.hero || {};
+  const stats = Array.isArray(_content.hero.stats) ? _content.hero.stats.slice(0,3) : [];
+  while (stats.length < 3) stats.push({ id: uid(), number: "", label: "" });
+  _content.hero.stats = stats;
+  wrap.innerHTML = stats.map((s, i) => `
+    <label class="field"><span>Stat ${i+1} - Numero</span><input type="text" data-hero-stat-num="${i}" value="${escapeHtml(s.number || "")}"></label>
+    <label class="field"><span>Stat ${i+1} - Texto</span><input type="text" data-hero-stat-label="${i}" value="${escapeHtml(s.label || "")}"></label>
+  `).join("");
+  wrap.querySelectorAll("[data-hero-stat-num]").forEach(inp => inp.addEventListener("input", e => { const i=Number(e.target.dataset.heroStatNum); if (_content.hero.stats[i]) _content.hero.stats[i].number = e.target.value; }));
+  wrap.querySelectorAll("[data-hero-stat-label]").forEach(inp => inp.addEventListener("input", e => { const i=Number(e.target.dataset.heroStatLabel); if (_content.hero.stats[i]) _content.hero.stats[i].label = e.target.value; }));
+}
+
+function renderChecklistEditor() {
+  const wrap = document.getElementById("heroChecklistEditor");
+  if (!wrap) return;
+  _content.hero = _content.hero || {};
+  const list = Array.isArray(_content.hero.cardChecklist) ? _content.hero.cardChecklist : [];
+  if (!list.length) { wrap.innerHTML = '<div class="admin-empty">Nenhum item no checklist.</div>'; }
+  else {
+    wrap.innerHTML = list.map((item, i) => `
+      <div class="admin-item-card">
+        <div class="admin-item-card-top"><span class="admin-pill">Item ${i+1}</span></div>
+        <div class="admin-form-row">
+          <label class="field"><span>Texto</span><input type="text" data-check-text="${item.id}" value="${escapeHtml(item.text || "")}"></label>
+          <div class="field" style="max-width:140px;"><span>&nbsp;</span><button type="button" class="btn-danger btn-sm" data-check-del="${item.id}">Remover</button></div>
+        </div>
+      </div>`).join("");
+  }
+  wrap.querySelectorAll("[data-check-text]").forEach(inp => inp.addEventListener("input", e => {
+    const it = (_content.hero.cardChecklist || []).find(x => x.id === e.target.dataset.checkText); if (it) it.text = e.target.value;
+  }));
+  wrap.querySelectorAll("[data-check-del]").forEach(btn => btn.addEventListener("click", () => {
+    _content.hero.cardChecklist = (_content.hero.cardChecklist || []).filter(x => x.id !== btn.dataset.checkDel);
+    renderChecklistEditor();
+  }));
+}
+
+function renderFeaturesEditor() {
+  const wrap = document.getElementById("featuresEditor");
+  if (!wrap) return;
+  const list = Array.isArray(_content.features) ? _content.features : [];
+  if (!list.length) { wrap.innerHTML = '<div class="admin-empty">Nenhum card de destaque.</div>'; }
+  else {
+    wrap.innerHTML = list.map((f, i) => `
+      <div class="admin-item-card">
+        <div class="admin-item-card-top"><span class="admin-pill">Card ${i+1}</span></div>
+        <div class="admin-form-row">
+          <label class="field" style="max-width:140px;"><span>Icone</span><input type="text" data-feature-icon="${f.id}" value="${escapeHtml(f.icon || "")}"></label>
+          <label class="field"><span>Titulo</span><input type="text" data-feature-title="${f.id}" value="${escapeHtml(f.title || "")}"></label>
+        </div>
+        <label class="field"><span>Texto</span><textarea rows="2" data-feature-text="${f.id}">${escapeHtml(f.text || f.description || "")}</textarea></label>
+        <div class="admin-item-card-actions"><button type="button" class="btn-danger btn-sm" data-feature-del="${f.id}">Remover</button></div>
+      </div>`).join("");
+  }
+  wrap.querySelectorAll("[data-feature-icon]").forEach(inp => inp.addEventListener("input", e => { const it = (_content.features||[]).find(x=>x.id===e.target.dataset.featureIcon); if(it) it.icon = e.target.value; }));
+  wrap.querySelectorAll("[data-feature-title]").forEach(inp => inp.addEventListener("input", e => { const it = (_content.features||[]).find(x=>x.id===e.target.dataset.featureTitle); if(it) it.title = e.target.value; }));
+  wrap.querySelectorAll("[data-feature-text]").forEach(inp => inp.addEventListener("input", e => { const it = (_content.features||[]).find(x=>x.id===e.target.dataset.featureText); if(it) { it.text = e.target.value; it.description = e.target.value; } }));
+  wrap.querySelectorAll("[data-feature-del]").forEach(btn => btn.addEventListener("click", () => { _content.features = (_content.features||[]).filter(x=>x.id!==btn.dataset.featureDel); renderFeaturesEditor(); }));
+}
+
 function fillContentForm() {
   const c = _content || {};
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
@@ -848,22 +911,52 @@ function fillContentForm() {
   set('contentHeroHighlight', c.hero?.highlight || '');
   set('contentHeroSubtitle', c.hero?.subtitle || '');
   set('contentHeroPrimary', c.hero?.primaryButton || '');
+  set('contentHeroPrimaryUrl', c.hero?.primaryButtonUrl || '#catalogo');
   set('contentHeroSecondary', c.hero?.secondaryButton || '');
+  set('contentHeroSecondaryAction', c.hero?.secondaryAction || 'cart');
+  set('contentHeroSecondaryUrl', c.hero?.secondaryButtonUrl || '#catalogo');
   set('contentLogoUrl', c.brand?.logoUrl || '');
   set('contentLogoSize', c.brand?.logoSize || '');
   set('contentHeroBg', c.hero?.backgroundImage || '');
   set('contentIntroVideoUrl', c.intro?.videoUrl || '');
   set('contentIntroLoadingText', c.intro?.loadingText || '');
-setCheck('contentIntroEnabled', c.intro?.enabled !== false);
+  setCheck('contentIntroEnabled', c.intro?.enabled !== false);
   set('contentCtaTitle', c.contact?.ctaTitle || '');
   set('contentCtaButton', c.contact?.ctaButton || '');
   set('contentCtaText', c.contact?.ctaText || '');
   set('contentFooterCopyright', c.footer?.copyright || '');
   set('contentFooterNote', c.footer?.note || '');
+
+  const ccfg = c.checkout || {};
+  set('checkoutRequireName', ccfg.requireName === false ? 'false' : 'true');
+  set('checkoutAskContact', ccfg.askContact ? 'true' : 'false');
+  set('checkoutRequireContact', ccfg.requireContact ? 'true' : 'false');
+  set('checkoutNameLabel', ccfg.nameLabel || 'Nome');
+  set('checkoutNamePlaceholder', ccfg.namePlaceholder || 'Seu nome');
+  set('checkoutContactLabel', ccfg.contactLabel || 'WhatsApp / contato');
+  set('checkoutContactPlaceholder', ccfg.contactPlaceholder || '(00) 00000-0000');
+
+  set('contentHeroCardStatus', c.hero?.card?.status || '');
+  set('contentHeroCardTitle', c.hero?.card?.title || '');
+  set('contentHeroCardText', c.hero?.card?.text || '');
+  set('contentHeroCardFooter', c.hero?.card?.footer || '');
+  setCheck('contentShowHeroCard', c.visibility?.heroCard !== false);
+  setCheck('contentShowHeroStats', c.visibility?.stats !== false);
+  setCheck('contentShowFeaturesSection', c.visibility?.featuresSection !== false && c.visibility?.features !== false);
+  set('contentFeaturesEyebrow', c.featuresSection?.eyebrow || 'Por que nos escolher');
+  set('contentFeaturesTitle', c.featuresSection?.title || 'Atendimento que faz a diferenca');
+  set('contentFeaturesSubtitle', c.featuresSection?.subtitle || 'Trabalhamos com foco em qualidade, prazo e confianca.');
+  set('contentCatalogEyebrow', c.servicesSection?.eyebrow || 'Catalogo');
+  set('contentCatalogTitle', c.servicesSection?.title || c.services?.title || 'Nossos servicos');
+  set('contentCatalogSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || 'Escolha o servico ideal para sua necessidade.');
+  renderHeroStatsEditor();
+  renderChecklistEditor();
+  renderFeaturesEditor();
+  renderCouponsAdmin();
 }
 async function saveContentForm() {
   const v = (id) => document.getElementById(id)?.value ?? '';
-  _content.brand = _content.brand || {}; _content.meta = _content.meta || {}; _content.theme = _content.theme || {}; _content.hero = _content.hero || {}; _content.contact = _content.contact || {}; _content.footer = _content.footer || {}; _content.intro = _content.intro || {}; _content.intro = _content.intro || {};
+  _content.brand = _content.brand || {}; _content.meta = _content.meta || {}; _content.theme = _content.theme || {}; _content.hero = _content.hero || {}; _content.hero.card = _content.hero.card || {}; _content.contact = _content.contact || {}; _content.footer = _content.footer || {}; _content.intro = _content.intro || {}; _content.checkout = _content.checkout || {}; _content.visibility = _content.visibility || {}; _content.featuresSection = _content.featuresSection || {}; _content.servicesSection = _content.servicesSection || {};
   _content.brand.name = v('contentBrandName').trim();
   _content.meta.title = v('contentMetaTitle').trim();
   _content.theme.accent = v('contentAccent').trim();
@@ -873,22 +966,49 @@ async function saveContentForm() {
   _content.hero.highlight = v('contentHeroHighlight').trim();
   _content.hero.subtitle = v('contentHeroSubtitle').trim();
   _content.hero.primaryButton = v('contentHeroPrimary').trim();
+  _content.hero.primaryButtonUrl = v('contentHeroPrimaryUrl').trim() || '#catalogo';
   _content.hero.secondaryButton = v('contentHeroSecondary').trim();
+  _content.hero.secondaryAction = v('contentHeroSecondaryAction') === 'link' ? 'link' : 'cart';
+  _content.hero.secondaryButtonUrl = v('contentHeroSecondaryUrl').trim() || '#catalogo';
   _content.brand.logoUrl = v('contentLogoUrl').trim();
   _content.brand.logoSize = Number(v('contentLogoSize') || 0) || 0;
   _content.hero.backgroundImage = v('contentHeroBg').trim();
   _content.intro.videoUrl = v('contentIntroVideoUrl').trim();
   _content.intro.loadingText = v('contentIntroLoadingText').trim();
-_content.intro.enabled = !!document.getElementById('contentIntroEnabled')?.checked;
+  _content.intro.enabled = !!document.getElementById('contentIntroEnabled')?.checked;
   _content.contact.ctaTitle = v('contentCtaTitle').trim();
   _content.contact.ctaButton = v('contentCtaButton').trim();
   _content.contact.ctaText = v('contentCtaText').trim();
   _content.footer.copyright = v('contentFooterCopyright').trim();
   _content.footer.note = v('contentFooterNote').trim();
+
+  const askContact = v('checkoutAskContact') === 'true';
+  _content.checkout.requireName = v('checkoutRequireName') !== 'false';
+  _content.checkout.askContact = askContact;
+  _content.checkout.requireContact = askContact && v('checkoutRequireContact') === 'true';
+  _content.checkout.nameLabel = v('checkoutNameLabel').trim() || 'Nome';
+  _content.checkout.namePlaceholder = v('checkoutNamePlaceholder').trim() || 'Seu nome';
+  _content.checkout.contactLabel = v('checkoutContactLabel').trim() || 'WhatsApp / contato';
+  _content.checkout.contactPlaceholder = v('checkoutContactPlaceholder').trim() || '(00) 00000-0000';
+
+  _content.hero.card.status = v('contentHeroCardStatus').trim();
+  _content.hero.card.title = v('contentHeroCardTitle').trim();
+  _content.hero.card.text = v('contentHeroCardText').trim();
+  _content.hero.card.footer = v('contentHeroCardFooter').trim();
+  _content.visibility.heroCard = !!document.getElementById('contentShowHeroCard')?.checked;
+  _content.visibility.stats = !!document.getElementById('contentShowHeroStats')?.checked;
+  _content.visibility.featuresSection = !!document.getElementById('contentShowFeaturesSection')?.checked;
+  _content.visibility.features = _content.visibility.featuresSection;
+  _content.featuresSection.eyebrow = v('contentFeaturesEyebrow').trim();
+  _content.featuresSection.title = v('contentFeaturesTitle').trim();
+  _content.featuresSection.subtitle = v('contentFeaturesSubtitle').trim();
+  _content.servicesSection.eyebrow = v('contentCatalogEyebrow').trim();
+  _content.servicesSection.title = v('contentCatalogTitle').trim();
+  _content.servicesSection.subtitle = v('contentCatalogSubtitle').trim();
+
   try { await saveContent(_content); showToast('Conteudo salvo.', 'success'); syncBrand(); }
   catch (err) { console.error(err); showToast('Erro ao salvar conteudo.', 'error'); }
 }
-
 // ---- Reviews ----
 function renderReviewsAdmin() {
   const list = document.getElementById('reviewsAdminList'); if (!list) return;
@@ -1002,6 +1122,15 @@ function bindForms() {
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
+
+  document.getElementById('addChecklistItemBtn')?.addEventListener('click', () => {
+    _content.hero = _content.hero || {}; _content.hero.cardChecklist = Array.isArray(_content.hero.cardChecklist) ? _content.hero.cardChecklist : [];
+    _content.hero.cardChecklist.push({ id: uid(), text: '' }); renderChecklistEditor();
+  });
+  document.getElementById('addFeatureItemBtn')?.addEventListener('click', () => {
+    _content.features = Array.isArray(_content.features) ? _content.features : [];
+    _content.features.push({ id: uid(), icon: '✨', title: 'Novo destaque', text: '' }); renderFeaturesEditor();
+  });
 
   bindImageUpload('serviceImageFile', 'serviceImage', 'serviceImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });

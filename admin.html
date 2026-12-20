@@ -294,22 +294,85 @@
               <button type="button" class="btn-primary btn-sm" id="saveContentBtn">Salvar conteudo</button>
             </div>
           </div>
-          <div class="admin-form-grid">
-            <label class="field"><span>Nome da marca</span><input id="contentBrandName" type="text"></label>
-            <label class="field"><span>Titulo do site (aba do navegador)</span><input id="contentMetaTitle" type="text"></label>
-            <label class="field"><span>Cor de destaque (accent)</span><input id="contentAccent" type="text" placeholder="#4f8cff"></label>
-            <label class="field"><span>Cor de fundo</span><input id="contentBg" type="text" placeholder="#0b1220"></label>
-            <label class="field field-full"><span>Eyebrow (hero)</span><input id="contentHeroEyebrow" type="text"></label>
-            <label class="field"><span>Titulo (prefixo)</span><input id="contentHeroPrefix" type="text"></label>
-            <label class="field"><span>Titulo (destaque)</span><input id="contentHeroHighlight" type="text"></label>
-            <label class="field field-full"><span>Subtitulo (hero)</span><textarea id="contentHeroSubtitle" rows="3"></textarea></label>
-            <label class="field"><span>Texto botao principal</span><input id="contentHeroPrimary" type="text"></label>
-            <label class="field"><span>Texto botao secundario</span><input id="contentHeroSecondary" type="text"></label>
-            <label class="field field-full"><span>URL da logo (opcional)</span><input id="contentLogoUrl" type="url" placeholder="https://..."></label>
-            <label class="field"><span>Upload da logo</span><input id="contentLogoFile" type="file" accept="image/*"></label>
-            <label class="field"><span>Tamanho da logo (px)</span><input id="contentLogoSize" type="number" min="24" max="120" placeholder="42"></label>
-            <label class="field field-full"><span>Imagem de fundo do hero (URL)</span><input id="contentHeroBg" type="url" placeholder="https://..."></label>
-            <label class="field field-full"><span>Upload do fundo do hero</span><input id="contentHeroBgFile" type="file" accept="image/*"></label>
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Marca e aparencia</h3>
+            <div class="admin-form-grid">
+              <label class="field"><span>Nome da marca</span><input id="contentBrandName" type="text"></label>
+              <label class="field"><span>Titulo do site (aba do navegador)</span><input id="contentMetaTitle" type="text"></label>
+              <label class="field"><span>Cor de destaque (accent)</span><input id="contentAccent" type="text" placeholder="#4f8cff"></label>
+              <label class="field"><span>Cor de fundo</span><input id="contentBg" type="text" placeholder="#0b1220"></label>
+              <label class="field field-full"><span>URL da logo (opcional)</span><input id="contentLogoUrl" type="url" placeholder="https://..."></label>
+              <label class="field"><span>Upload da logo</span><input id="contentLogoFile" type="file" accept="image/*"></label>
+              <label class="field"><span>Tamanho da logo (px)</span><input id="contentLogoSize" type="number" min="24" max="120" placeholder="42"></label>
+            </div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Inicio (Hero)</h3>
+            <div class="admin-form-grid">
+              <label class="field field-full"><span>Eyebrow (linha pequena)</span><input id="contentHeroEyebrow" type="text"></label>
+              <label class="field"><span>Titulo (prefixo)</span><input id="contentHeroPrefix" type="text"></label>
+              <label class="field"><span>Titulo (destaque)</span><input id="contentHeroHighlight" type="text"></label>
+              <label class="field field-full"><span>Subtitulo</span><textarea id="contentHeroSubtitle" rows="3"></textarea></label>
+              <label class="field"><span>Texto botao principal</span><input id="contentHeroPrimary" type="text"></label>
+              <label class="field"><span>Link botao principal</span><input id="contentHeroPrimaryUrl" type="text" placeholder="#catalogo"></label>
+              <label class="field"><span>Texto botao secundario</span><input id="contentHeroSecondary" type="text"></label>
+              <label class="field"><span>Acao botao secundario</span>
+                <select id="contentHeroSecondaryAction">
+                  <option value="cart">Abrir carrinho</option>
+                  <option value="link">Abrir link/ancora</option>
+                </select>
+              </label>
+              <label class="field field-full"><span>Link botao secundario (se usar link)</span><input id="contentHeroSecondaryUrl" type="text" placeholder="#catalogo"></label>
+              <label class="field field-full"><span>Imagem de fundo do hero (URL)</span><input id="contentHeroBg" type="url" placeholder="https://..."></label>
+              <label class="field field-full"><span>Upload do fundo do hero</span><input id="contentHeroBgFile" type="file" accept="image/*"></label>
+            </div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Stats do inicio (3 blocos)</h3>
+            <div id="heroStatsEditor" class="admin-form-grid"></div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Card do hero</h3>
+            <div class="admin-form-grid">
+              <label class="field field-check"><input id="contentShowHeroCard" type="checkbox" checked> <span>Mostrar card do hero</span></label>
+              <label class="field field-check"><input id="contentShowHeroStats" type="checkbox" checked> <span>Mostrar stats do hero</span></label>
+              <label class="field"><span>Status (texto)</span><input id="contentHeroCardStatus" type="text"></label>
+              <label class="field"><span>Titulo do card</span><input id="contentHeroCardTitle" type="text"></label>
+              <label class="field field-full"><span>Texto do card</span><textarea id="contentHeroCardText" rows="3"></textarea></label>
+              <label class="field"><span>Rodape do card</span><input id="contentHeroCardFooter" type="text"></label>
+            </div>
+            <div style="margin-top:12px;">
+              <p class="admin-pane-title">Checklist do card</p>
+              <div id="heroChecklistEditor" class="admin-items-list"></div>
+              <button type="button" class="btn-secondary btn-sm" id="addChecklistItemBtn" style="margin-top:8px;">+ Item do checklist</button>
+            </div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Secao "Destaques" (inicio)</h3>
+            <div class="admin-form-grid">
+              <label class="field field-check"><input id="contentShowFeaturesSection" type="checkbox" checked> <span>Mostrar secao de destaques</span></label>
+              <label class="field"><span>Eyebrow</span><input id="contentFeaturesEyebrow" type="text"></label>
+              <label class="field"><span>Titulo</span><input id="contentFeaturesTitle" type="text"></label>
+              <label class="field field-full"><span>Subtitulo</span><textarea id="contentFeaturesSubtitle" rows="2"></textarea></label>
+            </div>
+            <div style="margin-top:12px;">
+              <p class="admin-pane-title">Cards de destaque</p>
+              <div id="featuresEditor" class="admin-items-list"></div>
+              <button type="button" class="btn-secondary btn-sm" id="addFeatureItemBtn" style="margin-top:8px;">+ Card de destaque</button>
+            </div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Secao Catalogo (texto)</h3>
+            <div class="admin-form-grid">
+              <label class="field"><span>Eyebrow</span><input id="contentCatalogEyebrow" type="text"></label>
+              <label class="field"><span>Titulo</span><input id="contentCatalogTitle" type="text"></label>
+              <label class="field field-full"><span>Subtitulo</span><textarea id="contentCatalogSubtitle" rows="2"></textarea></label>
+            </div>
           </div>
           <div class="admin-subsection">
             <h3 class="admin-pane-title">Intro / carregamento</h3>
@@ -444,6 +507,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=4"></script>
+  <script src="admin.js?v=5"></script>
 </body>
 </html>

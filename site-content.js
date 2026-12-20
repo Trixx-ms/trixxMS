@@ -10,6 +10,8 @@
     backgroundStart: '#182742',
     backgroundEnd: '#121d31',
     borderColor: '#2a3c58',
+    borderWidth: 1,
+    borderRadius: 22,
     statusColor: '#86efac',
     statusBackground: '#1b3a31',
     statusBorderColor: '#2f6b50',
@@ -42,9 +44,10 @@
       highlight: 'voce',
       subtitle: 'Oferecemos solucoes profissionais com atendimento rapido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.',
       primaryButton: 'Ver conteudo',
-      primaryButtonUrl: '#customTabPanels',
+      primaryButtonUrl: '#catalogo',
       secondaryButton: 'Abrir carrinho',
-      secondaryButtonUrl: '#customTabPanels',
+      secondaryAction: 'cart',
+      secondaryButtonUrl: '#catalogo',
       backgroundImage: '',
       card: {
         status: 'Atendimento ativo',
@@ -71,12 +74,18 @@
       ]
     },
     features: [
-      { id: uid(), icon: '⚡', title: 'Agilidade', description: 'Resposta rápida e processos simples para voce nao perder tempo.' },
-      { id: uid(), icon: '🛡️', title: 'Confiança', description: 'Transparência em cada etapa, do orcamento à entrega final.' },
-      { id: uid(), icon: '🎯', title: 'Personalizado', description: 'Soluções pensadas para a sua necessidade real.' },
-      { id: uid(), icon: '💬', title: 'Suporte', description: 'Acompanhamento próximo para tirar dúvidas quando voce precisar.' }
+      { id: uid(), icon: '⚡', title: 'Agilidade', text: 'Resposta rapida e processos simples para voce nao perder tempo.' },
+      { id: uid(), icon: '🤝', title: 'Confianca', text: 'Transparencia em cada etapa, do orcamento a entrega final.' },
+      { id: uid(), icon: '🎯', title: 'Personalizado', text: 'Solucoes pensadas para a sua necessidade real.' },
+      { id: uid(), icon: '💬', title: 'Suporte', text: 'Acompanhamento proximo para tirar duvidas quando voce precisar.' }
     ],
+    featuresSection: {
+      eyebrow: 'Por que nos escolher',
+      title: 'Atendimento que faz a diferenca',
+      subtitle: 'Trabalhamos com foco em qualidade, prazo e confianca.'
+    },
     servicesSection: {
+      eyebrow: 'Catalogo',
       title: 'Nossos servicos',
       subtitle: 'Escolha o servico ideal para sua necessidade'
     },
