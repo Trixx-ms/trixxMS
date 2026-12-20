@@ -45,11 +45,15 @@ function normalizeContent(c) {
 }
 
 async function loadServices() {
+  let remote = null;
   if (window.Store) {
-    try { const d = await window.Store.getServices(); return Array.isArray(d) ? d : []; } catch (e) { console.warn('Store.getServices falhou, usando localStorage', e); }
+    try { const d = await window.Store.getServices(); if (Array.isArray(d)) remote = d; } catch (e) { console.warn('Store.getServices falhou, usando localStorage', e); }
   }
-  const d = loadJSON(SERVICES_KEY, null);
-  return Array.isArray(d) ? d : (window.DEFAULT_SERVICES_FALLBACK || []);
+  const local = loadJSON(SERVICES_KEY, null);
+  if (Array.isArray(remote) && remote.length) return remote;
+  if (Array.isArray(local)) return local;
+  if (Array.isArray(remote)) return remote;
+  return (window.DEFAULT_SERVICES_FALLBACK || []);
 }
 async function saveService(service) {
   if (window.Store && window.Store.isReady()) { try { return await window.Store.saveService(service); } catch(e) { console.warn('Store.saveService falhou, usando localStorage', e); } }
@@ -60,7 +64,22 @@ async function deleteService(id) {
   const list = (await loadServices()).filter(s => s.id !== id); saveJSON(SERVICES_KEY, list);
 }
 
-async function loadOrders() { if (window.Store && window.Store.isReady()) { try { const d = await window.Store.getOrders(); return Array.isArray(d) ? d : []; } catch (e) { console.warn(e); } } const d = loadJSON(ORDERS_KEY, []); return Array.isArray(d) ? d : []; }
+async function loadOrders() {
+  let remote = null;
+  if (window.Store && window.Store.isReady()) {
+    try { const d = await window.Store.getOrders(); if (Array.isArray(d)) remote = d; } catch (e) { console.warn('Store.getOrders falhou, usando localStorage', e); }
+  }
+  const local = loadJSON(ORDERS_KEY, []);
+  const localArr = Array.isArray(local) ? local : [];
+  if (Array.isArray(remote)) {
+    // merge (remote + local-only) to avoid hiding local demo/test orders
+    const seen = new Set(remote.map(o => o && o.id));
+    const merged = remote.slice();
+    localArr.forEach(o => { if (o && !seen.has(o.id)) merged.push(o); });
+    return merged;
+  }
+  return localArr;
+}
 async function saveOrder(order) {
   if (window.Store && window.Store.isReady()) { try { return await window.Store.saveOrder(order); } catch(e) { console.warn('Store.saveOrder falhou, usando localStorage', e); } }
   const list = loadJSON(ORDERS_KEY, []); const arr = Array.isArray(list) ? list : []; const idx = arr.findIndex(o => o.id === order.id); const next = { ...order };
@@ -154,6 +173,12 @@ function syncBrand() {
   const n = document.getElementById('adminBrandName'); if (n) n.textContent = name;
   const m = document.getElementById('adminBrandMark'); if (m) m.textContent = mark;
   const chip = document.getElementById('adminUserChip'); if (chip) chip.textContent = 'admin';
+  const note = document.getElementById('adminModeNote');
+  if (note) {
+    const fbReady = !!(window.Store && window.Store.isReady && window.Store.isReady());
+    if (!fbReady) { note.style.display = ''; note.textContent = 'Modo local/demo ativo: dados salvos neste navegador (localStorage).'; }
+    else { note.style.display = ''; note.textContent = 'Firebase ativo. Se permissao falhar, o painel usa fallback local.'; }
+  }
 }
 
 function renderKpis() {
@@ -365,7 +390,7 @@ function renderTabsPageList() {
   const tabs = Array.isArray(_content?.customTabs) ? _content.customTabs : [];
   if (!tabs.length) { wrap.innerHTML = '<div class="admin-empty">Nenhuma aba. Clique em "+ Nova aba".</div>'; return; }
   wrap.innerHTML = tabs.map((t, i) => `<button type="button" class="tabs-page-item ${i===_selectedTabIndex?'active':''}" data-tab-index="${i}"><span class="tabs-page-item-name">${escapeHtml(t.name || 'Aba')}</span><span class="tabs-page-item-meta">${(t.blocks||[]).length} blocos</span></button>`).join('');
-  wrap.querySelectorAll('[data-tab-index]').forEach(btn => btn.addEventListener('click', () => { _selectedTabIndex = Number(btn.getAttribute('data-tab-index')); _selectedBlockIndex = -1; renderTabsEditor(); }));
+  wrap.querySelectorAll('[data-tab-index]').forEach(btn => btn.addEventListener('click', () => { syncTabMetaFromInputs(); _selectedTabIndex = Number(btn.getAttribute('data-tab-index')); _selectedBlockIndex = -1; renderTabsEditor(); }));
 }
 function fillTabMetaFields() {
   const t = getSelectedTab();
@@ -495,17 +520,44 @@ async function addTab() {
   fillStoreTabSelect(); renderTabsEditor(); showToast('Aba criada (salve para publicar).', 'success');
 }
 async function saveTabs() {
-  // sync meta fields
-  const t = getSelectedTab();
-  if (t) { t.name = document.getElementById('tabNameInput')?.value.trim() || t.name; t.slug = slugify(t.name); t.backgroundImage = document.getElementById('tabBgInput')?.value.trim() || ''; }
+  syncTabMetaFromInputs();
   try { await saveContent(_content); renderTabsPageList(); fillStoreTabSelect(); showToast('Abas salvas.', 'success'); }
   catch (err) { console.error(err); showToast('Erro ao salvar abas.', 'error'); }
 }
 function slugify(name) { return String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'aba'; }
+async function deleteSelectedTab() {
+  const t = getSelectedTab();
+  if (!t) { showToast('Nenhuma aba selecionada.', 'error'); return; }
+  if (!confirm(`Excluir a aba "${t.name || 'Aba'}"?`)) return;
+  _content.customTabs = (_content.customTabs || []).filter((_, i) => i !== _selectedTabIndex);
+  if (_selectedTabIndex >= _content.customTabs.length) _selectedTabIndex = Math.max(0, _content.customTabs.length - 1);
+  _selectedBlockIndex = -1;
+  try {
+    await saveContent(_content);
+    renderTabsEditor();
+    fillStoreTabSelect();
+    showToast('Aba excluida.', 'success');
+  } catch (e) {
+    console.error(e);
+    showToast('Erro ao excluir aba.', 'error');
+  }
+}
+function syncTabMetaFromInputs() {
+  const t = getSelectedTab(); if (!t) return;
+  t.name = document.getElementById('tabNameInput')?.value.trim() || t.name || 'Aba';
+  t.slug = slugify(t.name);
+  t.backgroundImage = document.getElementById('tabBgInput')?.value.trim() || '';
+}
 function bindTabsEditor() {
   document.getElementById('addTabBtn')?.addEventListener('click', addTab);
   document.getElementById('saveTabsBtn')?.addEventListener('click', saveTabs);
-  document.getElementById('tabNameInput')?.addEventListener('input', (e) => { const t = getSelectedTab(); if (t) { t.name = e.target.value; const active = document.querySelector('.tabs-page-item.active .tabs-page-item-name'); if (active) active.textContent = t.name || 'Aba'; } });
+  document.getElementById('deleteTabBtn')?.addEventListener('click', deleteSelectedTab);
+  document.getElementById('tabNameInput')?.addEventListener('input', (e) => {
+    const t = getSelectedTab(); if (!t) return;
+    t.name = e.target.value;
+    const active = document.querySelector('.tabs-page-item.active .tabs-page-item-name');
+    if (active) active.textContent = t.name || 'Aba';
+  });
   document.getElementById('tabBgInput')?.addEventListener('input', (e) => { const t = getSelectedTab(); if (t) t.backgroundImage = e.target.value; });
   document.querySelectorAll('[data-add-block]').forEach(btn => btn.addEventListener('click', () => addBlock(btn.getAttribute('data-add-block'))));
 }

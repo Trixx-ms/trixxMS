@@ -1,4 +1,4 @@
-/* ========== Base / Theme ========== */
+﻿/* ========== Base / Theme ========== */
 :root {
   --bg: #0b1220;
   --bg-soft: #101a2e;
@@ -1344,12 +1344,29 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .search-field input:focus, .filter-field select:focus { outline:none; border-color:#4f8cff; box-shadow:0 0 0 3px rgba(79,140,255,.12); }
 .filter-field select { padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#121c2f; color:#fff; font:inherit; font-size:14px; min-width:190px; }
 
+/* Admin mode note */
+.admin-mode-note { margin-top:8px; color:#9fb0c7; font-size:12px; }
+
 /* Toast (site) */
 .toast-root { position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:10px; z-index:9999; pointer-events:none; }
 .toast { pointer-events:auto; background:#18253a; color:#fff; border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:12px 14px; font-size:13px; font-weight:600; box-shadow:0 10px 24px rgba(0,0,0,.28); opacity:0; transform:translateY(8px); transition:.2s ease; max-width:min(320px, calc(100vw - 32px)); }
 .toast.show { opacity:1; transform:translateY(0); }
 .toast-success { border-color:rgba(34,197,94,.28); }
 .toast-error { border-color:rgba(239,68,68,.28); }
+
+/* Public catalog refresh (marketplace dark) */
+.services-grid { align-items:stretch; }
+.service-card { background:linear-gradient(180deg,#18243a,#121c2f); border:1px solid rgba(255,255,255,.07); border-radius:16px; padding:18px; box-shadow:0 10px 24px rgba(0,0,0,.18); }
+.service-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.service-category { display:inline-flex; padding:5px 9px; border-radius:999px; background:#1a2940; color:#9fc1ff; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; }
+.service-price { color:#86efac; font-size:14px; font-weight:800; white-space:nowrap; }
+.service-icon-wrap { width:42px; height:42px; border-radius:12px; background:rgba(79,140,255,.12); border:1px solid rgba(79,140,255,.2); display:flex; align-items:center; justify-content:center; margin-bottom:12px; }
+.service-icon { font-size:20px; }
+.service-name { margin-bottom:8px; }
+.service-desc { min-height:44px; }
+.service-card-actions { margin-top:auto; padding-top:14px; display:flex; gap:8px; }
+.catalog-toolbar { background:#111a2b; border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:12px; }
+.section-head-row { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 
 @media (max-width: 700px) {
   .catalog-toolbar { flex-direction:column; align-items:stretch; }

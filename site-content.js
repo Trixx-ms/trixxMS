@@ -24,21 +24,21 @@
   };
 
   const DEFAULT_SITE_CONTENT = {
-    meta: { title: 'Minha Empresa - Serviços Profissionais' },
+    meta: { title: 'Minha Empresa - Servicos Profissionais' },
     brand: {
       name: 'Minha Empresa',
-      tagline: 'Soluções simples para o seu dia a dia',
+      tagline: 'Solucoes simples para o seu dia a dia',
       searchPlaceholder: '',
       logoUrl: ''
     },
     hero: {
-      eyebrow: 'Qualidade e confiança',
-      titlePrefix: 'Serviços feitos para ',
-      highlight: 'você',
-      subtitle: 'Oferecemos soluções profissionais com atendimento rápido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.',
-      primaryButton: 'Solicitar serviço',
+      eyebrow: 'Qualidade e confianca',
+      titlePrefix: 'Servicos feitos para ',
+      highlight: 'voce',
+      subtitle: 'Oferecemos solucoes profissionais com atendimento rapido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.',
+      primaryButton: 'Solicitar servico',
       primaryButtonUrl: '#solicitar',
-      secondaryButton: 'Ver serviços',
+      secondaryButton: 'Ver servicos',
       secondaryButtonUrl: '#servicos',
       backgroundImage: '',
       card: {
@@ -51,7 +51,7 @@
       },
       cardChecklist: [
         { id: uid(), icon: '✓', iconImage: '', text: 'Orçamento sem compromisso' },
-        { id: uid(), icon: '✓', iconImage: '', text: 'Comunicação clara' },
+        { id: uid(), icon: '✓', iconImage: '', text: 'Comunicacao clara' },
         { id: uid(), icon: '✓', iconImage: '', text: 'Entrega no prazo' }
       ],
       cardAvatars: [
@@ -62,36 +62,36 @@
       stats: [
         { id: uid(), number: '100+', label: 'Clientes atendidos' },
         { id: uid(), number: '24h', label: 'Tempo de resposta' },
-        { id: uid(), number: '5★', label: 'Avaliação média' }
+        { id: uid(), number: '5★', label: 'Avaliacao media' }
       ]
     },
     features: [
-      { id: uid(), icon: '⚡', title: 'Agilidade', description: 'Resposta rápida e processos simples para você não perder tempo.' },
-      { id: uid(), icon: '🛡️', title: 'Confiança', description: 'Transparência em cada etapa, do orçamento à entrega final.' },
+      { id: uid(), icon: '⚡', title: 'Agilidade', description: 'Resposta rápida e processos simples para voce nao perder tempo.' },
+      { id: uid(), icon: '🛡️', title: 'Confiança', description: 'Transparência em cada etapa, do orcamento à entrega final.' },
       { id: uid(), icon: '🎯', title: 'Personalizado', description: 'Soluções pensadas para a sua necessidade real.' },
-      { id: uid(), icon: '💬', title: 'Suporte', description: 'Acompanhamento próximo para tirar dúvidas quando você precisar.' }
+      { id: uid(), icon: '💬', title: 'Suporte', description: 'Acompanhamento próximo para tirar dúvidas quando voce precisar.' }
     ],
     servicesSection: {
-      title: 'Nossos serviços',
-      subtitle: 'Escolha o serviço ideal para sua necessidade'
+      title: 'Nossos servicos',
+      subtitle: 'Escolha o servico ideal para sua necessidade'
     },
     requestSection: {
-      title: 'Solicite um serviço',
-      subtitle: 'Preencha as informações abaixo e nossa equipe retornará o mais rápido possível.',
-      button: 'Enviar solicitação'
+      title: 'Solicite um servico',
+      subtitle: 'Preencha as informações abaixo e nossa equipe retornará o mais rapido possível.',
+      button: 'Enviar solicitacao'
     },
     requestFields: [
       { id: uid(), key: 'name', label: 'Nome completo', type: 'text', placeholder: 'Seu nome', required: true, enabled: true },
       { id: uid(), key: 'phone', label: 'WhatsApp / Telefone', type: 'tel', placeholder: '(00) 00000-0000', required: true, enabled: true },
       { id: uid(), key: 'email', label: 'E-mail', type: 'email', placeholder: 'voce@exemplo.com', required: false, enabled: true },
-      { id: uid(), key: 'service', label: 'Serviço desejado', type: 'service', placeholder: '', required: true, enabled: true },
-      { id: uid(), key: 'details', label: 'Descrição / detalhes', type: 'textarea', placeholder: 'Descreva o que você precisa, prazos, referências, etc.', required: true, enabled: true },
-      { id: uid(), key: 'deadline', label: 'Prazo desejado', type: 'text', placeholder: 'Ex: até sexta-feira / urgente / sem prazo', required: false, enabled: true }
+      { id: uid(), key: 'service', label: 'Servico desejado', type: 'service', placeholder: '', required: true, enabled: true },
+      { id: uid(), key: 'details', label: 'Descricao / detalhes', type: 'textarea', placeholder: 'Descreva o que voce precisa, prazos, referências, etc.', required: true, enabled: true },
+      { id: uid(), key: 'deadline', label: 'Prazo desejado', type: 'text', placeholder: 'Ex: ate sexta-feira / urgente / sem prazo', required: false, enabled: true }
     ],
     adminOrderColumns: [
       { id: uid(), key: 'id', label: 'Pedido' },
       { id: uid(), key: 'name', label: 'Cliente' },
-      { id: uid(), key: 'service', label: 'Serviço' },
+      { id: uid(), key: 'service', label: 'Servico' },
       { id: uid(), key: 'createdAt', label: 'Data' },
       { id: uid(), key: 'status', label: 'Status' }
     ],
@@ -101,11 +101,11 @@
       channels: [
         { id: uid(), network: 'whatsapp', icon: '📱', label: 'WhatsApp', value: '(00) 00000-0000' },
         { id: uid(), network: 'email', icon: '✉️', label: 'E-mail', value: 'contato@suaempresa.com' },
-        { id: uid(), network: 'hours', icon: '🕒', label: 'Horário', value: 'Seg a Sex, 9h às 18h' }
+        { id: uid(), network: 'hours', icon: '🕒', label: 'Horario', value: 'Seg a Sex, 9h às 18h' }
       ],
       ctaTitle: 'Pronto para começar?',
-      ctaText: 'Faça sua solicitação em poucos minutos e receba um retorno da nossa equipe.',
-      ctaButton: 'Solicitar serviço'
+      ctaText: 'Faça sua solicitacao em poucos minutos e receba um retorno da nossa equipe.',
+      ctaButton: 'Solicitar servico'
     },
     socialLinks: [
       { id: uid(), network: 'instagram', icon: '📸', label: 'Instagram', url: 'https://instagram.com/' },
@@ -113,7 +113,7 @@
       { id: uid(), network: 'whatsapp', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/5500000000000' }
     ],
     reviews: [
-      { id: uid(), userName: 'Cliente satisfeito', rating: 5, text: 'Ótimo serviço, entrega rápida!' },
+      { id: uid(), userName: 'Cliente satisfeito', rating: 5, text: 'Ótimo servico, entrega rápida!' },
       { id: uid(), userName: 'Maria S.', rating: 4, text: 'Bom custo-benefício' }
     ],
     visibility: {
@@ -126,10 +126,10 @@
     },
     footer: {
       copyright: '© 2026 Minha Empresa. Todos os direitos reservados.',
-      note: 'Feito com dedicação.',
+      note: 'Feito com dedicacao.',
       links: [
         { id: uid(), label: 'Início', url: '#inicio' },
-        { id: uid(), label: 'Serviços', url: '#servicos' },
+        { id: uid(), label: 'Servicos', url: '#servicos' },
         { id: uid(), label: 'Contato', url: '#contato' }
       ]
     },

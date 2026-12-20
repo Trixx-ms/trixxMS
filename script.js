@@ -7,14 +7,7 @@ function uid() { return 'id_' + Math.random().toString(36).slice(2, 10) + Date.n
 function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function setText(id, value) { const el = document.getElementById(id); if (!el) return; if (value === undefined || value === null || value === '') return; el.textContent = value; }
 
-async function loadServices() {
-  if (window.Store) { const data = await window.Store.getServices(); return Array.isArray(data) ? data : []; }
-  const data = loadJSON(SERVICES_KEY, null);
-  if (Array.isArray(data)) return data;
-  const seeded = (window.DEFAULT_SERVICES_FALLBACK || defaultServices());
-  if (!window.Store || !window.Store.isReady()) saveJSON(SERVICES_KEY, seeded);
-  return seeded;
-}
+
 function defaultServices() {
   return [
     { id: uid(), name: 'Consultoria', description: 'Analise personalizada para entender sua necessidade e indicar a melhor solucao.', price: 'A partir de R$ 150', tag: 'Popular', icon: '💡' },
@@ -87,8 +80,8 @@ async function applyContent() {
 
   renderChecklist(c.hero?.cardChecklist); renderAvatars(c.hero?.cardAvatars); renderFeatures(c.features); renderSocial(c.socialLinks); renderContact(c.contact);   renderRequestSection(c.requestSection);
   // services section text
-  setText('servicesTitle', c.services?.title);
-  setText('servicesSubtitle', c.services?.subtitle);
+  setText('servicesTitle', c.services?.title || c.services?.name || 'Nossos Servicos');
+  setText('servicesSubtitle', c.services?.subtitle || c.services?.text || 'Escolha o servico ideal para sua necessidade.');
   const vis = c.visibility || {}; const toggleDisplay = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = (visible === false) ? 'none' : ''; };
   toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresGrid', vis.features); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
   setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
