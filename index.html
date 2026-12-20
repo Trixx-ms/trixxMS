@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <!-- Intro / Loading Video -->
@@ -51,6 +51,7 @@
       <nav class="main-nav" id="mainNav" aria-label="Navegacao principal">
         <div class="nav-tabs" id="navTabs">
           <button class="nav-tab active" data-tab="inicio">Inicio</button>
+          <button class="nav-tab" data-tab="perfil">Meu perfil</button>
           <!-- abas personalizadas entram aqui -->
         </div>
         <div class="nav-actions">
@@ -172,6 +173,146 @@
         </div>
       </div>
     </section>
+    <!-- TAB: Perfil do comprador (mesmo site) -->
+    <section class="tab-panel" id="tab-perfil" data-tab-panel="perfil">
+      <section class="section profile-page-section">
+        <div class="container">
+          <div class="section-head section-head-row">
+            <div>
+              <p class="eyebrow">Área do cliente</p>
+              <h2 class="section-title">Meu perfil</h2>
+              <p class="section-subtitle">Salve seus dados para agilizar a compra. Sem senha: use RA e dígito para entrar.</p>
+            </div>
+          </div>
+
+          <div class="profile-layout">
+            <div class="card-surface profile-card-main">
+              <div class="profile-tabs">
+                <button type="button" class="profile-tab" id="profileModeLogin">Entrar com RA</button>
+                <button type="button" class="profile-tab active" id="profileModeRegister">Criar / editar perfil</button>
+              </div>
+
+              <div class="profile-note">
+                <strong>Personalizável a qualquer hora.</strong> Você pode editar seus dados, adicionar campos extras e usar o perfil no checkout.
+                O login não usa senha, só <strong>RA</strong> + <strong>Dígito</strong>.
+              </div>
+
+              <form id="profileLoginForm" class="profile-pane" style="display:none;" novalidate>
+                <div class="form-grid profile-form-grid">
+                  <label class="field">
+                    <span>RA <span class="req">*</span></span>
+                    <input id="profileLoginRa" type="text" placeholder="Ex.: 108452319" autocomplete="off">
+                  </label>
+                  <label class="field">
+                    <span>Dígito <span class="req">*</span></span>
+                    <input id="profileLoginDigit" type="text" placeholder="Ex.: 7" autocomplete="off">
+                  </label>
+                </div>
+                <p class="form-feedback" id="profileLoginFeedback" aria-live="polite"></p>
+                <div class="profile-actions">
+                  <button type="submit" class="btn-primary">Entrar</button>
+                  <button type="button" class="btn-secondary" id="profileGoRegisterBtn">Criar perfil</button>
+                </div>
+              </form>
+
+              <form id="profileForm" class="profile-pane" novalidate>
+                <div class="profile-form-section">
+                  <div class="profile-form-section-head">
+                    <h3>Identificação</h3>
+                    <p>Dados principais para identificar o comprador.</p>
+                  </div>
+                  <div class="form-grid profile-form-grid">
+                    <label class="field field-span-2">
+                      <span>Nome completo <span class="req">*</span></span>
+                      <input id="profileName" type="text" placeholder="Seu nome completo" autocomplete="name">
+                    </label>
+                    <label class="field">
+                      <span>RA <span class="req">*</span></span>
+                      <input id="profileRa" type="text" placeholder="Ex.: 108452319" autocomplete="off">
+                    </label>
+                    <label class="field">
+                      <span>Dígito <span class="req">*</span></span>
+                      <input id="profileDigit" type="text" placeholder="Ex.: 7" autocomplete="off">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="profile-form-section">
+                  <div class="profile-form-section-head">
+                    <h3>Contato</h3>
+                    <p>Canais para confirmação e comunicação sobre a compra.</p>
+                  </div>
+                  <div class="form-grid profile-form-grid">
+                    <label class="field">
+                      <span>E-mail <span class="muted-inline">(opcional)</span></span>
+                      <input id="profileEmail" type="email" placeholder="seuemail@exemplo.com" autocomplete="email">
+                    </label>
+                    <label class="field">
+                      <span>WhatsApp / Telefone <span class="muted-inline">(opcional)</span></span>
+                      <input id="profilePhone" type="tel" placeholder="(00) 00000-0000" autocomplete="tel">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="profile-form-section">
+                  <div class="profile-form-section-head">
+                    <h3>Dados para compra</h3>
+                    <p>Informações úteis para checkout e entrega.</p>
+                  </div>
+                  <div class="form-grid profile-form-grid">
+                    <label class="field">
+                      <span>CPF / Documento <span class="muted-inline">(opcional)</span></span>
+                      <input id="profileDocument" type="text" placeholder="000.000.000-00">
+                    </label>
+                    <label class="field">
+                      <span>CEP <span class="muted-inline">(opcional)</span></span>
+                      <input id="profileCep" type="text" placeholder="00000-000" autocomplete="postal-code">
+                    </label>
+                    <label class="field field-span-2">
+                      <span>Endereço de entrega <span class="muted-inline">(opcional)</span></span>
+                      <textarea id="profileAddress" rows="3" placeholder="Rua, número, bairro, complemento, cidade/UF" autocomplete="street-address"></textarea>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="profile-form-section">
+                  <div class="profile-form-section-head profile-form-section-head-row">
+                    <div>
+                      <h3>Campos personalizados</h3>
+                      <p>Adicione informações extras (turma, curso, observações etc.).</p>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" id="addProfileCustomFieldBtn">+ Adicionar campo</button>
+                  </div>
+                  <div id="profileCustomFields" class="profile-custom-fields"></div>
+                </div>
+
+                <p class="form-feedback" id="profileFeedback" aria-live="polite"></p>
+                <div class="profile-actions">
+                  <button type="submit" class="btn-primary">Salvar perfil</button>
+                  <button type="button" class="btn-secondary" id="profileUseForCheckoutBtn">Usar no carrinho</button>
+                  <button type="button" class="btn-ghost" id="profileClearBtn">Limpar dados</button>
+                </div>
+              </form>
+            </div>
+
+            <aside class="card-surface profile-summary-card">
+              <div class="profile-summary-top">
+                <div class="profile-avatar" id="profileAvatar">C</div>
+                <div>
+                  <p class="eyebrow" style="margin-bottom:4px;">Resumo</p>
+                  <h3 id="profileSummaryName">Seu perfil</h3>
+                  <p class="profile-summary-sub" id="profileSummaryStatus">Preencha seus dados para agilizar a compra.</p>
+                </div>
+              </div>
+              <div class="profile-summary-list" id="profileSummaryList"></div>
+              <div class="profile-summary-note">
+                <strong>Dica:</strong> ao finalizar o pedido no carrinho, o nome/contato podem ser preenchidos automaticamente com este perfil.
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </section>
     <!-- Custom tabs container (rendered by JS) -->
     <div id="customTabPanels"></div>
   </main>
@@ -234,6 +375,13 @@
         </div>
 
         <div class="checkout-box">
+          <div class="checkout-profile-hint">
+            <div>
+              <strong>Perfil do comprador</strong>
+              <p id="checkoutProfileHintText">Use seu perfil para preencher os dados automaticamente.</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="useProfileInCheckoutBtn">Usar meu perfil</button>
+          </div>
           <div id="checkoutNameField">
             <label class="field" for="buyerId">
               <span id="buyerNameLabel">Nome <span class="req" id="buyerNameReq">*</span></span>
@@ -351,6 +499,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=2"></script>
   <script src="firebase-store.js?v=2"></script>
-  <script src="script.js?v=18"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>

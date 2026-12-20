@@ -1,5 +1,4 @@
 // ========== Admin Panel (compact rebuild) ==========
-const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 
 function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); if (!raw) return fallback; return JSON.parse(raw); } catch (e) { return fallback; } }
@@ -63,7 +62,8 @@ function normalizeContent(c) {
     };
   }).filter(Boolean) : [];
   const fixedDefaults = [
-    { id: "inicio", label: "Inicio", enabled: true }
+    { id: "inicio", label: "Inicio", enabled: true },
+    { id: "perfil", label: "Meu perfil", enabled: true }
   ];
   const src = Array.isArray(c.siteTabs) ? c.siteTabs : [];
   c.siteTabs = fixedDefaults.map(d => {
@@ -73,57 +73,56 @@ function normalizeContent(c) {
   return c;
 }
 
-async function loadServices() {
-  let remote = null;
-  if (window.Store) {
-    try { const d = await window.Store.getServices(); if (Array.isArray(d)) remote = d; } catch (e) { console.warn('Store.getServices falhou, usando localStorage', e); }
-  }
-  const local = loadJSON(SERVICES_KEY, null);
-  if (Array.isArray(remote) && remote.length) return remote;
-  if (Array.isArray(local)) return local;
-  if (Array.isArray(remote)) return remote;
-  return (window.DEFAULT_SERVICES_FALLBACK || []);
-}
-async function saveService(service) {
-  if (window.Store && window.Store.isReady()) { try { return await window.Store.saveService(service); } catch(e) { console.warn('Store.saveService falhou, usando localStorage', e); } }
-  const list = await loadServices(); const idx = list.findIndex(s => s.id === service.id); if (idx >= 0) list[idx] = service; else list.push(service); saveJSON(SERVICES_KEY, list); return service;
-}
-async function deleteService(id) {
-  if (window.Store && window.Store.isReady()) { try { return await window.Store.deleteService(id); } catch(e) { console.warn('Store.deleteService falhou, usando localStorage', e); } }
-  const list = (await loadServices()).filter(s => s.id !== id); saveJSON(SERVICES_KEY, list);
-}
+
 
 async function loadOrders() {
   let remote = null;
   if (window.Store && window.Store.isReady()) {
     try { const d = await window.Store.getOrders(); if (Array.isArray(d)) remote = d; } catch (e) { console.warn('Store.getOrders falhou, usando localStorage', e); }
   }
-  const local = loadJSON(ORDERS_KEY, []);
-  const localArr = Array.isArray(local) ? local : [];
   if (Array.isArray(remote)) {
-    // merge (remote + local-only) to avoid hiding local demo/test orders
-    const seen = new Set(remote.map(o => o && o.id));
-    const merged = remote.slice();
-    localArr.forEach(o => { if (o && !seen.has(o.id)) merged.push(o); });
-    return merged;
+    // quando Store/Firebase está ativo, remoto é a fonte da verdade
+    saveJSON(ORDERS_KEY, remote);
+    return remote;
   }
-  return localArr;
+  const local = loadJSON(ORDERS_KEY, []);
+  return Array.isArray(local) ? local : [];
 }
 async function saveOrder(order) {
-  if (window.Store && window.Store.isReady()) { try { return await window.Store.saveOrder(order); } catch(e) { console.warn('Store.saveOrder falhou, usando localStorage', e); } }
-  const list = loadJSON(ORDERS_KEY, []); const arr = Array.isArray(list) ? list : []; const idx = arr.findIndex(o => o.id === order.id); const next = { ...order };
-  if (idx >= 0) arr[idx] = { ...arr[idx], ...next }; else arr.unshift(next); saveJSON(ORDERS_KEY, arr); return next;
+  if (window.Store && window.Store.isReady()) {
+    try {
+      const saved = await window.Store.saveOrder(order);
+      const list = loadJSON(ORDERS_KEY, []);
+      const arr = Array.isArray(list) ? list : [];
+      const idx = arr.findIndex(o => o && o.id === (saved?.id || order.id));
+      const next = { ...(idx >= 0 ? arr[idx] : {}), ...(saved || order) };
+      if (idx >= 0) arr[idx] = { ...arr[idx], ...next }; else arr.unshift(next);
+      saveJSON(ORDERS_KEY, arr);
+      return saved || next;
+    } catch(e) { console.warn('Store.saveOrder falhou, usando localStorage', e); }
+  }
+  const list = loadJSON(ORDERS_KEY, []);
+  const arr = Array.isArray(list) ? list : [];
+  const idx = arr.findIndex(o => o && o.id === order.id);
+  const next = { ...order };
+  if (idx >= 0) arr[idx] = { ...arr[idx], ...next }; else arr.unshift(next);
+  saveJSON(ORDERS_KEY, arr);
+  return next;
 }
 async function deleteOrder(id) {
-  if (window.Store && window.Store.isReady()) { try { return await window.Store.deleteOrder(id); } catch(e) { console.warn('Store.deleteOrder falhou, usando localStorage', e); } }
-  const list = loadJSON(ORDERS_KEY, []); const arr = Array.isArray(list) ? list : []; saveJSON(ORDERS_KEY, arr.filter(o => o.id !== id));
+  if (window.Store && window.Store.isReady()) {
+    try { await window.Store.deleteOrder(id); }
+    catch(e) { console.warn('Store.deleteOrder falhou, removendo cache local mesmo assim', e); }
+  }
+  // remove sempre do cache local para nao "ressuscitar" no merge
+  const list = loadJSON(ORDERS_KEY, []);
+  const arr = Array.isArray(list) ? list : [];
+  saveJSON(ORDERS_KEY, arr.filter(o => o && o.id !== id));
 }
 
 // ---- State ----
 let _content = null;
-let _services = [];
 let _orders = [];
-let _editingServiceId = null;
 let _editingStoreItemId = null;
 
 let _selectedTabIndex = 0;
@@ -168,7 +167,6 @@ function showAdminSection(sectionId) {
   document.querySelectorAll('.admin-tab[data-section]').forEach(btn => { btn.classList.toggle('active', btn.getAttribute('data-section') === sectionId); });
   // refresh section-specific bits
   if (sectionId === 'sectionOrders') renderOrders();
-  if (sectionId === 'sectionServices') renderServicesAdmin();
   if (sectionId === 'sectionStore') { fillStoreTabSelect(); renderStoreItemsAdmin(); }
   if (sectionId === 'sectionCoupons') renderCouponsAdmin();
   if (sectionId === 'sectionTabs') renderTabsEditor();
@@ -186,11 +184,9 @@ function bindSectionNav() {
 async function renderAll() {
   try {
     _content = await loadContent();
-    _services = await loadServices();
     _orders = await loadOrders();
     renderKpis();
     renderOrders();
-    renderServicesAdmin();
     fillStoreTabSelect();
     renderStoreItemsAdmin();
     renderCouponsAdmin();
@@ -307,74 +303,6 @@ function bindOrdersFilters() {
     renderOrders();
   }));
 }
-
-// ---- Services admin ----
-function renderServicesAdmin() {
-  const list = document.getElementById('servicesAdminList'); if (!list) return;
-  if (!_services.length) { list.innerHTML = '<div class="admin-empty">Nenhum servico cadastrado.</div>'; return; }
-  list.innerHTML = _services.map(s => `
-    <div class="admin-item-card">
-      <div class="admin-item-card-top">
-        <span class="admin-pill">${escapeHtml(s.category || s.tag || 'Servico')}</span>
-        <span class="admin-price">${escapeHtml(s.price || '')}</span>
-      </div>
-      <div class="admin-item-card-title">${escapeHtml(s.icon || '•')} ${escapeHtml(s.name || '')}</div>
-      <p class="admin-item-card-desc">${escapeHtml(s.description || '')}</p>
-      <div class="admin-item-card-actions">
-        <button type="button" class="btn-secondary btn-sm" data-edit-service="${escapeHtml(s.id)}">Editar</button>
-        <button type="button" class="btn-danger btn-sm" data-delete-service="${escapeHtml(s.id)}">Excluir</button>
-      </div>
-    </div>`).join('');
-  list.querySelectorAll('[data-edit-service]').forEach(btn => btn.addEventListener('click', () => startEditService(btn.getAttribute('data-edit-service'))));
-  list.querySelectorAll('[data-delete-service]').forEach(btn => btn.addEventListener('click', () => handleDeleteService(btn.getAttribute('data-delete-service'))));
-}
-function startEditService(id) {
-  const s = _services.find(x => x.id === id); if (!s) return;
-  _editingServiceId = id;
-  document.getElementById('serviceId').value = s.id;
-  document.getElementById('serviceName').value = s.name || '';
-  document.getElementById('serviceTag').value = s.category || s.tag || '';
-  document.getElementById('servicePrice').value = s.price || '';
-  document.getElementById('serviceIcon').value = s.icon || '';
-  document.getElementById('serviceDescription').value = s.description || '';
-  const img = document.getElementById('serviceImage'); if (img) img.value = s.image || '';
-  const h = document.getElementById('serviceImageHeight'); if (h) h.value = s.imageHeight || '';
-  const fit = document.getElementById('serviceImageFit'); if (fit) fit.value = s.imageFit || 'cover';
-  const prev = document.getElementById('serviceImagePreview'); if (prev) { if (s.image) { prev.src = s.image; prev.style.display=''; } else { prev.removeAttribute('src'); prev.style.display='none'; } }
-  document.getElementById('serviceSubmitBtn').textContent = 'Salvar servico';
-  document.getElementById('serviceCancelBtn').style.display = '';
-}
-function resetServiceForm() {
-  _editingServiceId = null;
-  ['serviceId','serviceName','serviceTag','servicePrice','serviceIcon','serviceDescription','serviceImage','serviceImageHeight'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  const fit = document.getElementById('serviceImageFit'); if (fit) fit.value = 'cover';
-  const prev = document.getElementById('serviceImagePreview'); if (prev) { prev.removeAttribute('src'); prev.style.display='none'; }
-  const file = document.getElementById('serviceImageFile'); if (file) file.value = '';
-  const btn = document.getElementById('serviceSubmitBtn'); if (btn) btn.textContent = 'Adicionar servico';
-  const cancel = document.getElementById('serviceCancelBtn'); if (cancel) cancel.style.display = 'none';
-}
-async function handleServiceSubmit(e) {
-  e.preventDefault();
-  const name = document.getElementById('serviceName').value.trim();
-  if (!name) return;
-  const imageHeight = Number(document.getElementById('serviceImageHeight')?.value || 0) || 0;
-  const imageFit = document.getElementById('serviceImageFit')?.value || 'cover';
-  const service = {
-    id: _editingServiceId || uid(),
-    name,
-    category: document.getElementById('serviceTag').value.trim(),
-    tag: document.getElementById('serviceTag').value.trim(),
-    price: document.getElementById('servicePrice').value.trim(),
-    icon: document.getElementById('serviceIcon').value.trim() || '💡',
-    description: document.getElementById('serviceDescription').value.trim(),
-    image: document.getElementById('serviceImage')?.value.trim() || '',
-    imageHeight,
-    imageFit
-  };
-  try { await saveService(service); _services = await loadServices(); renderServicesAdmin(); resetServiceForm(); showToast('Servico salvo.', 'success'); }
-  catch (err) { console.error(err); showToast('Erro ao salvar servico.', 'error'); }
-}
-async function handleDeleteService(id) { if (!confirm('Excluir este servico?')) return; try { await deleteService(id); _services = await loadServices(); renderServicesAdmin(); if (_editingServiceId === id) resetServiceForm(); showToast('Servico excluido.', 'success'); } catch (err) { console.error(err); showToast('Erro ao excluir.', 'error'); } }
 
 // ---- Store items admin ----
 function fillStoreTabSelect() {
@@ -683,7 +611,10 @@ async function addTab() {
   scheduleTabsSave(200);
 }
 function normalizeFixedTabs() {
-  const defaults = [{ id: "inicio", label: "Inicio", enabled: true }];
+  const defaults = [
+    { id: "inicio", label: "Inicio", enabled: true },
+    { id: "perfil", label: "Meu perfil", enabled: true }
+  ];
   const src = Array.isArray(_content.siteTabs) ? _content.siteTabs : [];
   const ordered = [];
   (Array.isArray(src) ? src : []).forEach(t => {
@@ -1221,9 +1152,8 @@ async function handleDeleteCoupon(id) {
 }
 
 function bindForms() {
-  const sf = document.getElementById('serviceForm'); if (sf) sf.addEventListener('submit', handleServiceSubmit);
-  document.getElementById('serviceCancelBtn')?.addEventListener('click', resetServiceForm);
   const stf = document.getElementById('storeItemForm'); if (stf) stf.addEventListener('submit', handleStoreItemSubmit);
+
   document.getElementById('storeItemCancelBtn')?.addEventListener('click', resetStoreItemForm);
 
   const cf = document.getElementById('couponForm'); if (cf) cf.addEventListener('submit', handleCouponSubmit);
@@ -1249,7 +1179,6 @@ function bindForms() {
     showToast('Estilo do card restaurado.', 'success');
     scheduleContentSave(200);
   });
-  bindImageUpload('serviceImageFile', 'serviceImage', 'serviceImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('contentLogoFile', 'contentLogoUrl', null, { maxDim: 600, maxBytes: 700000, quality: 0.9 });
   bindImageUpload('contentHeroBgFile', 'contentHeroBg', null, { maxDim: 1800, maxBytes: 2500000 });

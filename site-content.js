@@ -165,7 +165,8 @@
     ],
     // Fixed site tabs (can be renamed/reordered/enabled)
     siteTabs: [
-      { id: 'inicio', label: 'Inicio', enabled: true }
+      { id: 'inicio', label: 'Inicio', enabled: true },
+      { id: 'perfil', label: 'Meu perfil', enabled: true }
     ],
     // Custom tabs created by admin (content tabs)
     customTabs: [

@@ -41,41 +41,76 @@
   }
 
   // ---------- services ----------
+  function normalizeService(s, i = 0) {
+    return {
+      id: s?.id || uid(),
+      name: s?.name || '',
+      description: s?.description || '',
+      price: s?.price || '',
+      tag: s?.tag || s?.category || '',
+      category: s?.category || s?.tag || '',
+      icon: s?.icon || '',
+      image: s?.image || '',
+      imageHeight: Number(s?.imageHeight || 0) || 0,
+      imageFit: s?.imageFit || 'cover',
+      sortOrder: s?.sortOrder ?? i
+    };
+  }
+
   async function getServices() {
     if (!db) {
       const data = loadJSON(LS.services, null);
-      return Array.isArray(data) ? data : [];
+      return Array.isArray(data) ? data.map((s, i) => normalizeService(s, i)) : [];
     }
     const snap = await db.collection('services').orderBy('sortOrder', 'asc').get().catch(async () => {
       // fallback if no index/order field issues
       return await db.collection('services').get();
     });
-    return snap.docs.map((d, i) => {
-      const s = d.data() || {};
-      return { id: d.id, name: s.name || '', description: s.description || '', price: s.price || '', tag: s.tag || '', icon: s.icon || '', sortOrder: s.sortOrder ?? i };
-    }).sort((a,b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return snap.docs.map((d, i) => normalizeService({ id: d.id, ...(d.data() || {}) }, i))
+      .sort((a,b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   }
   async function saveServices(services) {
-    if (!db) { saveJSON(LS.services, services); return services; }
-    const list = (Array.isArray(services) ? services : []).map((s, i) => ({
-      id: s.id || uid(),
-      name: s.name || '',
-      description: s.description || '',
-      price: s.price || '',
-      tag: s.tag || '',
-      icon: s.icon || '',
-      sortOrder: i
-    }));
+    if (!db) { const list = (Array.isArray(services)?services:[]).map((s,i)=>normalizeService(s,i)); saveJSON(LS.services, list); return list; }
+    const list = (Array.isArray(services) ? services : []).map((s, i) => normalizeService(s, i));
     const existing = await db.collection('services').get();
     const keep = new Set(list.map(s => s.id));
     const batch = db.batch();
     existing.docs.forEach(doc => { if (!keep.has(doc.id)) batch.delete(doc.ref); });
     list.forEach(s => {
       const ref = db.collection('services').doc(s.id);
-      batch.set(ref, { name: s.name, description: s.description, price: s.price, tag: s.tag, icon: s.icon, sortOrder: s.sortOrder }, { merge: true });
+      const { id, ...data } = s;
+      batch.set(ref, data, { merge: true });
     });
     await batch.commit();
     return list;
+  }
+  async function saveService(service) {
+    const s = normalizeService(service, 9999);
+    if (!db) {
+      const list = await getServices();
+      const idx = list.findIndex(x => x.id === s.id);
+      if (idx >= 0) list[idx] = { ...list[idx], ...s }; else list.push(s);
+      saveJSON(LS.services, list.map((x,i)=>normalizeService(x,i)));
+      return s;
+    }
+    const ref = db.collection('services').doc(s.id);
+    const snap = await ref.get();
+    const payload = { ...s };
+    if (!snap.exists && (payload.sortOrder == null || payload.sortOrder === 9999)) {
+      const existing = await db.collection('services').get();
+      payload.sortOrder = existing.size;
+    }
+    const { id, ...data } = payload;
+    await ref.set(data, { merge: true });
+    return { id, ...data };
+  }
+  async function deleteService(id) {
+    if (!db) {
+      const list = (await getServices()).filter(s => s.id !== id);
+      saveJSON(LS.services, list.map((x,i)=>normalizeService(x,i)));
+      return;
+    }
+    await db.collection('services').doc(id).delete();
   }
 
   // ---------- orders ----------
@@ -223,7 +258,7 @@
     configured,
     isReady,
     getContent, saveContent, resetContent,
-    getServices, saveServices,
+    getServices, saveServices, saveService, deleteService,
     getOrders, createOrder, updateOrder, saveOrder, deleteOrder,
     getSettings, saveSettings,
     getSession, signIn, signOut, onAuthChange

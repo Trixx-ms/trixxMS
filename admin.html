@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="admin.css?v=2">
+  <link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -64,7 +64,7 @@
 
       <nav class="admin-tabs" aria-label="Secoes do painel">
         <button type="button" class="admin-tab active" data-section="sectionOrders">Pedidos</button>
-        <button type="button" class="admin-tab" data-section="sectionServices">Servicos</button>
+
         <button type="button" class="admin-tab" data-section="sectionStore">Itens a venda</button>
         <button type="button" class="admin-tab" data-section="sectionCoupons">Cupons</button>
         <button type="button" class="admin-tab" data-section="sectionTabs">Abas do site</button>
@@ -100,42 +100,6 @@
           </div>
         </section>
 
-        <section class="admin-card admin-section" id="sectionServices" style="display:none;">
-          <div class="admin-card-bar">
-            <div>
-              <h2 class="admin-card-title">Servicos do catalogo</h2>
-              <p class="admin-subtitle">Cadastre e edite os servicos exibidos no catalogo do site.</p>
-            </div>
-          </div>
-          <div class="admin-split">
-            <div class="admin-pane">
-              <h3 class="admin-pane-title">Novo servico / editar</h3>
-              <form id="serviceForm" class="admin-form">
-                <input type="hidden" id="serviceId">
-                <label class="field"><span>Nome</span><input id="serviceName" type="text" required></label>
-                <label class="field"><span>Categoria</span><input id="serviceTag" type="text" placeholder="Ex: Plataformas"></label>
-                <label class="field"><span>Preco</span><input id="servicePrice" type="text" placeholder="Ex: R$ 29,90"></label>
-                <label class="field"><span>Icone (emoji)</span><input id="serviceIcon" type="text" placeholder="Ex: 💡"></label>
-                <label class="field"><span>Imagem do servico (URL)</span><input id="serviceImage" type="url" placeholder="https://..."></label>
-                <label class="field"><span>Upload de imagem (arquivo)</span><input id="serviceImageFile" type="file" accept="image/*"></label>
-                <div class="field"><span>Preview da imagem</span><div class="admin-image-preview"><img id="serviceImagePreview" alt="Preview" style="display:none; max-width:100%; max-height:180px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
-                <div class="admin-form-row">
-                  <label class="field"><span>Altura da imagem (px)</span><input id="serviceImageHeight" type="number" min="80" max="800" placeholder="Ex: 180"></label>
-                  <label class="field"><span>Ajuste da imagem</span><select id="serviceImageFit"><option value="cover">Cobrir (cover)</option><option value="contain">Conter (contain)</option></select></label>
-                </div>
-                <label class="field"><span>Descricao</span><textarea id="serviceDescription" rows="3" placeholder="Descreva o servico"></textarea></label>
-                <div class="admin-form-actions">
-                  <button type="submit" class="btn-primary" id="serviceSubmitBtn">Adicionar servico</button>
-                  <button type="button" class="btn-secondary" id="serviceCancelBtn" style="display:none;">Cancelar</button>
-                </div>
-              </form>
-            </div>
-            <div class="admin-pane">
-              <h3 class="admin-pane-title">Servicos cadastrados</h3>
-              <div id="servicesAdminList" class="admin-items-list"></div>
-            </div>
-          </div>
-        </section>
 
         <section class="admin-card admin-section" id="sectionStore" style="display:none;">
           <div class="admin-card-bar">
@@ -442,6 +406,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=14"></script>
+  <script src="admin.js?v=15"></script>
 </body>
 </html>
