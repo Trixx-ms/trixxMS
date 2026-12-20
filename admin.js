@@ -125,7 +125,7 @@ let _services = [];
 let _orders = [];
 let _editingServiceId = null;
 let _editingStoreItemId = null;
-let _editingReviewId = null;
+
 let _selectedTabIndex = 0;
 let _selectedBlockIndex = -1;
 let _currentSection = 'sectionOrders';
@@ -248,8 +248,13 @@ function renderOrders() {
     const itemsHtml = items.length
       ? `<div class="admin-row-note"><strong>Itens:</strong> ${items.map(it => `${escapeHtml(String(it.quantity || 1))}x ${escapeHtml(it.name || 'Item')}`).join(', ')}</div>`
       : '';
+    const fmtMoney = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return '-';
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
     const moneyHtml = (details.totalValue != null)
-      ? `<div class="admin-row-note">Subtotal: ${escapeHtml(String(details.subtotal ?? '-'))} | Desc: ${escapeHtml(String(details.discount ?? 0))} | Total: ${escapeHtml(String(details.totalValue ?? '-'))}${details.couponCode ? ` | Cupom: ${escapeHtml(details.couponCode)}` : ''}</div>`
+      ? `<div class="admin-row-note">Subtotal: ${escapeHtml(fmtMoney(details.subtotal))} | Desc: ${escapeHtml(fmtMoney(details.discount || 0))} | Total: ${escapeHtml(fmtMoney(details.totalValue))}${details.couponCode ? ` | Cupom: ${escapeHtml(details.couponCode)}` : ''}</div>`
       : '';
     const note = o.notes ? `<div class="admin-row-note">${escapeHtml(o.notes)}</div>` : '';
     return `<tr>
@@ -1061,18 +1066,19 @@ function renderCouponsAdmin() {
   const list = document.getElementById("couponsAdminList");
   if (!list) return;
   const items = Array.isArray(_content?.coupons) ? _content.coupons : [];
-  if (!items.length) { list.innerHTML = "<div class=\"admin-empty\">Nenhum cupom cadastrado.</div>"; return; }
+  if (!items.length) { list.innerHTML = "<div class=\"admin-empty\">Nenhum cupom cadastrado. Crie um cupom para usar no carrinho.</div>"; return; }
   list.innerHTML = items.map(cp => {
-    const typeLabel = cp.type === "fixed" ? "R$" : "%";
-    const val = cp.type === "fixed" ? `R$ ${Number(cp.value||0).toFixed(2)}` : `${Number(cp.value||0)}%`;
-    const min = Number(cp.minSubtotal||0) > 0 ? `Min: R$ ${Number(cp.minSubtotal).toFixed(2)}` : "Sem minimo";
+    const isFixed = cp.type === "fixed";
+    const val = isFixed ? `R$ ${Number(cp.value||0).toFixed(2)}` : `${Number(cp.value||0)}%`;
+    const min = Number(cp.minSubtotal||0) > 0 ? `Minimo: R$ ${Number(cp.minSubtotal).toFixed(2)}` : "Sem valor minimo";
     const status = cp.active === false ? "Inativo" : "Ativo";
+    const statusClass = cp.active === false ? "is-danger" : "is-ok";
     return `<div class="admin-item-card">
       <div class="admin-item-card-top">
         <span class="admin-pill">${escapeHtml(cp.code || "CUPOM")}</span>
         <span class="admin-price">${escapeHtml(val)}</span>
       </div>
-      <div class="admin-item-card-title">${escapeHtml(status)} • ${escapeHtml(typeLabel)}</div>
+      <div class="admin-item-card-title"><span class="status-badge ${statusClass}">${escapeHtml(status)}</span> <span class="admin-muted" style="margin-left:8px;">${isFixed ? "Valor fixo" : "Percentual"}</span></div>
       <p class="admin-item-card-desc">${escapeHtml(min)}</p>
       <div class="admin-item-card-actions">
         <button type="button" class="btn-secondary btn-sm" data-edit-coupon="${escapeHtml(cp.id)}">Editar</button>
@@ -1083,7 +1089,6 @@ function renderCouponsAdmin() {
   list.querySelectorAll("[data-edit-coupon]").forEach(btn => btn.addEventListener("click", () => startEditCoupon(btn.getAttribute("data-edit-coupon"))));
   list.querySelectorAll("[data-delete-coupon]").forEach(btn => btn.addEventListener("click", () => handleDeleteCoupon(btn.getAttribute("data-delete-coupon"))));
 }
-
 function startEditCoupon(id) {
   const cp = (_content.coupons || []).find(x => x.id === id);
   if (!cp) return;

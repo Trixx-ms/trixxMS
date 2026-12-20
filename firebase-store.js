@@ -98,11 +98,12 @@
     });
   }
   async function createOrder(payload) {
+    const now = new Date().toISOString();
     const order = {
-      id: makeOrderId(),
+      id: (payload && payload.id) ? String(payload.id) : makeOrderId(),
       ...payload,
-      status: 'pendente',
-      createdAt: new Date().toISOString()
+      status: (payload && payload.status) ? payload.status : 'pendente',
+      createdAt: (payload && payload.createdAt) ? payload.createdAt : now
     };
     if (!db) {
       const orders = loadJSON(LS.orders, []);
@@ -115,8 +116,8 @@
       data: rest,
       status,
       createdAt,
-      updatedAt: createdAt
-    });
+      updatedAt: updatedAt || createdAt
+    }, { merge: true });
     return order;
   }
   async function updateOrder(id, patch) {
@@ -132,12 +133,34 @@
     const snap = await ref.get();
     if (!snap.exists) return null;
     const cur = snap.data() || {};
-    const merged = { ...(cur.data || {}), ...patch };
-    const status = patch.status || cur.status || 'pendente';
+    const merged = { ...(cur.data || {}), ...(patch || {}) };
+    const status = (patch && patch.status) || cur.status || 'pendente';
     const updatedAt = new Date().toISOString();
     delete merged.id; delete merged.status; delete merged.createdAt; delete merged.updatedAt;
     await ref.set({ data: merged, status, updatedAt }, { merge: true });
     return { ...merged, id, status, createdAt: cur.createdAt, updatedAt };
+  }
+  async function saveOrder(order) {
+    if (!order) return null;
+    const id = order.id || makeOrderId();
+    if (!db) {
+      const orders = loadJSON(LS.orders, []);
+      const idx = orders.findIndex(o => o.id === id);
+      const merged = { ...(idx >= 0 ? orders[idx] : {}), ...order, id, updatedAt: new Date().toISOString() };
+      if (idx >= 0) orders[idx] = merged; else orders.unshift(merged);
+      saveJSON(LS.orders, orders);
+      return merged;
+    }
+    const ref = db.collection('orders').doc(id);
+    const snap = await ref.get();
+    const cur = snap.exists ? (snap.data() || {}) : {};
+    const curData = cur.data || {};
+    const { id: _id, status, createdAt, updatedAt, ...rest } = { ...curData, ...order, id };
+    const nextStatus = status || order.status || cur.status || 'pendente';
+    const nextCreatedAt = createdAt || order.createdAt || cur.createdAt || new Date().toISOString();
+    const nextUpdatedAt = new Date().toISOString();
+    await ref.set({ data: rest, status: nextStatus, createdAt: nextCreatedAt, updatedAt: nextUpdatedAt }, { merge: true });
+    return { ...rest, id, status: nextStatus, createdAt: nextCreatedAt, updatedAt: nextUpdatedAt };
   }
   async function deleteOrder(id) {
     if (!db) {
@@ -201,7 +224,7 @@
     isReady,
     getContent, saveContent, resetContent,
     getServices, saveServices,
-    getOrders, createOrder, updateOrder, deleteOrder,
+    getOrders, createOrder, updateOrder, saveOrder, deleteOrder,
     getSettings, saveSettings,
     getSession, signIn, signOut, onAuthChange
   };

@@ -590,7 +590,6 @@ function renderServices() {
   grid.querySelectorAll('[data-inc]').forEach(btn => btn.addEventListener('click', () => addToCart(btn.getAttribute('data-inc'))));
   grid.querySelectorAll('[data-dec]').forEach(btn => btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-dec'))));
   grid.querySelectorAll('[data-details]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.getAttribute('data-details'), 'details')));
-  grid.querySelectorAll('[data-reviews]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.getAttribute('data-reviews'), 'reviews')));
 }
 
 function buildServiceCard(service) {
@@ -637,8 +636,6 @@ function buildServiceCard(service) {
       <p class="card-desc">${desc}</p>
       <div class="card-secondary-actions">
         <button type="button" class="link-action" data-details="${escapeHtml(id)}">Ver detalhes</button>
-        <span class="action-sep" aria-hidden="true">•</span>
-        <button type="button" class="link-action" data-reviews="${escapeHtml(id)}">${escapeHtml(reviewsLabel)}</button>
       </div>
       ${actionHtml}
     </article>`;
@@ -979,7 +976,7 @@ function handleCheckout() {
         customerName: order.buyer,
         customerPhone: order.contact,
         customerEmail: '',
-        notes: `Pedido ${order.id} | Itens: ${itemsSummary} | Cupom: ${order.couponCode || '-'} | Desconto: ${fmtBRL(order.discount)} | Total: ${fmtBRL(order.totalValue)}`,
+        notes: `Pedido ${order.id} | Cliente: ${order.buyer}${order.contact ? ` | Contato: ${order.contact}` : ''} | Itens: ${itemsSummary} | Cupom: ${order.couponCode || '-'} | Desconto: ${fmtBRL(order.discount)} | Total: ${fmtBRL(order.totalValue)}`,
         details: {
           orderId: order.id,
           buyer: order.buyer,
