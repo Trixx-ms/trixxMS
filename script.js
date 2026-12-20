@@ -965,29 +965,35 @@ function handleCheckout() {
     localStorage.setItem(CATALOG_ORDERS_KEY, JSON.stringify(next.slice(0, 30)));
   } catch {}
 
-  // also create site order records (one per item) so admin orders can see them
+  // create a single grouped order record for admin (one group per checkout)
   (async () => {
-    for (const item of order.items) {
-      try {
-        const lineDiscount = pricing.subtotal > 0 ? (pricing.discount * (item.subtotal / pricing.subtotal)) : 0;
-        const lineTotal = Math.max(0, item.subtotal - lineDiscount);
-        await createOrder({
-          id: uid(),
-          createdAt: order.createdAt.toISOString(),
-          status: 'pendente',
-          type: 'catalog',
-          serviceName: `Catalogo: ${item.name}`,
-          itemName: item.name,
-          itemPrice: fmtBRL(item.price),
-          quantity: item.quantity,
-          customerName: order.buyer,
-          customerPhone: order.contact,
-          customerEmail: '',
-          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)} | Cupom: ${order.couponCode || '-'} | Desconto pedido: ${fmtBRL(order.discount)} | Total pedido: ${fmtBRL(order.totalValue)}`,
-          details: { orderId: order.id, buyer: order.buyer, contact: order.contact, category: item.category, quantity: item.quantity, unitPrice: item.price, subtotal: item.subtotal, couponCode: order.couponCode, orderDiscount: order.discount, orderSubtotal: order.subtotal, lineDiscount, lineTotal, totalOrderValue: order.totalValue, source: 'catalog-cart' }
-        });
-      } catch (e) { console.warn('Falha ao registrar pedido do catalogo no admin', e); }
-    }
+    try {
+      const itemsSummary = order.items.map(i => `${i.quantity}x ${i.name}`).join(', ');
+      await createOrder({
+        id: uid(),
+        createdAt: order.createdAt.toISOString(),
+        status: 'pendente',
+        type: 'catalog_cart',
+        serviceName: `Pedido (${order.totalQty} ${order.totalQty === 1 ? 'item' : 'itens'})`,
+        itemName: itemsSummary,
+        customerName: order.buyer,
+        customerPhone: order.contact,
+        customerEmail: '',
+        notes: `Pedido ${order.id} | Itens: ${itemsSummary} | Cupom: ${order.couponCode || '-'} | Desconto: ${fmtBRL(order.discount)} | Total: ${fmtBRL(order.totalValue)}`,
+        details: {
+          orderId: order.id,
+          buyer: order.buyer,
+          contact: order.contact,
+          items: order.items,
+          totalQty: order.totalQty,
+          subtotal: order.subtotal,
+          discount: order.discount,
+          couponCode: order.couponCode,
+          totalValue: order.totalValue,
+          source: 'catalog-cart'
+        }
+      });
+    } catch (e) { console.warn('Falha ao registrar pedido do catalogo no admin', e); }
   })();
 
   showSuccessModal(order);

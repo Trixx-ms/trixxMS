@@ -69,13 +69,13 @@
       </div>
 
       <!-- Nav tabs (admin sections) -->
-      <nav class="admin-tabs" aria-label="Secoes do painel">
+            <nav class="admin-tabs" aria-label="Secoes do painel">
         <button type="button" class="admin-tab active" data-section="sectionOrders">Pedidos</button>
         <button type="button" class="admin-tab" data-section="sectionServices">Servicos</button>
         <button type="button" class="admin-tab" data-section="sectionStore">Itens a venda</button>
+        <button type="button" class="admin-tab" data-section="sectionCoupons">Cupons</button>
         <button type="button" class="admin-tab" data-section="sectionTabs">Abas do site</button>
         <button type="button" class="admin-tab" data-section="sectionContent">Conteudo</button>
-        <button type="button" class="admin-tab" data-section="sectionReviews">Avaliacoes</button>
       </nav>
 
       <div class="admin-content">
@@ -272,7 +272,7 @@
                     <button type="button" class="tabs-insert-tile" data-add-block="video">Video</button>
                     <button type="button" class="tabs-insert-tile" data-add-block="button">Botao</button>
                     <button type="button" class="tabs-insert-tile" data-add-block="store">Itens a venda</button>
-                    <button type="button" class="tabs-insert-tile" data-add-block="reviews">Avaliacoes</button>
+
                   </div>
                   <div class="tabs-inspector-divider"></div>
                   <p class="admin-pane-title">Bloco selecionado</p>
@@ -344,6 +344,34 @@
               <label class="field field-full"><span>Texto do card</span><textarea id="contentHeroCardText" rows="3"></textarea></label>
               <label class="field"><span>Rodape do card</span><input id="contentHeroCardFooter" type="text"></label>
             </div>
+
+            <div style="margin-top:14px;">
+              <p class="admin-pane-title">Personalizacao visual avancada (cores/bordas)</p>
+              <div class="admin-form-grid">
+                <label class="field"><span>Fundo (inicio gradiente)</span><input id="heroCardStyleBgStart" type="color" value="#182742"></label>
+                <label class="field"><span>Fundo (fim gradiente)</span><input id="heroCardStyleBgEnd" type="color" value="#121d31"></label>
+                <label class="field"><span>Cor da borda</span><input id="heroCardStyleBorderColor" type="color" value="#2a3c58"></label>
+                <label class="field"><span>Largura da borda (px)</span><input id="heroCardStyleBorderWidth" type="number" min="0" max="12" step="1" value="1"></label>
+                <label class="field"><span>Raio da borda (px)</span><input id="heroCardStyleBorderRadius" type="number" min="0" max="48" step="1" value="22"></label>
+                <label class="field"><span>Cor do titulo</span><input id="heroCardStyleTitleColor" type="color" value="#ffffff"></label>
+                <label class="field"><span>Cor do texto</span><input id="heroCardStyleTextColor" type="color" value="#a9b8cc"></label>
+                <label class="field"><span>Cor do rodape</span><input id="heroCardStyleFooterColor" type="color" value="#a9b8cc"></label>
+
+                <label class="field"><span>Status: cor do texto</span><input id="heroCardStyleStatusColor" type="color" value="#86efac"></label>
+                <label class="field"><span>Status: fundo</span><input id="heroCardStyleStatusBg" type="color" value="#1b3a31"></label>
+                <label class="field"><span>Status: borda</span><input id="heroCardStyleStatusBorder" type="color" value="#2f6b50"></label>
+                <label class="field"><span>Status: ponto</span><input id="heroCardStyleStatusDot" type="color" value="#22c55e"></label>
+
+                <label class="field"><span>Checklist: cor do icone</span><input id="heroCardStyleCheckColor" type="color" value="#7fb0ff"></label>
+                <label class="field"><span>Checklist: fundo do icone</span><input id="heroCardStyleCheckBg" type="color" value="#203457"></label>
+                <label class="field"><span>Checklist: cor do texto</span><input id="heroCardStyleCheckText" type="color" value="#dbe6f5"></label>
+                <label class="field"><span>Avatares: cor da borda</span><input id="heroCardStyleAvatarBorder" type="color" value="#121d31"></label>
+              </div>
+              <div style="margin-top:10px;">
+                <button type="button" class="btn-secondary btn-sm" id="resetHeroCardStyleBtn">Restaurar estilo padrao do card</button>
+              </div>
+            </div>
+
             <div style="margin-top:12px;">
               <p class="admin-pane-title">Checklist do card</p>
               <div id="heroChecklistEditor" class="admin-items-list"></div>
@@ -423,39 +451,6 @@
           </div>
 
           <div class="admin-subsection">
-            <h3 class="admin-pane-title">Cupons de desconto</h3>
-            <p class="admin-muted">Crie cupons para o carrinho (percentual ou valor fixo).</p>
-            <form id="couponForm" class="admin-form" style="margin-bottom:12px;">
-              <input type="hidden" id="couponId">
-              <div class="admin-form-row">
-                <label class="field"><span>Codigo</span><input id="couponCode" type="text" placeholder="EX: DESCONTO10" required></label>
-                <label class="field"><span>Tipo</span>
-                  <select id="couponType">
-                    <option value="percent">Percentual (%)</option>
-                    <option value="fixed">Valor fixo (R$)</option>
-                  </select>
-                </label>
-              </div>
-              <div class="admin-form-row">
-                <label class="field"><span>Valor</span><input id="couponValue" type="number" min="0" step="0.01" placeholder="10"></label>
-                <label class="field"><span>Pedido minimo (R$)</span><input id="couponMinSubtotal" type="number" min="0" step="0.01" placeholder="0"></label>
-              </div>
-              <label class="field"><span>Ativo</span>
-                <select id="couponActive">
-                  <option value="true">Sim</option>
-                  <option value="false">Nao</option>
-                </select>
-              </label>
-              <div class="admin-form-actions">
-                <button type="submit" class="btn-primary" id="couponSubmitBtn">Adicionar cupom</button>
-                <button type="button" class="btn-secondary" id="couponCancelBtn" style="display:none;">Cancelar</button>
-              </div>
-              <p class="form-feedback" id="couponFormFeedback" aria-live="polite"></p>
-            </form>
-            <div id="couponsAdminList" class="admin-items-list"></div>
-          </div>
-
-          <div class="admin-subsection">
             <h3 class="admin-pane-title">Rodape</h3>
             <div class="admin-form-grid">
               <label class="field field-full"><span>Copyright</span><input id="contentFooterCopyright" type="text"></label>
@@ -465,35 +460,7 @@
           <p class="form-feedback" id="contentFormFeedback" aria-live="polite"></p>
         </section>
 
-        <!-- AVALIACOES -->
-        <section class="admin-card admin-section" id="sectionReviews" style="display:none;">
-          <div class="admin-card-bar">
-            <div>
-              <h2 class="admin-card-title">Avaliacoes</h2>
-              <p class="admin-subtitle">Gerencie avaliacoes exibidas no bloco "Avaliacoes" das abas.</p>
-            </div>
-          </div>
-          <div class="admin-split">
-            <div class="admin-pane">
-              <h3 class="admin-pane-title">Nova avaliacao</h3>
-              <form id="reviewForm" class="admin-form">
-                <input type="hidden" id="reviewId">
-                <label class="field"><span>Nome do cliente</span><input id="reviewName" type="text" required></label>
-                <label class="field"><span>Nota (1-5)</span><input id="reviewRating" type="number" min="1" max="5" value="5"></label>
-                <label class="field"><span>Comentario</span><textarea id="reviewText" rows="3"></textarea></label>
-                <div class="admin-form-actions">
-                  <button type="submit" class="btn-primary" id="reviewSubmitBtn">Adicionar avaliacao</button>
-                  <button type="button" class="btn-secondary" id="reviewCancelBtn" style="display:none;">Cancelar</button>
-                </div>
-                <p class="form-feedback" id="reviewFormFeedback" aria-live="polite"></p>
-              </form>
-            </div>
-            <div class="admin-pane">
-              <h3 class="admin-pane-title">Avaliacoes cadastradas</h3>
-              <div id="reviewsAdminList" class="admin-items-list"></div>
-            </div>
-          </div>
-        </section>
+
 
       </div>
     </section>
@@ -507,6 +474,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=5"></script>
+  <script src="admin.js?v=7"></script>
 </body>
 </html>

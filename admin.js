@@ -162,9 +162,9 @@ function showAdminSection(sectionId) {
   if (sectionId === 'sectionOrders') renderOrders();
   if (sectionId === 'sectionServices') renderServicesAdmin();
   if (sectionId === 'sectionStore') { fillStoreTabSelect(); renderStoreItemsAdmin(); }
+  if (sectionId === 'sectionCoupons') renderCouponsAdmin();
   if (sectionId === 'sectionTabs') renderTabsEditor();
   if (sectionId === 'sectionContent') fillContentForm();
-  if (sectionId === 'sectionReviews') renderReviewsAdmin();
 }
 window.showAdminSection = showAdminSection;
 
@@ -185,9 +185,9 @@ async function renderAll() {
     renderServicesAdmin();
     fillStoreTabSelect();
     renderStoreItemsAdmin();
+    renderCouponsAdmin();
     renderTabsEditor();
     fillContentForm();
-    renderReviewsAdmin();
     syncBrand();
   } catch (e) {
     console.error(e);
@@ -237,16 +237,24 @@ function renderOrders() {
   const list = getFilteredOrders();
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="admin-empty">Nenhum pedido encontrado.</td></tr>`; return; }
   tbody.innerHTML = list.map(o => {
-    const type = o.type === 'purchase' ? 'Compra' : 'Servico';
+    const type = o.type === 'purchase' ? 'Compra' : (o.type === 'catalog_cart' ? 'Carrinho' : 'Servico');
     const who = escapeHtml(o.customerName || '-');
     const contact = escapeHtml([o.customerPhone, o.customerEmail].filter(Boolean).join(' / ') || '-');
     const svc = escapeHtml(o.serviceName || o.itemName || '-');
     const when = escapeHtml(fmtDate(o.createdAt));
     const st = normalizeStatus(o.status || 'pendente');
+    const details = o.details || {};
+    const items = Array.isArray(details.items) ? details.items : [];
+    const itemsHtml = items.length
+      ? `<div class="admin-row-note"><strong>Itens:</strong> ${items.map(it => `${escapeHtml(String(it.quantity || 1))}x ${escapeHtml(it.name || 'Item')}`).join(', ')}</div>`
+      : '';
+    const moneyHtml = (details.totalValue != null)
+      ? `<div class="admin-row-note">Subtotal: ${escapeHtml(String(details.subtotal ?? '-'))} | Desc: ${escapeHtml(String(details.discount ?? 0))} | Total: ${escapeHtml(String(details.totalValue ?? '-'))}${details.couponCode ? ` | Cupom: ${escapeHtml(details.couponCode)}` : ''}</div>`
+      : '';
     const note = o.notes ? `<div class="admin-row-note">${escapeHtml(o.notes)}</div>` : '';
     return `<tr>
       <td>${when}</td>
-      <td><span class="admin-pill">${type}</span><div class="admin-strong">${svc}</div>${note}</td>
+      <td><span class="admin-pill">${type}</span><div class="admin-strong">${svc}</div>${itemsHtml}${moneyHtml}${!itemsHtml && !moneyHtml ? note : ''}</td>
       <td>${who}</td>
       <td>${contact}</td>
       <td><span class="status-badge ${statusClass(st)}">${statusLabel(st)}</span></td>
@@ -940,6 +948,23 @@ function fillContentForm() {
   set('contentHeroCardTitle', c.hero?.card?.title || '');
   set('contentHeroCardText', c.hero?.card?.text || '');
   set('contentHeroCardFooter', c.hero?.card?.footer || '');
+  const hs = { ...(window.CARD_STYLE_DEFAULTS || {}), ...((c.hero?.card?.style) || {}) };
+  set('heroCardStyleBgStart', hs.backgroundStart);
+  set('heroCardStyleBgEnd', hs.backgroundEnd);
+  set('heroCardStyleBorderColor', hs.borderColor);
+  set('heroCardStyleBorderWidth', hs.borderWidth ?? 1);
+  set('heroCardStyleBorderRadius', hs.borderRadius ?? 22);
+  set('heroCardStyleTitleColor', hs.titleColor);
+  set('heroCardStyleTextColor', hs.textColor);
+  set('heroCardStyleFooterColor', hs.footerColor);
+  set('heroCardStyleStatusColor', hs.statusColor);
+  set('heroCardStyleStatusBg', hs.statusBackground);
+  set('heroCardStyleStatusBorder', hs.statusBorderColor);
+  set('heroCardStyleStatusDot', hs.statusDotColor);
+  set('heroCardStyleCheckColor', hs.checkColor);
+  set('heroCardStyleCheckBg', hs.checkBackground);
+  set('heroCardStyleCheckText', hs.checkTextColor);
+  set('heroCardStyleAvatarBorder', hs.avatarBorderColor);
   setCheck('contentShowHeroCard', c.visibility?.heroCard !== false);
   setCheck('contentShowHeroStats', c.visibility?.stats !== false);
   setCheck('contentShowFeaturesSection', c.visibility?.featuresSection !== false && c.visibility?.features !== false);
@@ -995,6 +1020,26 @@ async function saveContentForm() {
   _content.hero.card.title = v('contentHeroCardTitle').trim();
   _content.hero.card.text = v('contentHeroCardText').trim();
   _content.hero.card.footer = v('contentHeroCardFooter').trim();
+  _content.hero.card.style = {
+    ...(window.CARD_STYLE_DEFAULTS || {}),
+    ...(_content.hero.card.style || {}),
+    backgroundStart: v('heroCardStyleBgStart') || (window.CARD_STYLE_DEFAULTS || {}).backgroundStart,
+    backgroundEnd: v('heroCardStyleBgEnd') || (window.CARD_STYLE_DEFAULTS || {}).backgroundEnd,
+    borderColor: v('heroCardStyleBorderColor') || (window.CARD_STYLE_DEFAULTS || {}).borderColor,
+    borderWidth: Math.max(0, Number(v('heroCardStyleBorderWidth') || 0) || 0),
+    borderRadius: Math.max(0, Number(v('heroCardStyleBorderRadius') || 0) || 0),
+    titleColor: v('heroCardStyleTitleColor') || (window.CARD_STYLE_DEFAULTS || {}).titleColor,
+    textColor: v('heroCardStyleTextColor') || (window.CARD_STYLE_DEFAULTS || {}).textColor,
+    footerColor: v('heroCardStyleFooterColor') || (window.CARD_STYLE_DEFAULTS || {}).footerColor,
+    statusColor: v('heroCardStyleStatusColor') || (window.CARD_STYLE_DEFAULTS || {}).statusColor,
+    statusBackground: v('heroCardStyleStatusBg') || (window.CARD_STYLE_DEFAULTS || {}).statusBackground,
+    statusBorderColor: v('heroCardStyleStatusBorder') || (window.CARD_STYLE_DEFAULTS || {}).statusBorderColor,
+    statusDotColor: v('heroCardStyleStatusDot') || (window.CARD_STYLE_DEFAULTS || {}).statusDotColor,
+    checkColor: v('heroCardStyleCheckColor') || (window.CARD_STYLE_DEFAULTS || {}).checkColor,
+    checkBackground: v('heroCardStyleCheckBg') || (window.CARD_STYLE_DEFAULTS || {}).checkBackground,
+    checkTextColor: v('heroCardStyleCheckText') || (window.CARD_STYLE_DEFAULTS || {}).checkTextColor,
+    avatarBorderColor: v('heroCardStyleAvatarBorder') || (window.CARD_STYLE_DEFAULTS || {}).avatarBorderColor
+  };
   _content.visibility.heroCard = !!document.getElementById('contentShowHeroCard')?.checked;
   _content.visibility.stats = !!document.getElementById('contentShowHeroStats')?.checked;
   _content.visibility.featuresSection = !!document.getElementById('contentShowFeaturesSection')?.checked;
@@ -1009,23 +1054,6 @@ async function saveContentForm() {
   try { await saveContent(_content); showToast('Conteudo salvo.', 'success'); syncBrand(); }
   catch (err) { console.error(err); showToast('Erro ao salvar conteudo.', 'error'); }
 }
-// ---- Reviews ----
-function renderReviewsAdmin() {
-  const list = document.getElementById('reviewsAdminList'); if (!list) return;
-  const items = Array.isArray(_content?.reviews) ? _content.reviews : [];
-  if (!items.length) { list.innerHTML = '<div class="admin-empty">Nenhuma avaliacao cadastrada.</div>'; return; }
-  list.innerHTML = items.map(r => {
-    const stars = '★'.repeat(Math.max(0, Math.min(5, Number(r.rating)||0))) + '☆'.repeat(5 - Math.max(0, Math.min(5, Number(r.rating)||0)));
-    return `<div class="admin-item-card"><div class="admin-item-card-top"><span class="admin-pill">Avaliacao</span><span class="admin-price">${stars}</span></div><div class="admin-item-card-title">${escapeHtml(r.userName || r.name || 'Cliente')}</div><p class="admin-item-card-desc">${escapeHtml(r.text || r.comment || '')}</p><div class="admin-item-card-actions"><button type="button" class="btn-secondary btn-sm" data-edit-review="${escapeHtml(r.id)}">Editar</button><button type="button" class="btn-danger btn-sm" data-delete-review="${escapeHtml(r.id)}">Excluir</button></div></div>`;
-  }).join('');
-  list.querySelectorAll('[data-edit-review]').forEach(btn => btn.addEventListener('click', () => startEditReview(btn.getAttribute('data-edit-review'))));
-  list.querySelectorAll('[data-delete-review]').forEach(btn => btn.addEventListener('click', () => handleDeleteReview(btn.getAttribute('data-delete-review'))));
-}
-function startEditReview(id) { const r = (_content.reviews || []).find(x => x.id === id); if (!r) return; _editingReviewId = id; document.getElementById('reviewId').value = r.id; document.getElementById('reviewName').value = r.userName || r.name || ''; document.getElementById('reviewRating').value = r.rating || 5; document.getElementById('reviewText').value = r.text || r.comment || ''; document.getElementById('reviewSubmitBtn').textContent = 'Salvar avaliacao'; document.getElementById('reviewCancelBtn').style.display = ''; }
-function resetReviewForm() { _editingReviewId = null; ['reviewId','reviewName','reviewText'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); const r = document.getElementById('reviewRating'); if (r) r.value = 5; document.getElementById('reviewSubmitBtn').textContent = 'Adicionar avaliacao'; document.getElementById('reviewCancelBtn').style.display = 'none'; }
-async function handleReviewSubmit(e) { e.preventDefault(); const name = document.getElementById('reviewName').value.trim(); if (!name) return; const review = { id: _editingReviewId || uid(), userName: name, name, rating: Math.max(1, Math.min(5, Number(document.getElementById('reviewRating').value) || 5)), text: document.getElementById('reviewText').value.trim(), comment: document.getElementById('reviewText').value.trim() }; const list = Array.isArray(_content.reviews) ? _content.reviews.slice() : []; const idx = list.findIndex(x => x.id === review.id); if (idx >= 0) list[idx] = { ...list[idx], ...review }; else list.unshift(review); _content.reviews = list; try { await saveContent(_content); renderReviewsAdmin(); resetReviewForm(); showToast('Avaliacao salva.', 'success'); } catch (err) { console.error(err); showToast('Erro ao salvar avaliacao.', 'error'); } }
-async function handleDeleteReview(id) { if (!confirm('Excluir esta avaliacao?')) return; _content.reviews = (_content.reviews || []).filter(x => x.id !== id); try { await saveContent(_content); renderReviewsAdmin(); if (_editingReviewId === id) resetReviewForm(); showToast('Avaliacao excluida.', 'success'); } catch (err) { console.error(err); showToast('Erro ao excluir.', 'error'); } }
-
 // ---- Bindings / init ----
 let _editingCouponId = null;
 
@@ -1115,8 +1143,7 @@ function bindForms() {
   document.getElementById('serviceCancelBtn')?.addEventListener('click', resetServiceForm);
   const stf = document.getElementById('storeItemForm'); if (stf) stf.addEventListener('submit', handleStoreItemSubmit);
   document.getElementById('storeItemCancelBtn')?.addEventListener('click', resetStoreItemForm);
-  const rf = document.getElementById('reviewForm'); if (rf) rf.addEventListener('submit', handleReviewSubmit);
-  document.getElementById('reviewCancelBtn')?.addEventListener('click', resetReviewForm);
+
   const cf = document.getElementById('couponForm'); if (cf) cf.addEventListener('submit', handleCouponSubmit);
   document.getElementById('couponCancelBtn')?.addEventListener('click', resetCouponForm);
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
@@ -1132,6 +1159,12 @@ function bindForms() {
     _content.features.push({ id: uid(), icon: '✨', title: 'Novo destaque', text: '' }); renderFeaturesEditor();
   });
 
+  document.getElementById('resetHeroCardStyleBtn')?.addEventListener('click', () => {
+    _content.hero = _content.hero || {}; _content.hero.card = _content.hero.card || {};
+    _content.hero.card.style = { ...(window.CARD_STYLE_DEFAULTS || {}) };
+    fillContentForm();
+    showToast('Estilo do card restaurado (salve para aplicar).', 'success');
+  });
   bindImageUpload('serviceImageFile', 'serviceImage', 'serviceImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });
   bindImageUpload('contentLogoFile', 'contentLogoUrl', null, { maxDim: 600, maxBytes: 700000, quality: 0.9 });
