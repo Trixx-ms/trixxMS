@@ -160,6 +160,7 @@ async function applyContent() {
   applyIntroSettings(c);
   applySiteTabsConfig(c.siteTabs || []);
   renderCustomTabs(c.customTabs || []);
+  applyProfilePageConfig();
 }
 
 function applySiteTabsConfig(siteTabs) {
@@ -1465,20 +1466,22 @@ function renderProfileSummary(profile) {
   const statusEl = document.getElementById("profileSummaryStatus");
   const avatarEl = document.getElementById("profileAvatar");
   const listEl = document.getElementById("profileSummaryList");
-  if (nameEl) nameEl.textContent = p.nomeCompleto?.trim() || "Seu perfil";
+    const cfg = getProfilePageConfig();
+  if (nameEl) nameEl.textContent = p.nomeCompleto?.trim() || (cfg.summaryTitleFallback || "Seu perfil");
   if (avatarEl) avatarEl.textContent = profileInitials(p.nomeCompleto);
-  if (statusEl) statusEl.textContent = profileIsComplete(p) ? "Perfil pronto para usar no checkout." : "Preencha RA, dígito e nome para agilizar a compra.";
+  if (statusEl) statusEl.textContent = profileIsComplete(p) ? (cfg.summaryReadyText || "Perfil pronto para usar no checkout.") : (cfg.summaryEmptyText || "Preencha seus dados para agilizar a compra.");
 
-  const rows = [];
-  const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
-  push("Nome", p.nomeCompleto);
-  push("RA / Dígito", (p.ra || p.digito) ? `${p.ra || "—"}-${p.digito || "—"}` : "");
-  push("E-mail", p.email);
-  push("WhatsApp", p.whatsapp);
-  push("Documento", p.documento);
-  push("Endereço", p.endereco);
+    const rows = [];
+  const push = (label, value) => rows.push(<div class="profile-summary-item"><span class="profile-summary-label"></span><span class="profile-summary-value "></span></div>);
+  push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
+  push(${cfg.fields?.ra?.label || "RA"} / , (p.ra || p.digito) ? ${p.ra || "—"}- : "");
+  if (cfg.fields?.email?.visible !== false) push(cfg.fields?.email?.label || "E-mail", p.email);
+  if (cfg.fields?.whatsapp?.visible !== false) push(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", p.whatsapp);
+  if (cfg.fields?.document?.visible !== false) push(cfg.fields?.document?.label || "Documento", p.documento);
+  if (cfg.fields?.cep?.visible !== false) push(cfg.fields?.cep?.label || "CEP", p.cep);
+  if (cfg.fields?.address?.visible !== false) push(cfg.fields?.address?.label || "Endereço", p.endereco);
   const customFields = loadProfileCustomFields();
-  customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
+  if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
   if (listEl) listEl.innerHTML = rows.join("");
 }
 
@@ -1498,8 +1501,20 @@ function handleProfileSave(e) {
   e.preventDefault();
   const p = getProfileFromForm();
   const fb = document.getElementById("profileFeedback");
-  if (!p.nomeCompleto || !p.ra || !p.digito) {
-    if (fb) { fb.textContent = "Preencha nome, RA e dígito para salvar."; fb.className = "form-feedback error"; }
+  const cfg = getProfilePageConfig();
+  const req = (name, ok) => ok ? null : name;
+  const missing = [
+    req(cfg.fields?.name?.label || "Nome completo", !cfg.fields?.name?.required || !!p.nomeCompleto),
+    req(cfg.fields?.ra?.label || "RA", !cfg.fields?.ra?.required || !!p.ra),
+    req(cfg.fields?.digit?.label || "Dígito", !cfg.fields?.digit?.required || !!p.digito),
+    req(cfg.fields?.email?.label || "E-mail", !cfg.fields?.email?.required || !!p.email),
+    req(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", !cfg.fields?.whatsapp?.required || !!p.whatsapp),
+    req(cfg.fields?.document?.label || "CPF / Documento", !cfg.fields?.document?.required || !!p.documento),
+    req(cfg.fields?.cep?.label || "CEP", !cfg.fields?.cep?.required || !!p.cep),
+    req(cfg.fields?.address?.label || "Endereço de entrega", !cfg.fields?.address?.required || !!p.endereco),
+  ].filter(Boolean);
+  if (missing.length) {
+    if (fb) { fb.textContent = `Preencha: ${missing.join(", ")}.`; fb.className = "form-feedback error"; }
     return;
   }
   saveBuyerProfile(p);
@@ -1585,6 +1600,93 @@ function syncCheckoutProfileHint() {
     }
   }
   if (btn) btn.title = "Copiar dados do perfil para o checkout";
+}
+
+function getProfilePageConfig() {
+  const c = (typeof _cachedContent !== "undefined" && _cachedContent) ? _cachedContent : {};
+  const p = c.profilePage || {};
+  const d = (window.DEFAULT_SITE_CONTENT && window.DEFAULT_SITE_CONTENT.profilePage) || {};
+  const fields = p.fields || {};
+  const df = d.fields || {};
+  const getField = (k) => ({ ...(df[k] || {}), ...(fields[k] || {}) });
+  return {
+    ...d,
+    ...p,
+    login: { ...(d.login || {}), ...(p.login || {}) },
+    fields: {
+      name: getField("name"),
+      ra: getField("ra"),
+      digit: getField("digit"),
+      email: getField("email"),
+      whatsapp: getField("whatsapp"),
+      document: getField("document"),
+      cep: getField("cep"),
+      address: getField("address")
+    }
+  };
+}
+
+function applyProfilePageConfig() {
+  const cfg = getProfilePageConfig();
+  const setTextById = (id, value) => { const el = document.getElementById(id); if (el && value != null && value !== "") el.textContent = value; };
+  const setPlaceholder = (id, value) => { const el = document.getElementById(id); if (el && value != null) el.placeholder = value; };
+  const setFieldLabel = (labelId, label, required, visible = true) => {
+    const el = document.getElementById(labelId);
+    if (!el) return;
+    const wrap = el.closest(".field");
+    if (wrap) wrap.style.display = visible ? "" : "none";
+    el.innerHTML = `${escapeHtml(label || "")} ${required ? '<span class="req">*</span>' : '<span class="muted-inline">(opcional)</span>'}`;
+  };
+
+  setTextById("profilePageEyebrow", cfg.eyebrow);
+  setTextById("profilePageTitle", cfg.title);
+  setTextById("profilePageSubtitle", cfg.subtitle);
+  setTextById("profileModeLogin", cfg.loginTabLabel);
+  setTextById("profileModeRegister", cfg.registerTabLabel);
+  setTextById("profileNoteTitle", cfg.noteTitle);
+  setTextById("profileNoteText", cfg.noteText);
+  setTextById("profileLoginSubmitBtn", cfg.loginButton);
+  setTextById("profileGoRegisterBtn", cfg.loginBackButton);
+  setTextById("profileSaveBtn", cfg.saveButton);
+  setTextById("profileUseForCheckoutBtn", cfg.useCheckoutButton);
+  setTextById("profileClearBtn", cfg.clearButton);
+  setTextById("addProfileCustomFieldBtn", cfg.addCustomFieldButton);
+  setTextById("profileSummaryEyebrow", cfg.summaryEyebrow);
+  setTextById("profileSummaryTip", cfg.summaryTip);
+  setTextById("profileIdentTitle", cfg.identificationTitle);
+  setTextById("profileIdentDesc", cfg.identificationDesc);
+  setTextById("profileContactTitle", cfg.contactTitle);
+  setTextById("profileContactDesc", cfg.contactDesc);
+  setTextById("profilePurchaseTitle", cfg.purchaseTitle);
+  setTextById("profilePurchaseDesc", cfg.purchaseDesc);
+  setTextById("profileCustomTitle", cfg.customTitle);
+  setTextById("profileCustomDesc", cfg.customDesc);
+
+  const f = cfg.fields || {};
+  setFieldLabel("profileNameLabel", f.name?.label || "Nome completo", !!f.name?.required, true);
+  setFieldLabel("profileRaLabel", f.ra?.label || "RA", !!f.ra?.required, true);
+  setFieldLabel("profileDigitLabel", f.digit?.label || "Dígito", !!f.digit?.required, true);
+  setFieldLabel("profileEmailLabel", f.email?.label || "E-mail", !!f.email?.required, f.email?.visible !== false);
+  setFieldLabel("profilePhoneLabel", f.whatsapp?.label || "WhatsApp / Telefone", !!f.whatsapp?.required, f.whatsapp?.visible !== false);
+  setFieldLabel("profileDocumentLabel", f.document?.label || "CPF / Documento", !!f.document?.required, f.document?.visible !== false);
+  setFieldLabel("profileCepLabel", f.cep?.label || "CEP", !!f.cep?.required, f.cep?.visible !== false);
+  setFieldLabel("profileAddressLabel", f.address?.label || "Endereço de entrega", !!f.address?.required, f.address?.visible !== false);
+
+  setPlaceholder("profileName", f.name?.placeholder || "");
+  setPlaceholder("profileRa", f.ra?.placeholder || "");
+  setPlaceholder("profileDigit", f.digit?.placeholder || "");
+  setPlaceholder("profileEmail", f.email?.placeholder || "");
+  setPlaceholder("profilePhone", f.whatsapp?.placeholder || "");
+  setPlaceholder("profileDocument", f.document?.placeholder || "");
+  setPlaceholder("profileCep", f.cep?.placeholder || "");
+  setPlaceholder("profileAddress", f.address?.placeholder || "");
+  setPlaceholder("profileLoginRa", cfg.login?.raPlaceholder || f.ra?.placeholder || "");
+  setPlaceholder("profileLoginDigit", cfg.login?.digitPlaceholder || f.digit?.placeholder || "");
+  setFieldLabel("profileLoginRaLabel", cfg.login?.raLabel || f.ra?.label || "RA", true, true);
+  setFieldLabel("profileLoginDigitLabel", cfg.login?.digitLabel || f.digit?.label || "Dígito", true, true);
+
+  const customSection = document.getElementById("profileCustomSection");
+  if (customSection) customSection.style.display = cfg.showCustomFields === false ? "none" : "";
 }
 
 function initBuyerProfileFeature() {

@@ -170,6 +170,7 @@ function showAdminSection(sectionId) {
   if (sectionId === 'sectionStore') { fillStoreTabSelect(); renderStoreItemsAdmin(); }
   if (sectionId === 'sectionCoupons') renderCouponsAdmin();
   if (sectionId === 'sectionTabs') renderTabsEditor();
+  if (sectionId === "sectionProfile") fillProfilePageForm();
   if (sectionId === 'sectionContent') fillContentForm();
 }
 window.showAdminSection = showAdminSection;
@@ -189,9 +190,10 @@ async function renderAll() {
     renderOrders();
     fillStoreTabSelect();
     renderStoreItemsAdmin();
-    renderCouponsAdmin();
+        renderCouponsAdmin();
     renderTabsEditor();
     fillContentForm();
+    fillProfilePageForm();
     syncBrand();
   } catch (e) {
     console.error(e);
@@ -1151,6 +1153,75 @@ async function handleDeleteCoupon(id) {
   catch (err) { console.error(err); showToast("Erro ao excluir cupom.", "error"); }
 }
 
+function fillProfilePageForm() {
+  const p = (_content && _content.profilePage) ? _content.profilePage : ((window.DEFAULT_SITE_CONTENT && window.DEFAULT_SITE_CONTENT.profilePage) || {});
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+  const setSel = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v ? "true" : "false"); };
+  set("profileCfgEyebrow", p.eyebrow || ""); set("profileCfgTitle", p.title || ""); set("profileCfgSubtitle", p.subtitle || "");
+  set("profileCfgLoginTab", p.loginTabLabel || ""); set("profileCfgRegisterTab", p.registerTabLabel || "");
+  set("profileCfgNoteTitle", p.noteTitle || ""); set("profileCfgNoteText", p.noteText || "");
+  set("profileCfgLoginBtn", p.loginButton || ""); set("profileCfgLoginBackBtn", p.loginBackButton || "");
+  set("profileCfgSaveBtn", p.saveButton || ""); set("profileCfgUseCheckoutBtn", p.useCheckoutButton || ""); set("profileCfgClearBtn", p.clearButton || "");
+  set("profileCfgAddCustomBtn", p.addCustomFieldButton || ""); set("profileCfgSummaryEyebrow", p.summaryEyebrow || "");
+  set("profileCfgSummaryTitle", p.summaryTitleFallback || ""); set("profileCfgSummaryEmpty", p.summaryEmptyText || ""); set("profileCfgSummaryReady", p.summaryReadyText || "");
+  set("profileCfgSummaryTip", p.summaryTip || "");
+  set("profileCfgIdentTitle", p.identificationTitle || ""); set("profileCfgIdentDesc", p.identificationDesc || "");
+  set("profileCfgContactTitle", p.contactTitle || ""); set("profileCfgContactDesc", p.contactDesc || "");
+  set("profileCfgPurchaseTitle", p.purchaseTitle || ""); set("profileCfgPurchaseDesc", p.purchaseDesc || "");
+  set("profileCfgCustomTitle", p.customTitle || ""); set("profileCfgCustomDesc", p.customDesc || "");
+  set("profileCfgShowCustom", p.showCustomFields === false ? "false" : "true");
+
+  const f = p.fields || {};
+  const map = [
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["email","profileFieldEmail"],
+    ["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
+  ];
+  map.forEach(([k, prefix]) => {
+    const cfg = f[k] || {};
+    set(prefix+"Label", cfg.label || "");
+    set(prefix+"Placeholder", cfg.placeholder || "");
+    const req = document.getElementById(prefix+"Required"); if (req) req.value = cfg.required ? "true" : "false";
+    const vis = document.getElementById(prefix+"Visible"); if (vis) vis.value = (cfg.visible === false ? "false" : "true");
+  });
+}
+
+async function saveProfilePageForm() {
+  if (!_content) _content = await loadContent();
+  const p = _content.profilePage = _content.profilePage || {};
+  const get = (id) => document.getElementById(id)?.value ?? "";
+  const getBool = (id, def=true) => { const v = document.getElementById(id)?.value; if (v === "true") return true; if (v === "false") return false; return def; };
+  p.eyebrow = get("profileCfgEyebrow").trim(); p.title = get("profileCfgTitle").trim(); p.subtitle = get("profileCfgSubtitle").trim();
+  p.loginTabLabel = get("profileCfgLoginTab").trim(); p.registerTabLabel = get("profileCfgRegisterTab").trim();
+  p.noteTitle = get("profileCfgNoteTitle").trim(); p.noteText = get("profileCfgNoteText").trim();
+  p.loginButton = get("profileCfgLoginBtn").trim(); p.loginBackButton = get("profileCfgLoginBackBtn").trim();
+  p.saveButton = get("profileCfgSaveBtn").trim(); p.useCheckoutButton = get("profileCfgUseCheckoutBtn").trim(); p.clearButton = get("profileCfgClearBtn").trim();
+  p.addCustomFieldButton = get("profileCfgAddCustomBtn").trim(); p.summaryEyebrow = get("profileCfgSummaryEyebrow").trim();
+  p.summaryTitleFallback = get("profileCfgSummaryTitle").trim(); p.summaryEmptyText = get("profileCfgSummaryEmpty").trim(); p.summaryReadyText = get("profileCfgSummaryReady").trim();
+  p.summaryTip = get("profileCfgSummaryTip").trim();
+  p.identificationTitle = get("profileCfgIdentTitle").trim(); p.identificationDesc = get("profileCfgIdentDesc").trim();
+  p.contactTitle = get("profileCfgContactTitle").trim(); p.contactDesc = get("profileCfgContactDesc").trim();
+  p.purchaseTitle = get("profileCfgPurchaseTitle").trim(); p.purchaseDesc = get("profileCfgPurchaseDesc").trim();
+  p.customTitle = get("profileCfgCustomTitle").trim(); p.customDesc = get("profileCfgCustomDesc").trim();
+  p.showCustomFields = getBool("profileCfgShowCustom", true);
+  p.fields = p.fields || {};
+  const map = [
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["email","profileFieldEmail"],
+    ["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
+  ];
+  map.forEach(([k,prefix]) => {
+    const cur = p.fields[k] || {};
+    p.fields[k] = {
+      ...cur,
+      label: get(prefix+"Label").trim(),
+      placeholder: get(prefix+"Placeholder").trim(),
+      required: getBool(prefix+"Required", !!cur.required),
+      visible: getBool(prefix+"Visible", cur.visible !== false)
+    };
+  });
+  await saveContent(_content);
+  showToast("Configurações do perfil salvas.", "success");
+}
+
 function bindForms() {
   const stf = document.getElementById('storeItemForm'); if (stf) stf.addEventListener('submit', handleStoreItemSubmit);
 
@@ -1161,6 +1232,14 @@ function bindForms() {
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
+  document.getElementById("saveProfilePageBtn")?.addEventListener("click", saveProfilePageForm);
+  const profileSection = document.getElementById("sectionProfile");
+  if (profileSection && profileSection.dataset.autosaveBound !== "1") {
+    profileSection.dataset.autosaveBound = "1";
+    const onProfileChange = () => { if (_suppressAutosave || !_content) return; clearTimeout(profileSection._t); profileSection._t = setTimeout(() => { saveProfilePageForm().catch(console.error); }, 900); };
+    profileSection.addEventListener("input", onProfileChange);
+    profileSection.addEventListener("change", onProfileChange);
+  }
 
   document.getElementById('addChecklistItemBtn')?.addEventListener('click', () => {
     _content.hero = _content.hero || {}; _content.hero.cardChecklist = Array.isArray(_content.hero.cardChecklist) ? _content.hero.cardChecklist : [];
