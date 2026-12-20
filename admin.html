@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -47,8 +47,9 @@
           <span class="admin-mode-note" id="adminModeNote" style="display:none;"></span>
         </div>
         <div class="admin-topbar-actions">
+          <span class="admin-save-status" id="adminSaveStatus" data-state="idle">Auto-save ativo</span>
           <button type="button" class="btn-secondary btn-sm" id="adminRefreshBtn">Atualizar</button>
-          <button type="button" class="btn-secondary btn-sm" id="adminSaveAllBtn">Salvar conteudo/abas</button>
+          <button type="button" class="btn-secondary btn-sm" id="adminSaveAllBtn">Salvar agora</button>
           <a href="index.html" class="btn-secondary btn-sm">Ver site</a>
           <button type="button" class="btn-ghost btn-sm" id="adminLogoutBtn" style="display:none;">Sair</button>
         </div>
@@ -216,7 +217,7 @@
           <div class="admin-card-bar">
             <div>
               <h2 class="admin-card-title">Abas do site</h2>
-              <p class="admin-subtitle">Controle as abas fixas e personalize abas extras com blocos.</p>
+              <p class="admin-subtitle">Controle as abas fixas e personalize abas extras com blocos. Alterações são salvas automaticamente.</p>
             </div>
             <div class="admin-card-bar-actions">
               <button type="button" class="btn-secondary btn-sm" id="addTabBtn">+ Nova aba</button>
@@ -269,7 +270,7 @@
           <div class="admin-card-bar">
             <div>
               <h2 class="admin-card-title">Conteudo do site</h2>
-              <p class="admin-subtitle">Edite o site por blocos. Use os atalhos para ir direto ao que precisa.</p>
+              <p class="admin-subtitle">Edite o site por blocos. As alterações são salvas automaticamente.</p>
             </div>
             <div class="admin-card-bar-actions">
               <button type="button" class="btn-primary btn-sm" id="saveContentBtn">Salvar conteudo</button>
@@ -441,6 +442,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=10"></script>
+  <script src="admin.js?v=14"></script>
 </body>
 </html>

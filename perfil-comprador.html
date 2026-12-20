@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perfil do Comprador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================
+       TEMA (PERSONALIZE AQUI)
+       Troque as cores/fontes para adaptar ao seu projeto.
+       ========================================================== */
+    :root {
+      --bg: #0b1220;
+      --bg-soft: #101a2d;
+      --card: #141d2f;
+      --card-2: #18243a;
+      --border: #2a3a55;
+      --border-light: #3f5f8f;
+      --text: #eef3fb;
+      --muted: #9aa9bf;
+      --primary: #2f80ff;
+      --primary-hover: #1f6fe8;
+      --primary-soft: rgba(47,128,255,.14);
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 14px;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(47,128,255,.18), transparent 60%),
+        linear-gradient(180deg, #0a1120 0%, var(--bg) 100%);
+      min-height: 100vh;
+      padding: 32px 16px 48px;
+    }
+
+    .page {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .card {
+      background: linear-gradient(180deg, var(--card) 0%, #121b2d 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .profile-card { padding: 28px; }
+    .side-card { padding: 22px; position: sticky; top: 16px; }
+
+    .eyebrow {
+      color: #7fb0ff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+    }
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+      max-width: 660px;
+    }
+
+    /* Abas topo (Entrar / Criar perfil) */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 24px 0 22px;
+      padding: 6px;
+      background: #0f1828;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: #b8c7dc;
+      padding: 13px 14px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255,255,255,.04); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(47,128,255,.28);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .info-banner {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      background: rgba(47,128,255,.08);
+      border: 1px solid rgba(47,128,255,.22);
+      border-radius: 12px;
+      color: #dbe9ff;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .info-banner strong { color: #fff; }
+    .info-dot {
+      width: 8px; height: 8px; margin-top: 6px;
+      border-radius: 50%; background: #5da0ff; flex: 0 0 auto;
+      box-shadow: 0 0 0 4px rgba(47,128,255,.12);
+    }
+
+    .section {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,.07);
+    }
+    .section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title { margin: 0; font-size: 15px; font-weight: 700; color: #fff; }
+    .section-desc { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field { grid-column: span 12; min-width: 0; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-8 { grid-column: span 8; }
+    .col-3 { grid-column: span 3; }
+    .col-9 { grid-column: span 9; }
+
+    .field label {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e7eef8;
+    }
+    .req { color: #7fb0ff; font-weight: 700; }
+    .optional { color: #8ea0ba; font-weight: 500; font-size: 11px; margin-left: 4px; }
+
+    .input, select.input, textarea.input {
+      width: 100%;
+      min-width: 0;
+      background: #0f1828;
+      color: var(--text);
+      border: 1px solid #30445f;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .input::placeholder { color: #70829d; }
+    .input:hover { border-color: #44658f; }
+    .input:focus {
+      border-color: #5a9bff;
+      box-shadow: 0 0 0 4px rgba(47,128,255,.12);
+    }
+    .input.error { border-color: #ef6a6a; box-shadow: 0 0 0 4px rgba(239,68,68,.08); }
+    textarea.input { min-height: 96px; resize: vertical; line-height: 1.6; }
+
+    .hint { margin-top: 6px; font-size: 11px; color: #8ea0ba; line-height: 1.5; }
+    .field-error { margin-top: 6px; font-size: 11px; color: #fca5a5; min-height: 1.2em; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,.07);
+    }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 13px 18px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 20px rgba(47,128,255,.22); }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-secondary { background: #18243a; color: #dce8f7; border-color: #314764; }
+    .btn-secondary:hover { background: #1e2d46; }
+    .btn-ghost { background: transparent; color: #b9c9dd; border-color: transparent; padding-left: 8px; padding-right: 8px; }
+    .btn-ghost:hover { color: #fff; background: rgba(255,255,255,.05); }
+    .btn-sm { padding: 9px 12px; font-size: 12px; }
+    .save-feedback { font-size: 13px; color: #86efac; min-height: 1.2em; }
+
+    /* Resumo lateral */
+    .avatar-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .avatar {
+      width: 54px; height: 54px; border-radius: 16px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: #fff; flex: 0 0 auto;
+    }
+    .avatar-name { font-weight: 700; color: #fff; margin: 0; }
+    .avatar-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .summary-list { display: flex; flex-direction: column; gap: 10px; }
+    .summary-item {
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.06);
+      display: flex; justify-content: space-between; gap: 12px; font-size: 13px;
+    }
+    .summary-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .summary-label { color: #93a4bb; }
+    .summary-value { color: #eef3fb; font-weight: 600; text-align: right; word-break: break-word; }
+    .summary-empty { color: #6f829c; font-weight: 500; }
+    .side-note {
+      margin-top: 18px; padding: 14px; background: #101a2b;
+      border: 1px solid rgba(255,255,255,.06); border-radius: 12px;
+      color: #b7c8dd; font-size: 12px; line-height: 1.7;
+    }
+    .side-note strong { color: #fff; }
+
+    /* Modal de personalização de campos */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(3,8,18,.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; z-index: 50;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: min(760px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+      background: #141d2f; border: 1px solid #2d405d; border-radius: 18px;
+      box-shadow: var(--shadow); padding: 24px;
+    }
+    .modal-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+    .modal-title { margin: 0; font-size: 22px; color: #fff; }
+    .modal-sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .close-btn {
+      background: transparent; border: 1px solid #324763; color: #d7e4f5;
+      width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 20px;
+    }
+    .close-btn:hover { background: rgba(255,255,255,.05); }
+
+    .field-manager-list { display: flex; flex-direction: column; gap: 10px; }
+    .manager-row {
+      display: grid; grid-template-columns: 1.2fr 1fr .8fr auto auto;
+      gap: 10px; align-items: center; padding: 12px;
+      background: #101a2b; border: 1px solid rgba(255,255,255,.07); border-radius: 12px;
+    }
+    .manager-row .input { padding: 10px 12px; font-size: 13px; }
+    .check { display: inline-flex; align-items: center; gap: 8px; color: #dbe7f6; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .check input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid #3a4f6d;
+      background: #18243a; color: #f0f6ff; cursor: pointer; font-size: 16px;
+    }
+    .icon-btn:hover { background: #22324d; }
+    .icon-btn.danger { color: #fca5a5; border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.06); }
+
+    .add-field-box {
+      margin-top: 16px; padding: 16px; border: 1px dashed #3a557d;
+      border-radius: 12px; background: rgba(255,255,255,.02);
+    }
+    .add-field-grid { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+    .mini-label { display:block; font-size: 11px; color: #9fb0c7; margin-bottom: 6px; font-weight: 700; }
+
+    .login-box .field { margin-bottom: 14px; }
+    .login-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13px; flex-wrap: wrap; }
+    .login-links a { color: #8fc0ff; text-decoration: none; }
+    .login-links a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .page { grid-template-columns: 1fr; }
+      .side-card { position: static; }
+    }
+    @media (max-width: 700px) {
+      .col-6, .col-8, .col-4, .col-3, .col-9 { grid-column: span 12; }
+      .profile-card, .side-card { padding: 20px; }
+      .title { font-size: 26px; }
+      .manager-row { grid-template-columns: 1fr 1fr; }
+      .add-field-grid { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main class="card profile-card">
+      <p class="eyebrow">Checkout mais rápido</p>
+      <h1 class="title">Dados do comprador</h1>
+      <p class="subtitle">
+        Salve seus dados para agilizar a compra e facilitar a identificação do comprador.
+        Você pode editar ou personalizar as informações a qualquer momento.
+      </p>
+
+      <!-- Abas: Entrar na conta / Criar meu perfil (Criar perfil em destaque azul) -->
+      <div class="tabs" role="tablist" aria-label="Acesso ao perfil">
+        <button type="button" class="tab-btn" id="tabLogin" role="tab" aria-selected="false">Entrar na conta</button>
+        <button type="button" class="tab-btn active" id="tabRegister" role="tab" aria-selected="true">Criar meu perfil</button>
+      </div>
+
+      <!-- =========================
+           PAINEL: CRIAR / EDITAR PERFIL
+           ========================= -->
+      <section class="panel active" id="panelRegister" role="tabpanel">
+        <div class="info-banner">
+          <span class="info-dot" aria-hidden="true"></span>
+          <div>
+            <strong>Personalizável a qualquer hora.</strong>
+            Você pode editar seus dados, adicionar novos campos, remover campos que não usa
+            ou marcar informações como obrigatórias/opcionais quando precisar (mesmo depois de salvar).
+          </div>
+        </div>
+
+        <form id="profileForm" novalidate>
+          <!--
+            IMPORTANTE (PERSONALIZAÇÃO):
+            Os campos são renderizados pelo JavaScript a partir do array PROFILE_FIELDS.
+            Para mudar os campos padrão, edite PROFILE_FIELDS no script no final do arquivo.
+            O usuário também pode personalizar pela interface (botão "Personalizar campos").
+          -->
+          <div id="formSections"></div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Salvar perfil</button>
+            <button type="button" class="btn btn-secondary" id="openFieldManagerBtn">Personalizar campos</button>
+            <button type="button" class="btn btn-ghost" id="clearProfileBtn">Limpar dados</button>
+            <span class="save-feedback" id="saveFeedback" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- =========================
+           PAINEL: ENTRAR NA CONTA (exemplo)
+           ========================= -->
+      <section class="panel" id="panelLogin" role="tabpanel">
+        <div class="info-banner">
+          <span class="info-dot" aria-hidden="true"></span>
+          <div>
+            <strong>Já tem perfil?</strong>
+            Entre para carregar seus dados e finalizar a compra mais rápido.
+          </div>
+        </div>
+
+        <form class="login-box" id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">E-mail</label>
+            <input class="input" id="loginEmail" type="email" placeholder="seuemail@exemplo.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Senha</label>
+            <input class="input" id="loginPassword" type="password" placeholder="Sua senha" autocomplete="current-password" />
+          </div>
+          <div class="actions" style="margin-top:10px;">
+            <button type="submit" class="btn btn-primary">Entrar</button>
+            <button type="button" class="btn btn-ghost" id="goToRegisterBtn">Quero criar meu perfil</button>
+          </div>
+          <div class="login-links">
+            <a href="#" id="forgotPasswordLink">Esqueci minha senha</a>
+            <span style="color:#8ea0ba;">Exemplo visual (conecte ao seu backend)</span>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- =========================
+         RESUMO (ajuda no checkout/identificação)
+         ========================= -->
+    <aside class="card side-card">
+      <div class="avatar-row">
+        <div class="avatar" id="avatarInitials">C</div>
+        <div>
+          <p class="avatar-name" id="summaryName">Seu perfil</p>
+          <p class="avatar-sub">Resumo dos dados usados na compra</p>
+        </div>
+      </div>
+
+      <div class="summary-list" id="summaryList">
+        <!-- preenchido por JS -->
+      </div>
+
+      <div class="side-note">
+        <strong>Dica:</strong> mantenha telefone e endereço atualizados para evitar atrasos
+        na confirmação e na entrega. Você pode voltar aqui e editar tudo a qualquer momento.
+      </div>
+    </aside>
+  </div>
+
+  <!-- =========================
+       MODAL: PERSONALIZAR CAMPOS
+       Permite editar/adicionar/remover campos e mudar obrigatoriedade.
+       ========================= -->
+  <div class="modal-overlay" id="fieldManagerModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fieldManagerTitle">
+      <div class="modal-top">
+        <div>
+          <h2 class="modal-title" id="fieldManagerTitle">Personalizar campos</h2>
+          <p class="modal-sub">
+            Adicione, renomeie, remova ou defina quais campos são obrigatórios.
+            Isso adapta o perfil para diferentes tipos de compra (a qualquer hora).
+          </p>
+        </div>
+        <button type="button" class="close-btn" id="closeFieldManagerBtn" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="field-manager-list" id="fieldManagerList"></div>
+
+      <div class="add-field-box">
+        <p class="section-title" style="margin-bottom:12px;">Adicionar novo campo</p>
+        <div class="add-field-grid">
+          <div>
+            <label class="mini-label" for="newFieldLabel">Nome do campo</label>
+            <input class="input" id="newFieldLabel" type="text" placeholder="Ex.: Curso / Turma" />
+          </div>
+          <div>
+            <label class="mini-label" for="newFieldGroup">Seção</label>
+            <select class="input" id="newFieldGroup">
+              <option value="identificacao">Identificação</option>
+              <option value="contato">Contato</option>
+              <option value="compra">Dados para compra</option>
+            </select>
+          </div>
+          <div>
+            <label class="mini-label" for="newFieldType">Tipo</label>
+            <select class="input" id="newFieldType">
+              <option value="text">Texto</option>
+              <option value="email">E-mail</option>
+              <option value="tel">Telefone</option>
+              <option value="number">Número</option>
+              <option value="textarea">Texto longo</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="addFieldBtn">+ Adicionar</button>
+        </div>
+        <p class="hint" style="margin-top:10px;">
+          Dica: você também pode editar o array <code>PROFILE_FIELDS</code> no código para definir os campos padrão do projeto.
+        </p>
+      </div>
+
+      <div class="actions" style="margin-top:18px;">
+        <button type="button" class="btn btn-secondary" id="resetFieldsBtn">Restaurar campos padrão</button>
+        <button type="button" class="btn btn-primary" id="doneFieldsBtn">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**********************************************************************
+     * COMO PERSONALIZAR OS CAMPOS (A QUALQUER HORA)
+     * --------------------------------------------------------------------
+     * 1) Edite PROFILE_FIELDS_DEFAULT para mudar os campos padrão do projeto.
+     * 2) Cada campo pode ter:
+     *    - id: identificador único (sem espaços)
+     *    - label: nome exibido
+     *    - type: "text" | "email" | "tel" | "number" | "textarea"
+     *    - placeholder: texto de exemplo
+     *    - required: true/false (obrigatório)
+     *    - group: "identificacao" | "contato" | "compra" (ou crie novos grupos)
+     *    - width: 12 (linha inteira), 6 (meia), 4, 8, 3, 9 etc. (grid de 12 colunas)
+     *    - hint: texto de ajuda (opcional)
+     *    - autocomplete: atributo HTML autocomplete (opcional)
+     *
+     * 3) A interface já permite personalizar sem mexer no código:
+     *    - botão "Personalizar campos" -> renomear, remover, marcar obrigatório
+     *    - adicionar novos campos
+     *    - restaurar padrão
+     *
+     * 4) Persistência (demo local):
+     *    - Configuração dos campos: localStorage["buyer_profile_fields_v1"]
+     *    - Valores preenchidos:     localStorage["buyer_profile_data_v1"]
+     *    Em produção, troque as funções load/save por chamadas à sua API.
+     **********************************************************************/
+
+    const STORAGE_KEYS = {
+      fields: 'buyer_profile_fields_v1',
+      data: 'buyer_profile_data_v1'
+    };
+
+    // CAMPOS PADRÃO (edite aqui para o seu fluxo de compra)
+    const PROFILE_FIELDS_DEFAULT = [
+      // Identificação
+      { id: 'nomeCompleto', label: 'Nome completo', type: 'text', placeholder: 'Seu nome completo', required: true, group: 'identificacao', width: 12, autocomplete: 'name' },
+      { id: 'ra', label: 'RA', type: 'text', placeholder: 'Ex.: 108452319', required: true, group: 'identificacao', width: 8, hint: 'Número de identificação (adapte para o seu negócio, se necessário).' },
+      { id: 'digito', label: 'Dígito', type: 'text', placeholder: 'Ex.: 7', required: true, group: 'identificacao', width: 4 },
+
+      // Contato
+      { id: 'email', label: 'E-mail', type: 'email', placeholder: 'seuemail@exemplo.com', required: true, group: 'contato', width: 6, autocomplete: 'email' },
+      { id: 'whatsapp', label: 'WhatsApp / Telefone', type: 'tel', placeholder: '(00) 00000-0000', required: true, group: 'contato', width: 6, autocomplete: 'tel', hint: 'Usado para confirmação da compra e contato rápido.' },
+
+      // Dados para compra
+      { id: 'documento', label: 'CPF / Documento', type: 'text', placeholder: '000.000.000-00', required: false, group: 'compra', width: 6, hint: 'Opcional por padrão. Você pode tornar obrigatório no botão "Personalizar campos".' },
+      { id: 'cep', label: 'CEP', type: 'text', placeholder: '00000-000', required: false, group: 'compra', width: 6, autocomplete: 'postal-code' },
+      { id: 'endereco', label: 'Endereço de entrega', type: 'textarea', placeholder: 'Rua, número, bairro, complemento, cidade/UF', required: false, group: 'compra', width: 12, autocomplete: 'street-address' }
+    ];
+
+    // Se quiser criar novas seções, adicione aqui também.
+    const GROUPS = {
+      identificacao: { title: 'Identificação', desc: 'Dados principais para identificar o comprador.' },
+      contato: { title: 'Contato', desc: 'Canais para confirmação e comunicação sobre a compra.' },
+      compra: { title: 'Dados para compra', desc: 'Informações úteis para checkout, entrega e faturamento.' }
+    };
+
+    // Estado em memória (carregado do localStorage)
+    let profileFields = loadFields();
+    let profileData = loadData();
+
+    // ---------- Utilitários ----------
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function uid() { return 'campo_' + Math.random().toString(36).slice(2, 9); }
+
+    function loadFields() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.fields);
+        if (!raw) return clone(PROFILE_FIELDS_DEFAULT);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || !parsed.length) return clone(PROFILE_FIELDS_DEFAULT);
+        // Sanitiza minimamente para evitar quebra se houver lixo no storage
+        return parsed.map((f, i) => ({
+          id: String(f.id || uid()),
+          label: String(f.label || `Campo ${i + 1}`),
+          type: ['text','email','tel','number','textarea'].includes(f.type) ? f.type : 'text',
+          placeholder: String(f.placeholder || ''),
+          required: !!f.required,
+          group: GROUPS[f.group] ? f.group : 'compra',
+          width: [3,4,6,8,9,12].includes(Number(f.width)) ? Number(f.width) : 12,
+          hint: String(f.hint || ''),
+          autocomplete: String(f.autocomplete || '')
+        }));
+      } catch {
+        return clone(PROFILE_FIELDS_DEFAULT);
+      }
+    }
+
+    function saveFields() {
+      localStorage.setItem(STORAGE_KEYS.fields, JSON.stringify(profileFields));
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.data);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(profileData));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'C';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function groupFields(fields) {
+      const map = {};
+      fields.forEach(f => {
+        if (!map[f.group]) map[f.group] = [];
+        map[f.group].push(f);
+      });
+      return map;
+    }
+
+    // ---------- Render do formulário ----------
+    function renderForm() {
+      const container = document.getElementById('formSections');
+      const grouped = groupFields(profileFields);
+      const groupOrder = Object.keys(GROUPS); // mantém ordem das seções
+      // Inclui grupos customizados (caso adicionados no futuro)
+      Object.keys(grouped).forEach(g => { if (!groupOrder.includes(g)) groupOrder.push(g); });
+
+      container.innerHTML = groupOrder
+        .filter(groupId => (grouped[groupId] || []).length)
+        .map(groupId => {
+          const meta = GROUPS[groupId] || { title: 'Outros dados', desc: 'Campos personalizados.' };
+          const fields = grouped[groupId];
+          return `
+            <section class="section">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">${escapeHtml(meta.title)}</h2>
+                  <p class="section-desc">${escapeHtml(meta.desc)}</p>
+                </div>
+              </div>
+              <div class="fields-grid">
+                ${fields.map(renderField).join('')}
+              </div>
+            </section>
+          `;
+        }).join('');
+
+      // Reaplica valores salvos
+      profileFields.forEach(f => {
+        const el = document.getElementById('field_' + f.id);
+        if (el && profileData[f.id] != null) el.value = profileData[f.id];
+      });
+
+      bindFieldEvents();
+      renderSummary();
+    }
+
+    function renderField(field) {
+      const widthClass = 'col-' + (field.width || 12);
+      const value = profileData[field.id] ?? '';
+      const requiredMark = field.required ? '<span class="req">*</span>' : '<span class="optional">(opcional)</span>';
+      const hint = field.hint ? `<div class="hint">${escapeHtml(field.hint)}</div>` : '';
+      const commonAttrs = `
+        id="field_${escapeHtml(field.id)}"
+        class="input"
+        name="${escapeHtml(field.id)}"
+        placeholder="${escapeHtml(field.placeholder || '')}"
+        ${field.required ? 'required aria-required="true"' : ''}
+        ${field.autocomplete ? `autocomplete="${escapeHtml(field.autocomplete)}"` : ''}
+        data-field-id="${escapeHtml(field.id)}"
+      `;
+
+      let inputHtml = '';
+      if (field.type === 'textarea') {
+        inputHtml = `<textarea ${commonAttrs} rows="4">${escapeHtml(value)}</textarea>`;
+      } else {
+        const type = ['text','email','tel','number'].includes(field.type) ? field.type : 'text';
+        inputHtml = `<input ${commonAttrs} type="${type}" value="${escapeHtml(value)}" />`;
+      }
+
+      return `
+        <div class="field ${widthClass}">
+          <label for="field_${escapeHtml(field.id)}">${escapeHtml(field.label)} ${requiredMark}</label>
+          ${inputHtml}
+          <div class="field-error" id="err_${escapeHtml(field.id)}"></div>
+          ${hint}
+        </div>
+      `;
+    }
+
+    function bindFieldEvents() {
+      document.querySelectorAll('[data-field-id]').forEach(el => {
+        const handler = () => {
+          const id = el.getAttribute('data-field-id');
+          profileData[id] = el.value;
+          saveData();           // salva automaticamente enquanto digita (personalizável)
+          clearFieldError(id);
+          renderSummary();
+        };
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
+      });
+    }
+
+    // ---------- Validação e salvamento ----------
+    function clearFieldError(id) {
+      const err = document.getElementById('err_' + id);
+      const input = document.getElementById('field_' + id);
+      if (err) err.textContent = '';
+      if (input) input.classList.remove('error');
+    }
+
+    function showFieldError(id, msg) {
+      const err = document.getElementById('err_' + id);
+      const input = document.getElementById('field_' + id);
+      if (err) err.textContent = msg;
+      if (input) input.classList.add('error');
+    }
+
+    function validateForm() {
+      let ok = true;
+      let firstInvalid = null;
+
+      profileFields.forEach(field => {
+        const el = document.getElementById('field_' + field.id);
+        const value = (el ? el.value : (profileData[field.id] || '')).trim();
+        clearFieldError(field.id);
+
+        if (field.required && !value) {
+          ok = false;
+          showFieldError(field.id, 'Este campo é obrigatório.');
+          if (!firstInvalid) firstInvalid = el;
+          return;
+        }
+
+        if (value && field.type === 'email') {
+          const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+          if (!emailOk) {
+            ok = false;
+            showFieldError(field.id, 'Digite um e-mail válido.');
+            if (!firstInvalid) firstInvalid = el;
+          }
+        }
+      });
+
+      if (firstInvalid) firstInvalid.focus();
+      return ok;
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      const feedback = document.getElementById('saveFeedback');
+      feedback.style.color = '#86efac';
+      feedback.textContent = '';
+
+      // Atualiza profileData com o que está na tela
+      profileFields.forEach(f => {
+        const el = document.getElementById('field_' + f.id);
+        if (el) profileData[f.id] = el.value;
+      });
+
+      if (!validateForm()) {
+        feedback.style.color = '#fca5a5';
+        feedback.textContent = 'Revise os campos obrigatórios.';
+        return;
+      }
+
+      // Aqui você conectaria com seu backend/checkout.
+      // Exemplo:
+      // fetch('/api/perfil', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(profileData) })
+      saveData();
+      renderSummary();
+      feedback.style.color = '#86efac';
+      feedback.textContent = 'Perfil salvo com sucesso. Você pode editar quando quiser.';
+    }
+
+    // ---------- Resumo lateral (útil no checkout) ----------
+    function renderSummary() {
+      const name = (profileData.nomeCompleto || '').trim();
+      document.getElementById('summaryName').textContent = name || 'Seu perfil';
+      document.getElementById('avatarInitials').textContent = getInitials(name);
+
+      const summary = document.getElementById('summaryList');
+      // Mostra os principais campos no resumo (prioriza identificação/contato)
+      const preferredIds = ['nomeCompleto', 'ra', 'digito', 'email', 'whatsapp', 'documento', 'endereco'];
+      const ordered = [];
+      preferredIds.forEach(id => { const f = profileFields.find(x => x.id === id); if (f) ordered.push(f); });
+      profileFields.forEach(f => { if (!ordered.includes(f)) ordered.push(f); });
+
+      const rows = ordered.slice(0, 7).map(f => {
+        let val = (profileData[f.id] || '').toString().trim();
+        if (f.id === 'ra' && profileData.digito) {
+          // Mostra RA + dígito junto no resumo (se existirem)
+          const dig = (profileData.digito || '').toString().trim();
+          if (val && dig) val = `${val}-${dig}`;
+        }
+        if (f.id === 'digito') return ''; // já exibido junto com RA
+        const empty = !val;
+        return `
+          <div class="summary-item">
+            <span class="summary-label">${escapeHtml(f.label)}</span>
+            <span class="summary-value ${empty ? 'summary-empty' : ''}">${empty ? 'Não preenchido' : escapeHtml(val)}</span>
+          </div>
+        `;
+      }).join('');
+
+      summary.innerHTML = rows || '<div class="summary-item"><span class="summary-empty">Nenhum campo configurado.</span></div>';
+    }
+
+    // ---------- Tabs (Entrar / Criar perfil) ----------
+    function setActiveTab(tab) {
+      const isRegister = tab === 'register';
+      document.getElementById('tabRegister').classList.toggle('active', isRegister);
+      document.getElementById('tabLogin').classList.toggle('active', !isRegister);
+      document.getElementById('tabRegister').setAttribute('aria-selected', String(isRegister));
+      document.getElementById('tabLogin').setAttribute('aria-selected', String(!isRegister));
+      document.getElementById('panelRegister').classList.toggle('active', isRegister);
+      document.getElementById('panelLogin').classList.toggle('active', !isRegister);
+    }
+
+    // ---------- Modal de personalização de campos ----------
+    function openFieldManager() {
+      renderFieldManager();
+      document.getElementById('fieldManagerModal').classList.add('open');
+      document.getElementById('fieldManagerModal').setAttribute('aria-hidden', 'false');
+    }
+    function closeFieldManager() {
+      document.getElementById('fieldManagerModal').classList.remove('open');
+      document.getElementById('fieldManagerModal').setAttribute('aria-hidden', 'true');
+    }
+
+    function renderFieldManager() {
+      const list = document.getElementById('fieldManagerList');
+      list.innerHTML = profileFields.map((f, index) => `
+        <div class="manager-row" data-manager-id="${escapeHtml(f.id)}">
+          <input class="input" type="text" value="${escapeHtml(f.label)}" data-action="label" data-id="${escapeHtml(f.id)}" aria-label="Nome do campo">
+          <select class="input" data-action="group" data-id="${escapeHtml(f.id)}" aria-label="Seção">
+            ${Object.keys(GROUPS).map(g => `<option value="${g}" ${f.group === g ? 'selected' : ''}>${escapeHtml(GROUPS[g].title)}</option>`).join('')}
+          </select>
+          <select class="input" data-action="width" data-id="${escapeHtml(f.id)}" aria-label="Largura">
+            <option value="12" ${Number(f.width)===12?'selected':''}>Linha inteira</option>
+            <option value="8" ${Number(f.width)===8?'selected':''}>Grande (8/12)</option>
+            <option value="6" ${Number(f.width)===6?'selected':''}>Meia (6/12)</option>
+            <option value="4" ${Number(f.width)===4?'selected':''}>Pequena (4/12)</option>
+            <option value="3" ${Number(f.width)===3?'selected':''}>Mini (3/12)</option>
+          </select>
+          <label class="check" title="Obrigatório">
+            <input type="checkbox" data-action="required" data-id="${escapeHtml(f.id)}" ${f.required ? 'checked' : ''}>
+            Obrigatório
+          </label>
+          <button type="button" class="icon-btn danger" data-action="remove" data-id="${escapeHtml(f.id)}" title="Remover campo" aria-label="Remover campo">×</button>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-action]').forEach(el => {
+        const action = el.getAttribute('data-action');
+        const id = el.getAttribute('data-id');
+        const eventName = (action === 'label') ? 'input' : 'change';
+        el.addEventListener(eventName, () => handleManagerAction(action, id, el));
+        if (action === 'remove') {
+          el.addEventListener('click', () => handleManagerAction('remove', id, el));
+        }
+      });
+    }
+
+    function handleManagerAction(action, id, el) {
+      const field = profileFields.find(f => f.id === id);
+      if (!field) return;
+
+      if (action === 'label') field.label = el.value;
+      if (action === 'group') field.group = el.value;
+      if (action === 'width') field.width = Number(el.value) || 12;
+      if (action === 'required') field.required = !!el.checked;
+      if (action === 'remove') {
+        if (!confirm(`Remover o campo "${field.label}"?`)) return;
+        profileFields = profileFields.filter(f => f.id !== id);
+        // Mantém o dado salvo (não apaga) para não perder informação; se quiser apagar, descomente:
+        // delete profileData[id]; saveData();
+        renderFieldManager();
+      }
+
+      saveFields();
+      renderForm(); // atualiza o formulário em tempo real
+    }
+
+    function addCustomField() {
+      const labelEl = document.getElementById('newFieldLabel');
+      const groupEl = document.getElementById('newFieldGroup');
+      const typeEl = document.getElementById('newFieldType');
+      const label = labelEl.value.trim();
+      if (!label) { labelEl.focus(); return; }
+
+      const newField = {
+        id: uid(),
+        label,
+        type: typeEl.value || 'text',
+        placeholder: '',
+        required: false, // padrão: opcional (pode mudar no gerenciador)
+        group: groupEl.value || 'compra',
+        width: 12,
+        hint: ''
+      };
+      profileFields.push(newField);
+      saveFields();
+      labelEl.value = '';
+      renderFieldManager();
+      renderForm();
+    }
+
+    function resetFields() {
+      if (!confirm('Restaurar os campos padrão? Isso não apaga os dados já preenchidos.')) return;
+      profileFields = clone(PROFILE_FIELDS_DEFAULT);
+      saveFields();
+      renderFieldManager();
+      renderForm();
+    }
+
+    function clearProfileData() {
+      if (!confirm('Limpar todos os dados preenchidos do perfil?')) return;
+      profileData = {};
+      saveData();
+      renderForm();
+      const feedback = document.getElementById('saveFeedback');
+      feedback.style.color = '#86efac';
+      feedback.textContent = 'Dados limpos. Você pode preencher novamente quando quiser.';
+    }
+
+    // ---------- Login demo ----------
+    function handleLogin(e) {
+      e.preventDefault();
+      // Exemplo visual: em produção, autentique e carregue os dados do comprador.
+      alert('Exemplo visual: conecte este formulário ao seu sistema de login para carregar o perfil do comprador.');
+    }
+
+    // ---------- Inicialização ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Abas
+      document.getElementById('tabRegister').addEventListener('click', () => setActiveTab('register'));
+      document.getElementById('tabLogin').addEventListener('click', () => setActiveTab('login'));
+      document.getElementById('goToRegisterBtn').addEventListener('click', () => setActiveTab('register'));
+
+      // Formulário principal
+      document.getElementById('profileForm').addEventListener('submit', handleSubmit);
+      document.getElementById('clearProfileBtn').addEventListener('click', clearProfileData);
+
+      // Modal personalização
+      document.getElementById('openFieldManagerBtn').addEventListener('click', openFieldManager);
+      document.getElementById('closeFieldManagerBtn').addEventListener('click', closeFieldManager);
+      document.getElementById('doneFieldsBtn').addEventListener('click', closeFieldManager);
+      document.getElementById('addFieldBtn').addEventListener('click', addCustomField);
+      document.getElementById('resetFieldsBtn').addEventListener('click', resetFields);
+      document.getElementById('fieldManagerModal').addEventListener('click', (e) => {
+        if (e.target.id === 'fieldManagerModal') closeFieldManager();
+      });
+
+      // Login demo
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        alert('Exemplo: conecte aqui a recuperação de senha.');
+      });
+
+      renderForm();
+    });
+  </script>
+</body>
+</html>

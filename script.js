@@ -603,7 +603,6 @@ function buildServiceCard(service) {
   const price = escapeHtml(priceNum > 0 ? fmtBRL(priceNum) : (service.price || 'Sob consulta'));
   const rating = Number(service.rating || 5);
   const reviewsCount = Number(service.reviewsCount || (Array.isArray(service.reviews) ? service.reviews.length : 0) || 0);
-  const reviewsLabel = reviewsCount > 0 ? `Avaliacoes (${reviewsCount})` : 'Avaliacoes';
 
   const actionHtml = inCart ? `
       <div class="card-purchase-row in-cart">
