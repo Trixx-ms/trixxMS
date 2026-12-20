@@ -42,6 +42,26 @@ function normalizeContent(c) {
   c.storeItems = Array.isArray(c.storeItems) ? c.storeItems : [];
   c.intro = c.intro || {};
   c.theme = c.theme || {}; c.visibility = c.visibility || {};
+  c.checkout = c.checkout || {};
+  c.checkout.requireName = c.checkout.requireName !== false;
+  c.checkout.askContact = c.checkout.askContact === true;
+  c.checkout.requireContact = c.checkout.askContact === true && c.checkout.requireContact === true;
+  c.checkout.nameLabel = String(c.checkout.nameLabel || 'Nome').trim() || 'Nome';
+  c.checkout.contactLabel = String(c.checkout.contactLabel || 'WhatsApp / contato').trim() || 'WhatsApp / contato';
+  c.checkout.namePlaceholder = String(c.checkout.namePlaceholder || 'Seu nome').trim() || 'Seu nome';
+  c.checkout.contactPlaceholder = String(c.checkout.contactPlaceholder || '(00) 00000-0000').trim() || '(00) 00000-0000';
+  c.coupons = Array.isArray(c.coupons) ? c.coupons.map(cp => {
+    const code = String(cp?.code || '').trim().toUpperCase();
+    if (!code) return null;
+    return {
+      id: String(cp.id || uid()),
+      code,
+      type: cp?.type === 'fixed' ? 'fixed' : 'percent',
+      value: Math.max(0, Number(cp?.value || 0) || 0),
+      minSubtotal: Math.max(0, Number(cp?.minSubtotal || 0) || 0),
+      active: cp?.active !== false
+    };
+  }).filter(Boolean) : [];
   const fixedDefaults = [
     { id: "inicio", label: "Inicio", enabled: true }
   ];
@@ -887,6 +907,89 @@ async function handleReviewSubmit(e) { e.preventDefault(); const name = document
 async function handleDeleteReview(id) { if (!confirm('Excluir esta avaliacao?')) return; _content.reviews = (_content.reviews || []).filter(x => x.id !== id); try { await saveContent(_content); renderReviewsAdmin(); if (_editingReviewId === id) resetReviewForm(); showToast('Avaliacao excluida.', 'success'); } catch (err) { console.error(err); showToast('Erro ao excluir.', 'error'); } }
 
 // ---- Bindings / init ----
+let _editingCouponId = null;
+
+function renderCouponsAdmin() {
+  const list = document.getElementById("couponsAdminList");
+  if (!list) return;
+  const items = Array.isArray(_content?.coupons) ? _content.coupons : [];
+  if (!items.length) { list.innerHTML = "<div class=\"admin-empty\">Nenhum cupom cadastrado.</div>"; return; }
+  list.innerHTML = items.map(cp => {
+    const typeLabel = cp.type === "fixed" ? "R$" : "%";
+    const val = cp.type === "fixed" ? `R$ ${Number(cp.value||0).toFixed(2)}` : `${Number(cp.value||0)}%`;
+    const min = Number(cp.minSubtotal||0) > 0 ? `Min: R$ ${Number(cp.minSubtotal).toFixed(2)}` : "Sem minimo";
+    const status = cp.active === false ? "Inativo" : "Ativo";
+    return `<div class="admin-item-card">
+      <div class="admin-item-card-top">
+        <span class="admin-pill">${escapeHtml(cp.code || "CUPOM")}</span>
+        <span class="admin-price">${escapeHtml(val)}</span>
+      </div>
+      <div class="admin-item-card-title">${escapeHtml(status)} • ${escapeHtml(typeLabel)}</div>
+      <p class="admin-item-card-desc">${escapeHtml(min)}</p>
+      <div class="admin-item-card-actions">
+        <button type="button" class="btn-secondary btn-sm" data-edit-coupon="${escapeHtml(cp.id)}">Editar</button>
+        <button type="button" class="btn-danger btn-sm" data-delete-coupon="${escapeHtml(cp.id)}">Excluir</button>
+      </div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll("[data-edit-coupon]").forEach(btn => btn.addEventListener("click", () => startEditCoupon(btn.getAttribute("data-edit-coupon"))));
+  list.querySelectorAll("[data-delete-coupon]").forEach(btn => btn.addEventListener("click", () => handleDeleteCoupon(btn.getAttribute("data-delete-coupon"))));
+}
+
+function startEditCoupon(id) {
+  const cp = (_content.coupons || []).find(x => x.id === id);
+  if (!cp) return;
+  _editingCouponId = id;
+  const set = (eid, val) => { const el = document.getElementById(eid); if (el) el.value = val; };
+  set("couponId", cp.id);
+  set("couponCode", cp.code || "");
+  set("couponType", cp.type || "percent");
+  set("couponValue", cp.value ?? 0);
+  set("couponMinSubtotal", cp.minSubtotal ?? 0);
+  set("couponActive", cp.active === false ? "false" : "true");
+  const btn = document.getElementById("couponSubmitBtn"); if (btn) btn.textContent = "Salvar cupom";
+  const cancel = document.getElementById("couponCancelBtn"); if (cancel) cancel.style.display = "";
+}
+
+function resetCouponForm() {
+  _editingCouponId = null;
+  ["couponId","couponCode","couponValue","couponMinSubtotal"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  const t = document.getElementById("couponType"); if (t) t.value = "percent";
+  const a = document.getElementById("couponActive"); if (a) a.value = "true";
+  const btn = document.getElementById("couponSubmitBtn"); if (btn) btn.textContent = "Adicionar cupom";
+  const cancel = document.getElementById("couponCancelBtn"); if (cancel) cancel.style.display = "none";
+  const fb = document.getElementById("couponFormFeedback"); if (fb) { fb.textContent = ""; fb.className = "form-feedback"; }
+}
+
+async function handleCouponSubmit(e) {
+  e.preventDefault();
+  const code = (document.getElementById("couponCode")?.value || "").trim().toUpperCase();
+  if (!code) return;
+  const coupon = {
+    id: _editingCouponId || uid(),
+    code,
+    type: document.getElementById("couponType")?.value === "fixed" ? "fixed" : "percent",
+    value: Math.max(0, Number(document.getElementById("couponValue")?.value || 0) || 0),
+    minSubtotal: Math.max(0, Number(document.getElementById("couponMinSubtotal")?.value || 0) || 0),
+    active: document.getElementById("couponActive")?.value !== "false"
+  };
+  const list = Array.isArray(_content.coupons) ? _content.coupons.slice() : [];
+  const dup = list.find(x => x.code === coupon.code && x.id !== coupon.id);
+  if (dup) { showToast("Ja existe um cupom com esse codigo.", "error"); return; }
+  const idx = list.findIndex(x => x.id === coupon.id);
+  if (idx >= 0) list[idx] = { ...list[idx], ...coupon }; else list.unshift(coupon);
+  _content.coupons = list;
+  try { await saveContent(_content); renderCouponsAdmin(); resetCouponForm(); showToast("Cupom salvo.", "success"); }
+  catch (err) { console.error(err); showToast("Erro ao salvar cupom.", "error"); }
+}
+
+async function handleDeleteCoupon(id) {
+  if (!confirm("Excluir este cupom?")) return;
+  _content.coupons = (_content.coupons || []).filter(x => x.id !== id);
+  try { await saveContent(_content); renderCouponsAdmin(); if (_editingCouponId === id) resetCouponForm(); showToast("Cupom excluido.", "success"); }
+  catch (err) { console.error(err); showToast("Erro ao excluir cupom.", "error"); }
+}
+
 function bindForms() {
   const sf = document.getElementById('serviceForm'); if (sf) sf.addEventListener('submit', handleServiceSubmit);
   document.getElementById('serviceCancelBtn')?.addEventListener('click', resetServiceForm);
@@ -894,6 +997,8 @@ function bindForms() {
   document.getElementById('storeItemCancelBtn')?.addEventListener('click', resetStoreItemForm);
   const rf = document.getElementById('reviewForm'); if (rf) rf.addEventListener('submit', handleReviewSubmit);
   document.getElementById('reviewCancelBtn')?.addEventListener('click', resetReviewForm);
+  const cf = document.getElementById('couponForm'); if (cf) cf.addEventListener('submit', handleCouponSubmit);
+  document.getElementById('couponCancelBtn')?.addEventListener('click', resetCouponForm);
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());

@@ -383,7 +383,7 @@ async function createOrder(order) {
 // ===================== Catalog + Cart (integrado na pagina normal) =====================
 const CATALOG_CART_KEY = 'catalog_cart_v1';
 const CATALOG_ORDERS_KEY = 'catalog_orders_v1';
-const catalogState = { search: '', category: 'Todos', cart: loadCatalogCart() };
+const catalogState = { search: '', category: 'Todos', cart: loadCatalogCart(), couponCode: '' };
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtBRL = (n) => BRL.format(Number(n) || 0);
 
@@ -444,11 +444,65 @@ function normalizePrice(value) {
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : 0;
 }
-function cartTotalValue() {
+function cartSubtotalValue() {
   return Object.entries(catalogState.cart).reduce((sum, [id, q]) => {
     const s = getCatalogService(id);
     return sum + (s ? normalizePrice(s.price) * (Number(q) || 0) : 0);
   }, 0);
+}
+function cartTotalValue() { return getCartPricing().total; }
+
+function getCheckoutConfig() {
+  const c = _cachedContent || {};
+  const cc = c.checkout || {};
+  return {
+    requireName: cc.requireName !== false,
+    askContact: cc.askContact === true,
+    requireContact: cc.askContact === true && cc.requireContact === true,
+    nameLabel: String(cc.nameLabel || 'Nome').trim() || 'Nome',
+    contactLabel: String(cc.contactLabel || 'WhatsApp / contato').trim() || 'WhatsApp / contato',
+    namePlaceholder: String(cc.namePlaceholder || 'Seu nome').trim() || 'Seu nome',
+    contactPlaceholder: String(cc.contactPlaceholder || '(00) 00000-0000').trim() || '(00) 00000-0000'
+  };
+}
+
+function normalizeCoupon(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const code = String(raw.code || '').trim().toUpperCase();
+  if (!code) return null;
+  const type = raw.type === 'fixed' ? 'fixed' : 'percent';
+  const value = Math.max(0, Number(raw.value || 0) || 0);
+  const minSubtotal = Math.max(0, Number(raw.minSubtotal || 0) || 0);
+  const active = raw.active !== false;
+  return { code, type, value, minSubtotal, active };
+}
+function getCoupons() {
+  const list = Array.isArray((_cachedContent || {}).coupons) ? _cachedContent.coupons : [];
+  return list.map(normalizeCoupon).filter(Boolean);
+}
+function findCoupon(code) {
+  const needle = String(code || '').trim().toUpperCase();
+  if (!needle) return null;
+  return getCoupons().find(c => c.code === needle) || null;
+}
+function computeCouponDiscount(subtotal, coupon) {
+  if (!coupon || !coupon.active) return { ok:false, amount:0, reason:'Cupom invalido ou inativo.' };
+  if (coupon.value <= 0) return { ok:false, amount:0, reason:'Cupom invalido.' };
+  if (subtotal <= 0) return { ok:false, amount:0, reason:'Adicione itens ao carrinho.' };
+  if (coupon.minSubtotal > 0 && subtotal < coupon.minSubtotal) return { ok:false, amount:0, reason:'Valor minimo para este cupom: ' + fmtBRL(coupon.minSubtotal) + '.' };
+  let amount = coupon.type === 'fixed' ? coupon.value : subtotal * (coupon.value / 100);
+  amount = Math.max(0, Math.min(subtotal, amount));
+  if (amount <= 0) return { ok:false, amount:0, reason:'Cupom nao aplicavel.' };
+  return { ok:true, amount, reason:'' };
+}
+function getCartPricing() {
+  const subtotal = cartSubtotalValue();
+  const code = String(catalogState.couponCode || '').trim().toUpperCase();
+  const coupon = code ? findCoupon(code) : null;
+  const calc = coupon ? computeCouponDiscount(subtotal, coupon) : { ok:false, amount:0, reason:'' };
+  const discount = calc.ok ? calc.amount : 0;
+  const total = Math.max(0, subtotal - discount);
+  return { subtotal, discount, total, couponCode: code, coupon: calc.ok ? coupon : null, couponError: code ? (coupon ? (calc.ok ? '' : calc.reason) : 'Cupom nao encontrado.') : '' };
 }
 function cartItemsDetailed() {
   return Object.entries(catalogState.cart).map(([id, qty]) => {
@@ -613,7 +667,7 @@ function renderCart() {
         </div>
         <div class="cart-item-bottom">
           <div class="qty-control qty-control-sm">
-            <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(String(item.id))}" aria-label="Diminuir quantidade">−</button>
+            <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(String(item.id))}" aria-label="Diminuir quantidade">-</button>
             <span class="qty-value">${item.quantity}</span>
             <button type="button" class="qty-btn qty-btn-plus" data-cart-inc="${escapeHtml(String(item.id))}" aria-label="Aumentar quantidade">+</button>
           </div>
@@ -628,10 +682,35 @@ function renderCart() {
     listEl.querySelectorAll('[data-cart-dec]').forEach(btn => btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-cart-dec'))));
     listEl.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => setCartQty(btn.getAttribute('data-remove'), 0)));
   }
+
+  const pricing = getCartPricing();
   const totalQtyEl = document.getElementById('cartTotalQty');
+  const subEl = document.getElementById('cartSubtotalValue');
+  const discEl = document.getElementById('cartDiscountValue');
+  const discRow = document.getElementById('cartDiscountRow');
   const totalValEl = document.getElementById('cartTotalValue');
+  const couponLabel = document.getElementById('cartCouponLabel');
+  const couponInput = document.getElementById('couponCodeInput');
+  const removeCouponBtn = document.getElementById('removeCouponBtn');
+  const couponFb = document.getElementById('couponFeedback');
+
   if (totalQtyEl) totalQtyEl.textContent = String(cartTotalQty());
-  if (totalValEl) totalValEl.textContent = fmtBRL(cartTotalValue());
+  if (subEl) subEl.textContent = fmtBRL(pricing.subtotal);
+  if (discEl) discEl.textContent = '- ' + fmtBRL(pricing.discount);
+  if (discRow) discRow.style.display = (pricing.discount > 0 || !!pricing.couponCode) ? '' : 'none';
+  if (couponLabel) couponLabel.textContent = pricing.couponCode ? `(${pricing.couponCode})` : '';
+  if (totalValEl) totalValEl.textContent = fmtBRL(pricing.total);
+  if (couponInput && document.activeElement !== couponInput) couponInput.value = pricing.couponCode || '';
+  if (removeCouponBtn) removeCouponBtn.style.display = pricing.couponCode ? '' : 'none';
+  if (couponFb && pricing.couponCode) {
+    couponFb.textContent = pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom invalido.');
+    couponFb.className = 'form-feedback ' + (pricing.coupon ? 'success' : 'error');
+  } else if (couponFb && !pricing.couponCode) {
+    couponFb.textContent = '';
+    couponFb.className = 'form-feedback';
+  }
+
+  applyCheckoutConfigUI();
 }
 
 function renderHeaderCart() {
@@ -777,23 +856,78 @@ function releaseBodyLock() {
   if (!cartOpen && !infoOpen && !successOpen) document.body.classList.remove('modal-open');
 }
 
+function applyCheckoutConfigUI() {
+  const cfg = getCheckoutConfig();
+  const nameWrap = document.getElementById('checkoutNameField');
+  const contactWrap = document.getElementById('checkoutContactField');
+  const nameLabel = document.getElementById('buyerNameLabel');
+  const contactLabel = document.getElementById('buyerContactLabel');
+  const nameInput = document.getElementById('buyerId');
+  const contactInput = document.getElementById('buyerContact');
+  const hint = document.getElementById('checkoutHint');
+  if (nameWrap) nameWrap.style.display = cfg.requireName ? '' : 'none';
+  if (contactWrap) contactWrap.style.display = cfg.askContact ? '' : 'none';
+  if (nameLabel) nameLabel.innerHTML = `${escapeHtml(cfg.nameLabel)} ${cfg.requireName ? '<span class="req">*</span>' : '<span class="muted-inline">(opcional)</span>'}`;
+  if (contactLabel) contactLabel.textContent = cfg.contactLabel + (cfg.requireContact ? ' *' : ' (opcional)');
+  if (nameInput) nameInput.placeholder = cfg.namePlaceholder;
+  if (contactInput) contactInput.placeholder = cfg.contactPlaceholder;
+  if (hint) hint.textContent = (cfg.requireName || cfg.askContact) ? 'Seus dados sao solicitados so na confirmacao do pedido.' : 'Confira os itens e finalize o pedido.';
+}
+
+function applyCouponFromInput() {
+  const input = document.getElementById('couponCodeInput');
+  const fb = document.getElementById('couponFeedback');
+  const code = String(input?.value || '').trim().toUpperCase();
+  catalogState.couponCode = code;
+  const pricing = getCartPricing();
+  if (fb) {
+    fb.textContent = code ? (pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom invalido.')) : '';
+    fb.className = 'form-feedback ' + (pricing.coupon ? 'success' : (code ? 'error' : ''));
+  }
+  syncCatalogUI();
+}
+
+function removeCoupon() {
+  catalogState.couponCode = '';
+  const input = document.getElementById('couponCodeInput');
+  const fb = document.getElementById('couponFeedback');
+  if (input) input.value = '';
+  if (fb) { fb.textContent = ''; fb.className = 'form-feedback'; }
+  syncCatalogUI();
+}
+
 function handleCheckout() {
   const feedback = document.getElementById('checkoutFeedback');
+  const cfg = getCheckoutConfig();
   const buyerInput = document.getElementById('buyerId');
+  const contactInput = document.getElementById('buyerContact');
   const buyer = (buyerInput?.value || '').trim();
+  const contact = (contactInput?.value || '').trim();
   const items = cartItemsDetailed();
   if (feedback) { feedback.textContent = ''; feedback.className = 'form-feedback'; }
   if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um item antes de finalizar.'; feedback.classList.add('error'); } return; }
-  if (!buyer) { if (feedback) { feedback.textContent = 'Informe seu nome ou identificacao para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
+  if (cfg.requireName && !buyer) { if (feedback) { feedback.textContent = 'Informe seu nome para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
+  if (cfg.askContact && cfg.requireContact && !contact) { if (feedback) { feedback.textContent = 'Informe seu contato para continuar.'; feedback.classList.add('error'); } contactInput?.focus(); return; }
+
+  const pricing = getCartPricing();
+  if (pricing.couponCode && !pricing.coupon) {
+    const cfb = document.getElementById('couponFeedback');
+    if (cfb) { cfb.textContent = pricing.couponError || 'Cupom invalido.'; cfb.className = 'form-feedback error'; }
+    if (feedback) { feedback.textContent = 'Revise o cupom antes de finalizar.'; feedback.classList.add('error'); }
+    return;
+  }
 
   const order = {
     id: makeOrderId(),
-    buyer,
-    contact,
+    buyer: buyer || 'Cliente',
+    contact: cfg.askContact ? contact : '',
     createdAt: new Date(),
     items: items.map(i => ({ id: i.id, name: i.name, category: i.category || i.tag || 'Servico', price: i.unitPrice, quantity: i.quantity, subtotal: i.subtotal })),
     totalQty: cartTotalQty(),
-    totalValue: cartTotalValue()
+    subtotal: pricing.subtotal,
+    discount: pricing.discount,
+    couponCode: pricing.coupon ? pricing.coupon.code : '',
+    totalValue: pricing.total
   };
 
   // save local history
@@ -809,6 +943,8 @@ function handleCheckout() {
   (async () => {
     for (const item of order.items) {
       try {
+        const lineDiscount = pricing.subtotal > 0 ? (pricing.discount * (item.subtotal / pricing.subtotal)) : 0;
+        const lineTotal = Math.max(0, item.subtotal - lineDiscount);
         await createOrder({
           id: uid(),
           createdAt: order.createdAt.toISOString(),
@@ -818,11 +954,11 @@ function handleCheckout() {
           itemName: item.name,
           itemPrice: fmtBRL(item.price),
           quantity: item.quantity,
-          customerName: buyer,
-          customerPhone: contact,
+          customerName: order.buyer,
+          customerPhone: order.contact,
           customerEmail: '',
-          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)} | Contato: ${contact || '-'}`,
-          details: { orderId: order.id, buyer, category: item.category, quantity: item.quantity, unitPrice: item.price, subtotal: item.subtotal, totalOrderValue: order.totalValue, source: 'catalog-cart' }
+          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)} | Cupom: ${order.couponCode || '-'} | Desconto pedido: ${fmtBRL(order.discount)} | Total pedido: ${fmtBRL(order.totalValue)}`,
+          details: { orderId: order.id, buyer: order.buyer, contact: order.contact, category: item.category, quantity: item.quantity, unitPrice: item.price, subtotal: item.subtotal, couponCode: order.couponCode, orderDiscount: order.discount, orderSubtotal: order.subtotal, lineDiscount, lineTotal, totalOrderValue: order.totalValue, source: 'catalog-cart' }
         });
       } catch (e) { console.warn('Falha ao registrar pedido do catalogo no admin', e); }
     }
@@ -830,11 +966,13 @@ function handleCheckout() {
 
   showSuccessModal(order);
   clearCart();
+  catalogState.couponCode = '';
   if (buyerInput) buyerInput.value = '';
-  const contactInput2 = document.getElementById('buyerContact'); if (contactInput2) contactInput2.value = '';
+  if (contactInput) contactInput.value = '';
+  const couponInput = document.getElementById('couponCodeInput'); if (couponInput) couponInput.value = '';
+  const couponFb = document.getElementById('couponFeedback'); if (couponFb) { couponFb.textContent=''; couponFb.className='form-feedback'; }
   closeCart();
 }
-
 function makeOrderId() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -859,15 +997,17 @@ function showSuccessModal(order) {
   summary.innerHTML = `
     <div class="summary-top">
       <div class="summary-row"><span>Pedido</span><strong>${escapeHtml(order.id)}</strong></div>
-      <div class="summary-row"><span>Identificacao</span><strong>${escapeHtml(order.buyer)}</strong></div>
-      ${order.contact ? `<div class=\"summary-row\"><span>Contato</span><strong>${escapeHtml(order.contact)}</strong></div>` : ''}
+            ${order.buyer && order.buyer !== 'Cliente' ? `<div class="summary-row"><span>Nome</span><strong>${escapeHtml(order.buyer)}</strong></div>` : ''}
+      ${order.contact ? `<div class="summary-row"><span>Contato</span><strong>${escapeHtml(order.contact)}</strong></div>` : ''}
       <div class="summary-row"><span>Data</span><strong>${escapeHtml(dateStr)}</strong></div>
     </div>
     <div class="summary-divider"></div>
     <div class="summary-items">${itemsHtml}</div>
     <div class="summary-divider"></div>
     <div class="summary-row"><span>Total de itens</span><strong>${order.totalQty}</strong></div>
-    <div class="summary-row summary-row-total"><span>Valor total</span><strong>${fmtBRL(order.totalValue)}</strong></div>`;
+    <div class="summary-row"><span>Subtotal</span><strong>${fmtBRL(Number(order.subtotal ?? order.totalValue ?? 0))}</strong></div>
+    ${(Number(order.discount || 0) > 0) ? `<div class="summary-row"><span>Desconto${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}</span><strong>- ${fmtBRL(Number(order.discount || 0))}</strong></div>` : ''}
+    <div class="summary-row summary-row-total"><span>Total</span><strong>${fmtBRL(order.totalValue)}</strong></div>`;
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('modal-open');
@@ -895,6 +1035,10 @@ function bindCatalogEvents() {
   document.getElementById('successOverlay')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'successOverlay') closeSuccessModal(); });
   document.getElementById('checkoutBtn')?.addEventListener('click', handleCheckout);
   document.getElementById('buyerId')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckout(); } });
+  document.getElementById('buyerContact')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckout(); } });
+  document.getElementById('applyCouponBtn')?.addEventListener('click', applyCouponFromInput);
+  document.getElementById('removeCouponBtn')?.addEventListener('click', removeCoupon);
+  document.getElementById('couponCodeInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyCouponFromInput(); } });
   document.getElementById('buyerId')?.addEventListener('input', () => {
     const fb = document.getElementById('checkoutFeedback');
     if (fb && fb.classList.contains('error')) { fb.textContent = ''; fb.className = 'form-feedback'; }

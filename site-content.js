@@ -142,6 +142,18 @@
       accent: '#2563eb',
       background: '#0f172a'
     },
+    checkout: {
+      requireName: true,
+      askContact: false,
+      requireContact: false,
+      nameLabel: 'Nome',
+      contactLabel: 'WhatsApp / contato',
+      namePlaceholder: 'Seu nome',
+      contactPlaceholder: '(00) 00000-0000'
+    },
+    coupons: [
+      // { id: uid(), code: 'DESCONTO10', type: 'percent', value: 10, minSubtotal: 0, active: true }
+    ],
     // Fixed site tabs (can be renamed/reordered/enabled)
     siteTabs: [
       { id: 'inicio', label: 'Inicio', enabled: true }

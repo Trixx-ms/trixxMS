@@ -331,6 +331,68 @@
             </div>
           </div>
           <div class="admin-subsection">
+            <h3 class="admin-pane-title">Checkout / Pagamento</h3>
+            <p class="admin-muted">Personalize os campos exibidos no carrinho na hora de finalizar o pedido.</p>
+            <div class="admin-form-grid">
+              <label class="field"><span>Exigir nome do cliente</span>
+                <select id="checkoutRequireName">
+                  <option value="true">Sim</option>
+                  <option value="false">Nao (tirar campo nome)</option>
+                </select>
+              </label>
+              <label class="field"><span>Pedir contato no checkout</span>
+                <select id="checkoutAskContact">
+                  <option value="false">Nao</option>
+                  <option value="true">Sim</option>
+                </select>
+              </label>
+              <label class="field"><span>Contato obrigatorio (se pedir contato)</span>
+                <select id="checkoutRequireContact">
+                  <option value="false">Nao</option>
+                  <option value="true">Sim</option>
+                </select>
+              </label>
+              <label class="field"><span>Rotulo do nome</span><input id="checkoutNameLabel" type="text" placeholder="Nome"></label>
+              <label class="field"><span>Placeholder do nome</span><input id="checkoutNamePlaceholder" type="text" placeholder="Seu nome"></label>
+              <label class="field"><span>Rotulo do contato</span><input id="checkoutContactLabel" type="text" placeholder="WhatsApp / contato"></label>
+              <label class="field"><span>Placeholder do contato</span><input id="checkoutContactPlaceholder" type="text" placeholder="(00) 00000-0000"></label>
+            </div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Cupons de desconto</h3>
+            <p class="admin-muted">Crie cupons para o carrinho (percentual ou valor fixo).</p>
+            <form id="couponForm" class="admin-form" style="margin-bottom:12px;">
+              <input type="hidden" id="couponId">
+              <div class="admin-form-row">
+                <label class="field"><span>Codigo</span><input id="couponCode" type="text" placeholder="EX: DESCONTO10" required></label>
+                <label class="field"><span>Tipo</span>
+                  <select id="couponType">
+                    <option value="percent">Percentual (%)</option>
+                    <option value="fixed">Valor fixo (R$)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="admin-form-row">
+                <label class="field"><span>Valor</span><input id="couponValue" type="number" min="0" step="0.01" placeholder="10"></label>
+                <label class="field"><span>Pedido minimo (R$)</span><input id="couponMinSubtotal" type="number" min="0" step="0.01" placeholder="0"></label>
+              </div>
+              <label class="field"><span>Ativo</span>
+                <select id="couponActive">
+                  <option value="true">Sim</option>
+                  <option value="false">Nao</option>
+                </select>
+              </label>
+              <div class="admin-form-actions">
+                <button type="submit" class="btn-primary" id="couponSubmitBtn">Adicionar cupom</button>
+                <button type="button" class="btn-secondary" id="couponCancelBtn" style="display:none;">Cancelar</button>
+              </div>
+              <p class="form-feedback" id="couponFormFeedback" aria-live="polite"></p>
+            </form>
+            <div id="couponsAdminList" class="admin-items-list"></div>
+          </div>
+
+          <div class="admin-subsection">
             <h3 class="admin-pane-title">Rodape</h3>
             <div class="admin-form-grid">
               <label class="field field-full"><span>Copyright</span><input id="contentFooterCopyright" type="text"></label>
@@ -382,6 +444,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
   <script src="site-content.js"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>

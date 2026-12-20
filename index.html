@@ -216,18 +216,37 @@
       <div class="cart-drawer-footer">
         <div class="cart-totals">
           <div class="cart-total-row"><span>Total de itens</span><strong id="cartTotalQty">0</strong></div>
-          <div class="cart-total-row cart-total-row-main"><span>Valor total</span><strong id="cartTotalValue">R$ 0,00</strong></div>
+          <div class="cart-total-row"><span>Subtotal</span><strong id="cartSubtotalValue">R$ 0,00</strong></div>
+          <div class="cart-total-row" id="cartDiscountRow" style="display:none;"><span>Desconto <small id="cartCouponLabel" class="coupon-label"></small></span><strong id="cartDiscountValue">- R$ 0,00</strong></div>
+          <div class="cart-total-row cart-total-row-main"><span>Total</span><strong id="cartTotalValue">R$ 0,00</strong></div>
         </div>
+
+        <div class="coupon-box">
+          <label class="field" for="couponCodeInput">
+            <span>Cupom de desconto</span>
+            <div class="coupon-row">
+              <input id="couponCodeInput" type="text" placeholder="Digite seu cupom" autocomplete="off">
+              <button type="button" class="btn-secondary btn-sm" id="applyCouponBtn">Aplicar</button>
+              <button type="button" class="btn-ghost btn-sm" id="removeCouponBtn" style="display:none;">Remover</button>
+            </div>
+          </label>
+          <p class="form-feedback" id="couponFeedback" aria-live="polite"></p>
+        </div>
+
         <div class="checkout-box">
-          <label class="field" for="buyerId">
-            <span>Nome / identificacao (RA ou usuario) <span class="req">*</span></span>
-            <input id="buyerId" type="text" placeholder="Ex: Seu nome ou RA" autocomplete="off">
-          </label>
-          <label class="field" for="buyerContact">
-            <span>WhatsApp / contato (opcional)</span>
-            <input id="buyerContact" type="text" placeholder="(00) 00000-0000" autocomplete="off">
-          </label>
-          <p class="field-hint">Seus dados sao solicitados so na confirmacao do pedido.</p>
+          <div id="checkoutNameField">
+            <label class="field" for="buyerId">
+              <span id="buyerNameLabel">Nome <span class="req" id="buyerNameReq">*</span></span>
+              <input id="buyerId" type="text" placeholder="Seu nome" autocomplete="off">
+            </label>
+          </div>
+          <div id="checkoutContactField">
+            <label class="field" for="buyerContact">
+              <span id="buyerContactLabel">WhatsApp / contato (opcional)</span>
+              <input id="buyerContact" type="text" placeholder="(00) 00000-0000" autocomplete="off">
+            </label>
+          </div>
+          <p class="field-hint" id="checkoutHint">Seus dados sao solicitados so na confirmacao do pedido.</p>
           <p class="form-feedback" id="checkoutFeedback" aria-live="polite"></p>
           <button class="btn-primary btn-full" id="checkoutBtn" type="button">Finalizar pedido</button>
         </div>
@@ -332,6 +351,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=2"></script>
   <script src="firebase-store.js?v=2"></script>
-  <script src="script.js?v=9"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>

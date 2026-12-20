@@ -1663,3 +1663,12 @@ body.modal-open{ overflow:hidden; }
 .content-caption { margin-top: 8px; color: var(--text-muted); font-size: 13px; }
 .brand-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .admin-image-preview { min-height: 44px; display:flex; align-items:center; }
+
+/* Checkout coupon/customization */
+.coupon-box{ margin-bottom:16px; padding:14px; border:1px solid rgba(255,255,255,0.08); border-radius:14px; background: rgba(255,255,255,0.02); }
+.coupon-row{ display:flex; gap:8px; align-items:stretch; }
+.coupon-row input{ flex:1; min-width:0; }
+.coupon-label{ color:#9fb2ca; font-weight:600; }
+.muted-inline{ color:#93a4bb; font-size:12px; font-weight:500; margin-left:4px; }
+.checkout-box .field > span { display:block; }
+@media (max-width: 680px){ .coupon-row{ flex-direction:column; } }
