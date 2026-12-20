@@ -307,6 +307,7 @@ function renderTabs() {
   if (!tabs.find(t => t.id === activeTabId)) activeTabId = tabs[0]?.id || null;
 
   if (!tabs.length) {
+    activeTabId = null;
     tabsPageList.innerHTML = '<p class="tabs-page-hint" style="padding:10px 0;">Nenhuma aba personalizada ainda. Clique em "+ Nova aba".</p>';
     if (tabLabelEdit) tabLabelEdit.value = '';
     if (tabBackgroundEdit) tabBackgroundEdit.value = '';
@@ -586,7 +587,7 @@ function renderTabCanvas() {
     return;
   }
   if (!currentTabBlocks.length) {
-    tabCanvas.innerHTML = '<div class="tab-canvas-empty"><p><strong>Página em branco</strong></p><p>Use os botões "Adicionar" acima para colocar texto, foto, vídeo, botão etc.</p></div>';
+    tabCanvas.innerHTML = '<div class="tab-canvas-empty"><p><strong>P�gina em branco</strong></p><p>Clique em um item de "Inserir" acima para adicionar t�tulo, texto, imagem, v�deo e mais.</p><div class="canvas-quick"><button type="button" class="btn btn-ghost btn-sm" data-quick-add="heading">+ T�tulo</button><button type="button" class="btn btn-ghost btn-sm" data-quick-add="text">+ Texto</button><button type="button" class="btn btn-ghost btn-sm" data-quick-add="image">+ Imagem</button></div></div>';
     renderTabInspector();
     return;
   }
@@ -596,15 +597,15 @@ function renderTabCanvas() {
     const selected = idx === selectedTabBlockIndex ? ' selected' : '';
     let inner = '';
     if (type === 'heading') {
-      inner = `<h3 class="pv-heading">${escapeHtml(block.value || 'Título')}</h3>`;
+      inner = `<h3 class="pv-heading" contenteditable="true" data-inline-edit="${idx}" data-inline-field="value" data-placeholder="Digite o título...">${escapeHtml(block.value || "")}</h3>`;
     } else if (type === 'text') {
-      const text = escapeHtml(block.value || 'Clique para escrever seu texto...').replace(/\n/g, '<br>');
-      inner = `<p class="pv-text${block.value ? '' : ' muted'}">${text}</p>`;
+      const text = escapeHtml(block.value || '').replace(/\\n/g, '<br>');
+      const muted = block.value ? '' : ' muted';
+      inner = `<div class="pv-text${muted}" contenteditable="true" data-inline-edit="${idx}" data-inline-field="value" data-placeholder="Clique aqui e escreva o texto...">${text}</div>`;
     } else if (type === 'image') {
-      if (block.url) inner = `<figure class="pv-media"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || '')}">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}</figure>`;
-      else inner = `<div class="pv-placeholder">📷 Adicione uma foto no painel ao lado</div>`;
+      if (block.url) inner = '<figure class="pv-media"><img src="' + escapeHtml(block.url) + '" alt="' + escapeHtml(block.caption || "") + '">' + (block.caption ? '<figcaption>' + escapeHtml(block.caption) + '</figcaption>' : '') + '</figure>';
+      else inner = '<div class="pv-placeholder">🖼️ Adicione uma foto no painel ao lado</div>';
     } else if (type === 'gallery') {
-      const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s=>s.trim()).filter(Boolean);
       inner = urls.length
         ? `<div class="pv-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="">`).join('')}</div>`
         : `<div class="pv-placeholder">🖼️ Adicione URLs de imagens no painel ao lado</div>`;
@@ -778,6 +779,8 @@ document.querySelectorAll('[data-add-tab-block]').forEach(btn => {
 });
 
 if (tabCanvas) tabCanvas.addEventListener('click', (e) => {
+  const quick = e.target.closest('[data-quick-add]');
+  if (quick) { addBlockToCurrentTab(quick.dataset.quickAdd); return; }
   const move = e.target.closest('[data-canvas-move]');
   const remove = e.target.closest('[data-canvas-remove]');
   const select = e.target.closest('[data-canvas-select]');
@@ -802,10 +805,35 @@ if (tabCanvas) tabCanvas.addEventListener('click', (e) => {
     return;
   }
   if (select) {
+    const idx = Number(select.dataset.canvasSelect);
+    const was = selectedTabBlockIndex;
     collectTabBlocksFromDom();
-    selectedTabBlockIndex = Number(select.dataset.canvasSelect);
-    renderTabCanvas();
+    selectedTabBlockIndex = idx;
+    if (was !== idx) {
+      renderTabCanvas();
+      const inline = tabCanvas.querySelector(`[data-canvas-idx="${idx}"] [data-inline-edit]`);
+      if (inline) { try { inline.focus(); } catch (e) {} }
+    } else {
+      const inline = e.target.closest('[data-inline-edit]');
+      if (!inline) {
+        const first = tabCanvas.querySelector(`[data-canvas-idx="${idx}"] [data-inline-edit]`);
+        if (first) { try { first.focus(); } catch (e) {} }
+      }
+    }
   }
+});
+
+// Edição direta no texto/título (estilo Google Sites)
+if (tabCanvas) tabCanvas.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-inline-edit]');
+  if (!el) return;
+  const idx = Number(el.dataset.inlineEdit);
+  const key = el.dataset.inlineField || 'value';
+  if (!currentTabBlocks[idx]) return;
+  currentTabBlocks[idx][key] = el.innerText.replace(/\n{3,}/g, '\n\n').trimEnd();
+  el.classList.toggle('muted', !currentTabBlocks[idx][key]);
+  const insp = tabBlockInspector ? tabBlockInspector.querySelector('[data-tb="' + idx + '"][data-tbf="' + key + '"]') : null;
+  if (insp && insp.value !== currentTabBlocks[idx][key]) insp.value = currentTabBlocks[idx][key];
 });
 
 if (tabBlockInspector) {
@@ -867,9 +895,9 @@ function renderTabCanvasPreviewOnly() {
   const block = currentTabBlocks[selectedTabBlockIndex];
   if (!sel || !block) return;
   const type = block.type || 'text';
-  let inner = '';
-  if (type === 'heading') inner = `<h3 class="pv-heading">${escapeHtml(block.value || 'Título')}</h3>`;
-  else if (type === 'text') { const text = escapeHtml(block.value || 'Clique para escrever seu texto...').replace(/\n/g, '<br>'); inner = `<p class="pv-text${block.value ? '' : ' muted'}">${text}</p>`; }
+  let inner = "";
+  if (type === 'heading') inner = `<h3 class="pv-heading" contenteditable="true" data-inline-edit="${selectedTabBlockIndex}" data-inline-field="value" data-placeholder="Digite o título...">${escapeHtml(block.value || '')}</h3>`;
+  else if (type === 'text') { const text = escapeHtml(block.value || '').replace(/\n/g, '<br>'); inner = `<div class="pv-text${block.value ? '' : ' muted'}" contenteditable="true" data-inline-edit="${selectedTabBlockIndex}" data-inline-field="value" data-placeholder="Clique aqui e escreva o texto...">${text}</div>`; }
   else if (type === 'image') { if (block.url) inner = `<figure class="pv-media"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || '')}">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}</figure>`; else inner = `<div class="pv-placeholder">📷 Adicione uma foto no painel ao lado</div>`; }
   else if (type === 'gallery') { const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s=>s.trim()).filter(Boolean); inner = urls.length ? `<div class="pv-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="">`).join('')}</div>` : `<div class="pv-placeholder">🖼️ Adicione URLs de imagens no painel ao lado</div>`; }
   else if (type === 'video') { if (block.url) { const url = String(block.url); const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]+)/); if (yt) inner = `<div class="pv-video"><iframe src="https://www.youtube.com/embed/${yt[1]}" title="Vídeo" loading="lazy" allowfullscreen></iframe></div>`; else inner = `<div class="pv-video"><video src="${escapeHtml(url)}" controls></video></div>`; } else inner = `<div class="pv-placeholder">🎬 Adicione um vídeo no painel ao lado</div>`; }

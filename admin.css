@@ -670,3 +670,16 @@
   .tab-edit-top { grid-template-columns: 1fr; }
   .tab-canvas { padding: 16px; }
 }
+
+/* Insert tiles (Google Sites feel) */
+.tab-add-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; padding: 12px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tab-add-label { font-size: 12px; color: var(--text-dim); font-weight: 700; margin-right: 6px; padding-top: 10px; }
+.insert-tile { width: 78px; min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; background: #111c30; border: 1px solid #2a3a55; border-radius: 10px; color: #dbe6f5; cursor: pointer; font: inherit; font-size: 11px; transition: background .15s, border-color .15s, transform .05s; }
+.insert-tile:hover { background: #182843; border-color: #4b7bd8; transform: translateY(-1px); }
+.insert-tile .insert-icon { font-size: 20px; line-height: 1; color: #8fb4ff; font-weight: 700; }
+
+/* Inline editing (Google Sites feel) */
+.pv-heading[contenteditable], .pv-text[contenteditable] { outline: none; border-radius: 6px; min-height: 1.2em; }
+.pv-heading[contenteditable]:focus, .pv-text[contenteditable]:focus { box-shadow: inset 0 0 0 2px rgba(37,99,235,0.25); background: rgba(37,99,235,0.03); }
+.pv-text[contenteditable]:empty::before, .pv-heading[contenteditable]:empty::before { content: attr(data-placeholder); color: #8a97aa; pointer-events: none; }
+.canvas-quick { display:flex; gap:8px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
