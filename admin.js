@@ -40,6 +40,7 @@ function normalizeContent(c) {
   c.reviews = Array.isArray(c.reviews) ? c.reviews : [];
   c.customTabs = Array.isArray(c.customTabs) ? c.customTabs : [];
   c.storeItems = Array.isArray(c.storeItems) ? c.storeItems : [];
+  c.intro = c.intro || {};
   c.theme = c.theme || {}; c.visibility = c.visibility || {};
   return c;
 }
@@ -565,6 +566,7 @@ function bindTabsEditor() {
 function fillContentForm() {
   const c = _content || {};
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const setCheck = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
   set('contentBrandName', c.brand?.name || '');
   set('contentMetaTitle', c.meta?.title || '');
   set('contentAccent', c.theme?.accent || '');
@@ -577,6 +579,9 @@ function fillContentForm() {
   set('contentHeroSecondary', c.hero?.secondaryButton || '');
   set('contentLogoUrl', c.brand?.logoUrl || '');
   set('contentHeroBg', c.hero?.backgroundImage || '');
+  set('contentIntroVideoUrl', c.intro?.videoUrl || '');
+  set('contentIntroLoadingText', c.intro?.loadingText || '');
+setCheck('contentIntroEnabled', c.intro?.enabled !== false);
   set('contentCtaTitle', c.contact?.ctaTitle || '');
   set('contentCtaButton', c.contact?.ctaButton || '');
   set('contentCtaText', c.contact?.ctaText || '');
@@ -585,7 +590,7 @@ function fillContentForm() {
 }
 async function saveContentForm() {
   const v = (id) => document.getElementById(id)?.value ?? '';
-  _content.brand = _content.brand || {}; _content.meta = _content.meta || {}; _content.theme = _content.theme || {}; _content.hero = _content.hero || {}; _content.contact = _content.contact || {}; _content.footer = _content.footer || {};
+  _content.brand = _content.brand || {}; _content.meta = _content.meta || {}; _content.theme = _content.theme || {}; _content.hero = _content.hero || {}; _content.contact = _content.contact || {}; _content.footer = _content.footer || {}; _content.intro = _content.intro || {}; _content.intro = _content.intro || {};
   _content.brand.name = v('contentBrandName').trim();
   _content.meta.title = v('contentMetaTitle').trim();
   _content.theme.accent = v('contentAccent').trim();
@@ -598,6 +603,9 @@ async function saveContentForm() {
   _content.hero.secondaryButton = v('contentHeroSecondary').trim();
   _content.brand.logoUrl = v('contentLogoUrl').trim();
   _content.hero.backgroundImage = v('contentHeroBg').trim();
+  _content.intro.videoUrl = v('contentIntroVideoUrl').trim();
+  _content.intro.loadingText = v('contentIntroLoadingText').trim();
+_content.intro.enabled = !!document.getElementById('contentIntroEnabled')?.checked;
   _content.contact.ctaTitle = v('contentCtaTitle').trim();
   _content.contact.ctaButton = v('contentCtaButton').trim();
   _content.contact.ctaText = v('contentCtaText').trim();

@@ -1,4 +1,4 @@
-﻿// ========== Storage keys ==========
+// ========== Storage keys ==========
 const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); if (!raw) return fallback; return JSON.parse(raw); } catch (e) { return fallback; } }
@@ -10,12 +10,35 @@ function setText(id, value) { const el = document.getElementById(id); if (!el) r
 
 function defaultServices() {
   return [
-    { id: uid(), name: 'Consultoria', description: 'Analise personalizada para entender sua necessidade e indicar a melhor solucao.', price: 'A partir de R$ 150', tag: 'Popular', icon: '💡' },
-    { id: uid(), name: 'Desenvolvimento', description: 'Criacao de solucoes sob medida com foco em qualidade e resultado.', price: 'Sob orcamento', tag: 'Sob medida', icon: '🛠️' },
-    { id: uid(), name: 'Manutencao e Suporte', description: 'Acompanhamento continuo, ajustes e suporte para manter tudo funcionando bem.', price: 'Planos mensais', tag: 'Suporte', icon: '🔧' }
+    { id: 'alura', name: 'ALURA', category: 'Plataformas', price: 29.90, description: 'Acesso a cursos e trilhas de tecnologia para estudar no seu ritmo e desenvolver novas habilidades.', details: 'Plataforma de aprendizado com conteudos de programacao, dados, UX e mais.', rating: 4.8, reviewsCount: 124, reviews: [{name:'Mariana S.', text:'Conteudo excelente e muito organizado.'},{name:'Joao P.', text:'Ajudou bastante nos estudos de tecnologia.'}] },
+    { id: 'speak', name: 'SPEAK', category: 'Plataformas', price: 24.90, description: 'Pratica de idiomas com atividades focadas em conversacao e compreensao do dia a dia.', details: 'Treino de ingles com atividades praticas, vocabulario e exercicios de escuta.', rating: 4.6, reviewsCount: 98, reviews: [{name:'Carla M.', text:'Muito bom para praticar ingles todo dia.'},{name:'Rafael L.', text:'Interface simples e atividades uteis.'}] },
+    { id: 'leia-sp', name: 'LEIA SP', category: 'Plataformas', price: 19.90, description: 'Plataforma de leitura com acervo digital para incentivar o habito de ler e ampliar repertorio.', details: 'Acesso a livros e materiais de leitura para apoiar projetos escolares.', rating: 4.7, reviewsCount: 87, reviews: [{name:'Ana P.', text:'Tem bastante variedade de livros.'},{name:'Lucas R.', text:'Facil de usar e bem util para a escola.'}] },
+    { id: 'matific', name: 'MATIFIC', category: 'Plataformas', price: 34.90, description: 'Atividades interativas de matematica para aprender de forma pratica, visual e divertida.', details: 'Jogos e desafios matematicos para fixar conceitos com pratica guiada.', rating: 4.9, reviewsCount: 143, reviews: [{name:'Beatriz C.', text:'Matematica ficou muito mais facil e divertida.'},{name:'Diego T.', text:'Otimo para treinar logica e exercicios.'}] },
+    { id: 'tarefa-simples', name: 'Tarefa simples', category: 'Atividades', price: 9.90, description: 'Apoio para realizacao de uma tarefa objetiva, com orientacao clara e entrega rapida.', details: 'Ajuda pontual para concluir uma tarefa com orientacao clara.', rating: 4.5, reviewsCount: 56, reviews: [{name:'Fernanda A.', text:'Resolveu minha duvida rapidinho.'},{name:'Pedro H.', text:'Bom custo-beneficio.'}] },
+    { id: 'orientacao-redacao', name: 'Orientação de redação', category: 'Redação', price: 14.90, description: 'Orientação para estruturar sua redação, organizar ideias e melhorar argumentos.', details: 'Planejamento da redação: tese, argumentos, estrutura e proposta de intervenção.', rating: 4.8, reviewsCount: 72, reviews: [{name:'Juliana F.', text:'Me ajudou a organizar as ideias.'},{name:'Bruno K.', text:'A orientação foi direta e muito útil.'}] },
+    { id: 'correcao-feedback-redacao', name: 'Correção e feedback de redação', category: 'Redação', price: 19.90, description: 'Correção detalhada com comentários práticos para evoluir sua escrita na próxima versão.', details: 'Revisão completa com feedback por critério e sugestões objetivas de melhoria.', rating: 4.9, reviewsCount: 109, reviews: [{name:'Camila V.', text:'Feedback claro e me ajudou a melhorar muito.'},{name:'Igor N.', text:'Correção bem detalhada, valeu a pena.'}] }
   ];
-}
+  }
 window.DEFAULT_SERVICES_FALLBACK = defaultServices();
+
+async function loadServices() {
+  let remote = null;
+  if (window.Store) {
+    try { const data = await window.Store.getServices(); if (Array.isArray(data)) remote = data; } catch (e) { console.warn('Store.getServices falhou, usando localStorage', e); }
+  }
+  const local = loadJSON(SERVICES_KEY, null);
+  const isOldDefault = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(s => s && !s.category && typeof s.price === 'string')
+    && arr.some(s => /Consultoria|Desenvolvimento|Manutencao/i.test(String(s.name||'')));
+
+  if (Array.isArray(remote) && remote.length) return remote;
+  if (Array.isArray(local) && local.length && !isOldDefault(local)) return local;
+  if (Array.isArray(remote) && Array.isArray(local) && local.length && !isOldDefault(local)) return local;
+
+  const seeded = (window.DEFAULT_SERVICES_FALLBACK || defaultServices());
+  saveJSON(SERVICES_KEY, seeded);
+  return seeded;
+}
+
 function loadOrders() { const data = loadJSON(ORDERS_KEY, []); return Array.isArray(data) ? data : []; }
 function saveOrders(orders) { saveJSON(ORDERS_KEY, orders); }
 async function isAdmin() {
@@ -85,6 +108,7 @@ async function applyContent() {
   const vis = c.visibility || {}; const toggleDisplay = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = (visible === false) ? 'none' : ''; };
   toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresGrid', vis.features); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
   setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
+  applyIntroSettings(c);
   renderCustomTabs(c.customTabs || []);
 }
 
@@ -269,23 +293,470 @@ async function createOrder(order) {
   const orders = loadOrders(); orders.unshift(order); saveOrders(orders); return order;
 }
 
-// Services catalog
-function renderServices(services) {
-  const grid = document.getElementById('servicesGrid'); if (!grid) return;
-  const q = (document.getElementById('serviceSearch')?.value || '').trim().toLowerCase();
-  const cat = (document.getElementById('serviceCategoryFilter')?.value || 'all');
-  let list = Array.isArray(services) ? services.slice() : [];
-  if (cat !== 'all') list = list.filter(s => (s.category || s.tag || 'Outros') === cat);
-  if (q) list = list.filter(s => (`${s.name||''} ${s.description||''} ${s.category||s.tag||''}`).toLowerCase().includes(q));
-  if (!list.length) { grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>Nenhum servico encontrado.</p></div>`; return; }
-  grid.innerHTML = list.map(s => {
-    const name = escapeHtml(s.name || 'Servico'); const desc = escapeHtml(s.description || ''); const price = escapeHtml(s.price || 'Sob consulta'); const category = escapeHtml(s.category || s.tag || 'Servico'); const icon = escapeHtml(s.icon || '•');
-    return `<article class="service-card"><div class="service-card-top"><span class="service-category">${category}</span><span class="service-price">${price}</span></div><div class="service-icon-wrap"><span class="service-icon">${icon}</span></div><h3 class="service-name">${name}</h3><p class="service-desc">${desc}</p><div class="service-card-actions"><button type="button" class="btn-primary btn-sm" data-request-service="${escapeHtml(s.name || '')}">Solicitar</button></div></article>`;
-  }).join('');
-  grid.querySelectorAll('[data-request-service]').forEach(btn => btn.addEventListener('click', () => { const name = btn.getAttribute('data-request-service') || ''; const select = document.getElementById('requestService'); if (select) { let opt = Array.from(select.options).find(o => o.value === name); if (!opt && name) { opt = document.createElement('option'); opt.value = name; opt.textContent = name; select.appendChild(opt); } select.value = name; } document.getElementById('solicitar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+// ===================== Catalog + Cart (integrado na pagina normal) =====================
+const CATALOG_CART_KEY = 'catalog_cart_v1';
+const CATALOG_ORDERS_KEY = 'catalog_orders_v1';
+const catalogState = { search: '', category: 'Todos', cart: loadCatalogCart() };
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtBRL = (n) => BRL.format(Number(n) || 0);
+
+function loadCatalogCart() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CART_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean = {};
+    for (const [id, qty] of Object.entries(parsed)) {
+      const n = Math.floor(Number(qty));
+      if (id && Number.isFinite(n) && n > 0) clean[id] = n;
+    }
+    return clean;
+  } catch { return {}; }
 }
-function populateServiceCategoryFilter(services) { const sel = document.getElementById('serviceCategoryFilter'); if (!sel) return; const current = sel.value || 'all'; const cats = Array.from(new Set((services || []).map(s => (s.category || s.tag || '').trim()).filter(Boolean))); sel.innerHTML = `<option value="all">Todas as categorias</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); if (Array.from(sel.options).some(o => o.value === current)) sel.value = current; }
-function populateServiceSelect(services) { const sel = document.getElementById('requestService'); if (!sel) return; const current = sel.value; sel.innerHTML = `<option value="">Selecione um servico...</option>` + (services || []).map(s => `<option value="${escapeHtml(s.name || '')}">${escapeHtml(s.name || 'Servico')}</option>`).join(''); if (current && Array.from(sel.options).some(o => o.value === current)) sel.value = current; }
+function saveCatalogCart() { localStorage.setItem(CATALOG_CART_KEY, JSON.stringify(catalogState.cart)); }
+function getCatalogServices() { return Array.isArray(_cachedServices) && _cachedServices.length ? _cachedServices : (window.DEFAULT_SERVICES_FALLBACK || []); }
+function getCatalogService(id) { return getCatalogServices().find(s => String(s.id) === String(id)) || null; }
+function cartQty(id) { return Number(catalogState.cart[id] || 0); }
+function cartTotalQty() { return Object.values(catalogState.cart).reduce((sum, q) => sum + (Number(q) || 0), 0); }
+function normalizePrice(value) {
+  if (typeof value === 'number') return value;
+  const s = String(value ?? '').trim();
+  if (!s) return 0;
+  // handle "29,90" or "R$ 29,90"
+  const cleaned = s.replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+function cartTotalValue() {
+  return Object.entries(catalogState.cart).reduce((sum, [id, q]) => {
+    const s = getCatalogService(id);
+    return sum + (s ? normalizePrice(s.price) * (Number(q) || 0) : 0);
+  }, 0);
+}
+function cartItemsDetailed() {
+  return Object.entries(catalogState.cart).map(([id, qty]) => {
+    const service = getCatalogService(id);
+    if (!service) return null;
+    const quantity = Number(qty) || 0;
+    const unit = normalizePrice(service.price);
+    return { ...service, quantity, unitPrice: unit, subtotal: unit * quantity };
+  }).filter(Boolean);
+}
+function getCatalogCategories() {
+  const cats = Array.from(new Set(getCatalogServices().map(s => (s.category || s.tag || 'Outros').trim()).filter(Boolean)));
+  return ['Todos', ...cats];
+}
+function getFilteredCatalogServices() {
+  const q = catalogState.search.trim().toLowerCase();
+  return getCatalogServices().filter(s => {
+    const cat = (s.category || s.tag || 'Outros');
+    const matchesCategory = catalogState.category === 'Todos' || cat === catalogState.category;
+    const hay = `${s.name || ''} ${s.description || ''} ${cat}`.toLowerCase();
+    return matchesCategory && (!q || hay.includes(q));
+  });
+}
+
+function renderCategoryFilters() {
+  const wrap = document.getElementById('categoryFilters');
+  if (!wrap) return;
+  const cats = getCatalogCategories();
+  if (!cats.includes(catalogState.category)) catalogState.category = 'Todos';
+  wrap.innerHTML = cats.map(cat => {
+    const active = cat === catalogState.category ? 'active' : '';
+    const count = cat === 'Todos' ? getCatalogServices().length : getCatalogServices().filter(s => (s.category || s.tag || 'Outros') === cat).length;
+    return `<button type="button" class="filter-pill ${active}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)} <span class="pill-count">${count}</span></button>`;
+  }).join('');
+  wrap.querySelectorAll('[data-category]').forEach(btn => btn.addEventListener('click', () => {
+    catalogState.category = btn.getAttribute('data-category') || 'Todos';
+    renderCategoryFilters();
+    renderServices();
+  }));
+}
+
+function renderServices() {
+  const grid = document.getElementById('servicesGrid');
+  if (!grid) return;
+  const list = getFilteredCatalogServices();
+  const results = document.getElementById('resultsCount');
+  if (results) results.textContent = `${list.length} ${list.length === 1 ? 'servico' : 'servicos'}`;
+
+  const empty = document.getElementById('emptyState');
+  if (!list.length) {
+    grid.innerHTML = '';
+    if (empty) empty.style.display = 'flex';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  grid.innerHTML = list.map(service => buildServiceCard(service)).join('');
+  grid.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => addToCart(btn.getAttribute('data-add'))));
+  grid.querySelectorAll('[data-inc]').forEach(btn => btn.addEventListener('click', () => addToCart(btn.getAttribute('data-inc'))));
+  grid.querySelectorAll('[data-dec]').forEach(btn => btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-dec'))));
+  grid.querySelectorAll('[data-details]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.getAttribute('data-details'), 'details')));
+  grid.querySelectorAll('[data-reviews]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.getAttribute('data-reviews'), 'reviews')));
+}
+
+function buildServiceCard(service) {
+  const id = String(service.id || service.name || uid());
+  const qty = cartQty(id);
+  const inCart = qty > 0;
+  const category = escapeHtml(service.category || service.tag || 'Servico');
+  const name = escapeHtml(service.name || 'Servico');
+  const desc = escapeHtml(service.description || '');
+  const priceNum = normalizePrice(service.price);
+  const price = escapeHtml(priceNum > 0 ? fmtBRL(priceNum) : (service.price || 'Sob consulta'));
+  const rating = Number(service.rating || 5);
+  const reviewsCount = Number(service.reviewsCount || (Array.isArray(service.reviews) ? service.reviews.length : 0) || 0);
+  const reviewsLabel = reviewsCount > 0 ? `Avaliacoes (${reviewsCount})` : 'Avaliacoes';
+
+  const actionHtml = inCart ? `
+      <div class="card-purchase-row in-cart">
+        <span class="in-cart-label"><span class="in-cart-dot" aria-hidden="true"></span>No carrinho</span>
+        <div class="qty-control" aria-label="Controle de quantidade">
+          <button type="button" class="qty-btn" data-dec="${escapeHtml(id)}" aria-label="Diminuir quantidade">−</button>
+          <span class="qty-value" aria-live="polite">${qty}</span>
+          <button type="button" class="qty-btn qty-btn-plus" data-inc="${escapeHtml(id)}" aria-label="Aumentar quantidade">+</button>
+        </div>
+      </div>` : `
+      <div class="card-purchase-row">
+        <button type="button" class="btn-primary btn-add" data-add="${escapeHtml(id)}">
+          <span class="btn-plus" aria-hidden="true">+</span> Adicionar ao carrinho
+        </button>
+      </div>`;
+
+  return `
+    <article class="service-card ${inCart ? 'is-in-cart' : ''}">
+      <div class="card-top">
+        <span class="card-category">${category}</span>
+        <span class="card-price">${price}</span>
+      </div>
+      <h3 class="card-title">${name}</h3>
+      <p class="card-desc">${desc}</p>
+      <div class="card-secondary-actions">
+        <button type="button" class="link-action" data-details="${escapeHtml(id)}">Ver detalhes</button>
+        <span class="action-sep" aria-hidden="true">•</span>
+        <button type="button" class="link-action" data-reviews="${escapeHtml(id)}">${escapeHtml(reviewsLabel)}</button>
+      </div>
+      ${actionHtml}
+    </article>`;
+}
+
+function addToCart(id) {
+  if (!id) return;
+  const service = getCatalogService(id);
+  if (!service) return;
+  catalogState.cart[id] = cartQty(id) + 1;
+  saveCatalogCart();
+  syncCatalogUI();
+  pulseCartBadge();
+}
+function decrementFromCart(id) {
+  if (!catalogState.cart[id]) return;
+  const next = cartQty(id) - 1;
+  if (next <= 0) delete catalogState.cart[id]; else catalogState.cart[id] = next;
+  saveCatalogCart();
+  syncCatalogUI();
+}
+function setCartQty(id, qty) {
+  const n = Math.floor(Number(qty));
+  if (!getCatalogService(id)) return;
+  if (!Number.isFinite(n) || n <= 0) delete catalogState.cart[id]; else catalogState.cart[id] = n;
+  saveCatalogCart();
+  syncCatalogUI();
+}
+function clearCart() { catalogState.cart = {}; saveCatalogCart(); syncCatalogUI(); }
+
+function renderCart() {
+  const listEl = document.getElementById('cartItems');
+  const emptyEl = document.getElementById('cartEmpty');
+  if (!listEl || !emptyEl) return;
+  const items = cartItemsDetailed();
+  if (!items.length) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'flex';
+  } else {
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = items.map(item => `
+      <div class="cart-item">
+        <div class="cart-item-top">
+          <div class="cart-item-main">
+            <span class="cart-item-category">${escapeHtml(item.category || item.tag || 'Servico')}</span>
+            <h4 class="cart-item-name">${escapeHtml(item.name || 'Servico')}</h4>
+            <p class="cart-item-unit">${fmtBRL(item.unitPrice)} / unidade</p>
+          </div>
+          <button type="button" class="cart-remove" data-remove="${escapeHtml(String(item.id))}" aria-label="Remover ${escapeHtml(item.name || 'item')}" title="Remover">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="cart-item-bottom">
+          <div class="qty-control qty-control-sm">
+            <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(String(item.id))}" aria-label="Diminuir quantidade">−</button>
+            <span class="qty-value">${item.quantity}</span>
+            <button type="button" class="qty-btn qty-btn-plus" data-cart-inc="${escapeHtml(String(item.id))}" aria-label="Aumentar quantidade">+</button>
+          </div>
+          <div class="cart-item-subtotal">
+            <span>Subtotal</span>
+            <strong>${fmtBRL(item.subtotal)}</strong>
+          </div>
+        </div>
+      </div>`).join('');
+
+    listEl.querySelectorAll('[data-cart-inc]').forEach(btn => btn.addEventListener('click', () => addToCart(btn.getAttribute('data-cart-inc'))));
+    listEl.querySelectorAll('[data-cart-dec]').forEach(btn => btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-cart-dec'))));
+    listEl.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => setCartQty(btn.getAttribute('data-remove'), 0)));
+  }
+  const totalQtyEl = document.getElementById('cartTotalQty');
+  const totalValEl = document.getElementById('cartTotalValue');
+  if (totalQtyEl) totalQtyEl.textContent = String(cartTotalQty());
+  if (totalValEl) totalValEl.textContent = fmtBRL(cartTotalValue());
+}
+
+function renderHeaderCart() {
+  const count = cartTotalQty();
+  const badge = document.getElementById('cartBadge');
+  const heroCount = document.getElementById('heroCartCount');
+  const trigger = document.getElementById('cartTrigger');
+  if (badge) badge.textContent = String(count);
+  if (heroCount) heroCount.textContent = String(count);
+  if (trigger) trigger.classList.toggle('has-items', count > 0);
+}
+function pulseCartBadge() {
+  const badge = document.getElementById('cartBadge');
+  if (!badge) return;
+  badge.classList.remove('pulse');
+  void badge.offsetWidth;
+  badge.classList.add('pulse');
+}
+function syncCatalogUI() { renderHeaderCart(); renderCart(); renderServices(); }
+
+function openInfoModal(serviceId, mode) {
+  const service = getCatalogService(serviceId);
+  if (!service) return;
+  const overlay = document.getElementById('infoOverlay');
+  const title = document.getElementById('infoTitle');
+  const eyebrow = document.getElementById('infoEyebrow');
+  const body = document.getElementById('infoBody');
+  if (!overlay || !title || !eyebrow || !body) return;
+
+  const category = escapeHtml(service.category || service.tag || 'Servico');
+  const name = escapeHtml(service.name || 'Servico');
+  const priceNum = normalizePrice(service.price);
+  const price = escapeHtml(priceNum > 0 ? fmtBRL(priceNum) : (service.price || 'Sob consulta'));
+  const details = escapeHtml(service.details || service.description || 'Sem detalhes adicionais.');
+  const rating = Number(service.rating || 5);
+  const reviewsCount = Number(service.reviewsCount || (Array.isArray(service.reviews) ? service.reviews.length : 0) || 0);
+  const reviews = Array.isArray(service.reviews) ? service.reviews : [];
+
+  if (mode === 'reviews') {
+    eyebrow.textContent = 'Avaliacoes';
+    title.textContent = service.name || 'Servico';
+    const stars = renderStars(rating);
+    const reviewsHtml = reviews.map(r => `
+      <div class="review-item">
+        <div class="review-item-head"><strong>${escapeHtml(r.name || 'Cliente')}</strong><span class="review-stars-sm">★★★★★</span></div>
+        <p>${escapeHtml(r.text || r.comment || '')}</p>
+      </div>`).join('');
+    body.innerHTML = `
+      <div class="info-meta-row"><span class="card-category">${category}</span><span class="card-price">${price}</span></div>
+      <div class="rating-summary">
+        <div class="rating-score">${rating.toFixed(1)}</div>
+        <div><div class="rating-stars" aria-label="Nota ${rating} de 5">${stars}</div><p class="rating-count">${reviewsCount || reviews.length} avaliacoes</p></div>
+      </div>
+      <div class="reviews-list">${reviewsHtml || '<p class="muted">Ainda nao ha avaliacoes para este servico.</p>'}</div>`;
+  } else {
+    eyebrow.textContent = 'Detalhes do servico';
+    title.textContent = service.name || 'Servico';
+    body.innerHTML = `
+      <div class="info-meta-row"><span class="card-category">${category}</span><span class="card-price">${price}</span></div>
+      <p class="info-desc">${details}</p>
+      <div class="info-box">
+        <div class="info-box-row"><span>Categoria</span><strong>${category}</strong></div>
+        <div class="info-box-row"><span>Preco unitario</span><strong class="price-green">${price}</strong></div>
+        <div class="info-box-row"><span>Avaliacao</span><strong>${rating.toFixed(1)} / 5 (${reviewsCount || reviews.length})</strong></div>
+      </div>`;
+  }
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+}
+function closeInfoModal() {
+  const overlay = document.getElementById('infoOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden', 'true');
+  releaseBodyLock();
+}
+function renderStars(rating) {
+  const full = Math.floor(rating); const half = rating - full >= 0.5; let out = '';
+  for (let i = 0; i < 5; i++) {
+    if (i < full) out += '<span class="star full">★</span>';
+    else if (i === full && half) out += '<span class="star half">★</span>';
+    else out += '<span class="star empty">★</span>';
+  }
+  return out;
+}
+
+function openCart() {
+  const overlay = document.getElementById('cartOverlay');
+  const trigger = document.getElementById('cartTrigger');
+  if (!overlay) return;
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden', 'false');
+  if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('modal-open');
+  renderCart();
+  document.getElementById('cartClose')?.focus?.({ preventScroll: true });
+}
+function closeCart() {
+  const overlay = document.getElementById('cartOverlay');
+  const trigger = document.getElementById('cartTrigger');
+  if (!overlay) return;
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden', 'true');
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  releaseBodyLock();
+}
+function releaseBodyLock() {
+  const cartOpen = document.getElementById('cartOverlay')?.classList.contains('show');
+  const infoOpen = document.getElementById('infoOverlay')?.classList.contains('show');
+  const successOpen = document.getElementById('successOverlay')?.classList.contains('show');
+  if (!cartOpen && !infoOpen && !successOpen) document.body.classList.remove('modal-open');
+}
+
+function handleCheckout() {
+  const feedback = document.getElementById('checkoutFeedback');
+  const buyerInput = document.getElementById('buyerId');
+  const buyer = (buyerInput?.value || '').trim();
+  const items = cartItemsDetailed();
+  if (feedback) { feedback.textContent = ''; feedback.className = 'form-feedback'; }
+  if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um servico antes de finalizar.'; feedback.classList.add('error'); } return; }
+  if (!buyer) { if (feedback) { feedback.textContent = 'Informe sua identificacao (RA, nome ou usuario) para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
+
+  const order = {
+    id: makeOrderId(),
+    buyer,
+    createdAt: new Date(),
+    items: items.map(i => ({ id: i.id, name: i.name, category: i.category || i.tag || 'Servico', price: i.unitPrice, quantity: i.quantity, subtotal: i.subtotal })),
+    totalQty: cartTotalQty(),
+    totalValue: cartTotalValue()
+  };
+
+  // save local history
+  try {
+    const raw = localStorage.getItem(CATALOG_ORDERS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(list) ? list : [];
+    next.unshift({ ...order, createdAt: order.createdAt.toISOString() });
+    localStorage.setItem(CATALOG_ORDERS_KEY, JSON.stringify(next.slice(0, 30)));
+  } catch {}
+
+  // also create site order records (one per item) so admin orders can see them
+  (async () => {
+    for (const item of order.items) {
+      try {
+        await createOrder({
+          id: uid(),
+          createdAt: order.createdAt.toISOString(),
+          status: 'pendente',
+          type: 'catalog',
+          serviceName: `Catalogo: ${item.name}`,
+          itemName: item.name,
+          itemPrice: fmtBRL(item.price),
+          quantity: item.quantity,
+          customerName: buyer,
+          customerPhone: '',
+          customerEmail: '',
+          notes: `Pedido ${order.id} | Qtd: ${item.quantity} | Subtotal: ${fmtBRL(item.subtotal)}`,
+          details: { orderId: order.id, buyer, category: item.category, quantity: item.quantity, unitPrice: item.price, subtotal: item.subtotal, totalOrderValue: order.totalValue, source: 'catalog-cart' }
+        });
+      } catch (e) { console.warn('Falha ao registrar pedido do catalogo no admin', e); }
+    }
+  })();
+
+  showSuccessModal(order);
+  clearCart();
+  if (buyerInput) buyerInput.value = '';
+  closeCart();
+}
+
+function makeOrderId() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `PED-${stamp}-${rand}`;
+}
+
+function showSuccessModal(order) {
+  const overlay = document.getElementById('successOverlay');
+  const summary = document.getElementById('orderSummary');
+  if (!overlay || !summary) return;
+  const dateStr = order.createdAt.toLocaleString('pt-BR');
+  const itemsHtml = order.items.map(item => `
+    <div class="summary-item">
+      <div class="summary-item-left">
+        <span class="summary-item-name">${escapeHtml(item.name)}</span>
+        <span class="summary-item-meta">${item.quantity}x ${fmtBRL(item.price)}</span>
+      </div>
+      <strong class="summary-item-sub">${fmtBRL(item.subtotal)}</strong>
+    </div>`).join('');
+  summary.innerHTML = `
+    <div class="summary-top">
+      <div class="summary-row"><span>Pedido</span><strong>${escapeHtml(order.id)}</strong></div>
+      <div class="summary-row"><span>Identificacao</span><strong>${escapeHtml(order.buyer)}</strong></div>
+      <div class="summary-row"><span>Data</span><strong>${escapeHtml(dateStr)}</strong></div>
+    </div>
+    <div class="summary-divider"></div>
+    <div class="summary-items">${itemsHtml}</div>
+    <div class="summary-divider"></div>
+    <div class="summary-row"><span>Total de itens</span><strong>${order.totalQty}</strong></div>
+    <div class="summary-row summary-row-total"><span>Valor total</span><strong>${fmtBRL(order.totalValue)}</strong></div>`;
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+  document.getElementById('successClose')?.focus?.({ preventScroll: true });
+}
+function closeSuccessModal() {
+  const overlay = document.getElementById('successOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden', 'true');
+  releaseBodyLock();
+}
+
+function bindCatalogEvents() {
+  const search = document.getElementById('serviceSearch');
+  if (search) search.addEventListener('input', (e) => { catalogState.search = e.target.value || ''; renderServices(); });
+  document.getElementById('cartTrigger')?.addEventListener('click', openCart);
+  document.getElementById('cartClose')?.addEventListener('click', closeCart);
+  document.getElementById('cartOverlay')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'cartOverlay') closeCart(); });
+  document.getElementById('infoClose')?.addEventListener('click', closeInfoModal);
+  document.getElementById('infoClose2')?.addEventListener('click', closeInfoModal);
+  document.getElementById('infoOverlay')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'infoOverlay') closeInfoModal(); });
+  document.getElementById('successClose')?.addEventListener('click', closeSuccessModal);
+  document.getElementById('successOverlay')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'successOverlay') closeSuccessModal(); });
+  document.getElementById('checkoutBtn')?.addEventListener('click', handleCheckout);
+  document.getElementById('buyerId')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleCheckout(); } });
+  document.getElementById('buyerId')?.addEventListener('input', () => {
+    const fb = document.getElementById('checkoutFeedback');
+    if (fb && fb.classList.contains('error')) { fb.textContent = ''; fb.className = 'form-feedback'; }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('successOverlay')?.classList.contains('show')) { closeSuccessModal(); return; }
+    if (document.getElementById('infoOverlay')?.classList.contains('show')) { closeInfoModal(); return; }
+    if (document.getElementById('cartOverlay')?.classList.contains('show')) { closeCart(); return; }
+  });
+}
+
+function initCatalogUI() {
+  renderCategoryFilters();
+  bindCatalogEvents();
+  syncCatalogUI();
+}
+
+// Request form fields (kept for solicitacao tab)
 function renderRequestFields(fields) {
   if (!requestFieldsWrap) return;
   const arr = Array.isArray(fields) ? fields.filter(f => f && f.enabled !== false) : [];
@@ -392,8 +863,100 @@ function initMenu() {
     window.__activateTab = activateTab;
   }
 }
-function initServiceFilters() { const search = document.getElementById('serviceSearch'); const cat = document.getElementById('serviceCategoryFilter'); const rerender = () => renderServices(_cachedServices); if (search) search.addEventListener('input', rerender); if (cat) cat.addEventListener('change', rerender); }
-function initIntro() { const overlay = document.getElementById('introOverlay'); const video = document.getElementById('introVideo'); const skip = document.getElementById('introSkip'); if (!overlay) return; const hide = () => { overlay.classList.add('hidden'); setTimeout(() => { overlay.style.display = 'none'; }, 400); }; if (skip) skip.addEventListener('click', hide); if (video) { video.addEventListener('ended', hide); video.addEventListener('error', hide); setTimeout(hide, 4500); } else { setTimeout(hide, 800); } overlay.addEventListener('click', (e) => { if (e.target === overlay) hide(); }); }
+function initServiceFilters() {
+  // catalog UI binds its own events in initCatalogUI(); keep this as no-op for compatibility.
+}
+
+function populateServiceSelect(services) {
+  const sel = document.getElementById('requestService');
+  if (!sel) return;
+  const current = sel.value;
+  const list = Array.isArray(services) ? services : [];
+  const opts = ['<option value="">Selecione um servico...</option>']
+    .concat(list.map(s => `<option value="${escapeHtml(String(s.name || s.id || 'Servico'))}">${escapeHtml(String(s.name || 'Servico'))}</option>`));
+  sel.innerHTML = opts.join('');
+  if (current) sel.value = current;
+}
+function applyIntroSettings(content) {
+  const intro = (content && content.intro) ? content.intro : {};
+  const overlay = document.getElementById("introOverlay");
+  const video = document.getElementById("introVideo");
+  const source = document.getElementById("introVideoSource");
+  const loadingText = document.getElementById("introLoadingText");
+  const text = (intro.loadingText || "Carregando experiencia...").trim();
+  const videoUrl = (intro.videoUrl || "").trim();
+  const enabled = intro.enabled !== false;
+
+  if (loadingText) loadingText.textContent = text;
+
+  if (video && source && videoUrl) {
+    const current = source.getAttribute("src") || "";
+    if (current !== videoUrl) {
+      source.setAttribute("src", videoUrl);
+      video.load();
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
+    }
+  }
+
+  if (!enabled && overlay) {
+    overlay.classList.add("hidden");
+    overlay.style.display = "none";
+  }
+  return enabled;
+}
+
+function initIntro() {
+  const overlay = document.getElementById("introOverlay");
+  const video = document.getElementById("introVideo");
+  const bar = document.getElementById("introLoadingFill");
+  if (!overlay) return;
+
+  // apply saved intro config early (before async content load)
+  try {
+    const saved = (typeof window.loadSiteContent === "function") ? window.loadSiteContent() : null;
+    const intro = (saved && saved.intro) ? saved.intro : {};
+    if (intro.enabled === false) { overlay.classList.add("hidden"); overlay.style.display = "none"; return; }
+    const source = document.getElementById("introVideoSource");
+    const loadingText = document.getElementById("introLoadingText");
+    if (intro.loadingText && loadingText) loadingText.textContent = intro.loadingText;
+    if (intro.videoUrl && source && video) {
+      const current = source.getAttribute("src") || "";
+      if (current !== intro.videoUrl) { source.setAttribute("src", intro.videoUrl); video.load(); const p = video.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+  } catch (e) { /* ignore */ }
+
+  let hidden = false;
+  const hide = () => {
+    if (hidden) return;
+    hidden = true;
+    overlay.classList.add("hidden");
+    setTimeout(() => { overlay.style.display = "none"; }, 450);
+  };
+
+  // animated loading bar
+  if (bar) {
+    bar.style.width = "0%";
+    let p = 0;
+    const tick = () => {
+      if (hidden) return;
+      p = Math.min(100, p + (p < 70 ? 7 : p < 90 ? 3 : 1.5));
+      bar.style.width = p + "%";
+      if (p < 100) requestAnimationFrame(() => setTimeout(tick, 110));
+    };
+    setTimeout(tick, 100);
+  }
+
+  // Auto hide (no skip/sound/pause buttons)
+  if (video) {
+    video.addEventListener("ended", hide);
+    video.addEventListener("error", () => { if (bar) bar.style.width = "100%"; setTimeout(hide, 900); });
+    setTimeout(() => { if (bar) bar.style.width = "100%"; }, 3200);
+    setTimeout(hide, 5200);
+  } else {
+    setTimeout(hide, 1200);
+  }
+}
 function initScrollSpy() {
   if (document.querySelector('.tab-panel')) return; // panel mode uses tab clicks
   const links = Array.from(document.querySelectorAll('.nav-link[href^="#"]'));
@@ -405,15 +968,14 @@ function initScrollSpy() {
 }
 
 async function init() {
-  initIntro(); initMenu(); initServiceFilters();
+  initIntro(); initMenu();
   if (requestForm) requestForm.addEventListener('submit', handleRequestSubmit);
   await applyContent();
   _cachedServices = await loadServices();
-  populateServiceCategoryFilter(_cachedServices);
   populateServiceSelect(_cachedServices);
-  renderServices(_cachedServices);
   renderRequestFields((_cachedContent && _cachedContent.requestFields) || []);
   populateServiceSelect(_cachedServices); // repopulate after fields render
+  initCatalogUI();
   initScrollSpy();
   if (adminNavLink) { const ok = await isAdmin(); adminNavLink.style.display = ok ? '' : 'none'; }
 }

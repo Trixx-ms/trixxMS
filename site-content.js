@@ -25,6 +25,11 @@
 
   const DEFAULT_SITE_CONTENT = {
     meta: { title: 'Minha Empresa - Servicos Profissionais' },
+    intro: {
+      enabled: true,
+      videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+      loadingText: 'Carregando experiencia...'
+    },
     brand: {
       name: 'Minha Empresa',
       tagline: 'Solucoes simples para o seu dia a dia',
