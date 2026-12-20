@@ -1,4 +1,4 @@
-// ========== Storage keys ==========
+﻿// ========== Storage keys ==========
 const SERVICES_KEY = 'site_demo_services_v1';
 const ORDERS_KEY = 'site_demo_orders_v1';
 const SETTINGS_KEY = 'site_demo_settings_v1';
@@ -99,6 +99,8 @@ function normalizeContent(c) {
   c.requestFields = withIds(c.requestFields);
   c.adminOrderColumns = withIds(c.adminOrderColumns);
   c.reviews = withIds(c.reviews);
+  c.customTabs = withIds(c.customTabs);
+  c.storeItems = withIds(c.storeItems);
   return c;
 }
 
@@ -469,7 +471,39 @@ function renderTabBlocksHtml(tab) {
       if (!urls.length) return '';
       return `<div class="content-gallery">${urls.map(u => `<figure class="content-media"><img src="${escapeHtml(u)}" alt="Imagem" loading="lazy"></figure>`).join('')}</div>`;
     }
-    // Bloco de loja removido: nao exibe mais produtos nem botoes de compra.
+    // Bloco de itens à venda (por aba)
+    if (type === 'store') {
+      const title = block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
+      const all = Array.isArray(_cachedContent?.storeItems) ? _cachedContent.storeItems : [];
+      const tabId = tab?.id || '';
+      const catFilter = String(block.category || '').trim().toLowerCase();
+      const items = all.filter(it => {
+        if (!it || it.active === false) return false;
+        const itTab = String(it.tabId || '');
+        if (itTab && tabId && itTab !== tabId) return false; // assigned to other tab
+        // if item has no tabId, show it only when block is on any tab? show everywhere is confusing; prefer show when no tabId OR matches
+        if (catFilter && String(it.category || '').trim().toLowerCase() !== catFilter) return false;
+        return true;
+      });
+      if (!items.length) return `${title}<p class="content-empty">Nenhum item à venda no momento.</p>`;
+      const showPrice = block.showPrice !== false;
+      return `${title}<div class="store-grid">${items.map(it => {
+        const img = it.image ? `<div class="store-item-media"><img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name || 'Item')}" loading="lazy"></div>` : `<div class="store-item-media store-item-media--empty">🛒</div>`;
+        const price = (showPrice && it.price) ? `<div class="store-item-price">${escapeHtml(it.price)}</div>` : '';
+        const desc = it.description ? `<p class="store-item-desc">${escapeHtml(it.description)}</p>` : '';
+        const cat = it.category ? `<span class="store-item-cat">${escapeHtml(it.category)}</span>` : '';
+        return `<article class="store-item">
+          ${img}
+          <div class="store-item-body">
+            ${cat}
+            <h4 class="store-item-name">${escapeHtml(it.name || 'Item')}</h4>
+            ${desc}
+            ${price}
+            <button type="button" class="btn btn-primary btn-sm store-buy-btn" data-buy-item="${escapeHtml(String(it.id))}" data-buy-tab="${escapeHtml(tabId)}">Comprar</button>
+          </div>
+        </article>`;
+      }).join('')}</div>`;
+    }
     if (type === 'reviews') {
       const items = Array.isArray(block.items) ? block.items : ((_cachedContent && Array.isArray(_cachedContent.reviews)) ? _cachedContent.reviews : []);
       const title = block && block.title ? `<h3 class="content-heading">${escapeHtml(block.title)}</h3>` : '';
@@ -728,6 +762,38 @@ function showRequestFeedback(msg, type = '') {
   }
 }
 
+// Compra de item (bloco "Itens à venda")
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-buy-item]');
+  if (!btn) return;
+  const itemId = btn.dataset.buyItem;
+  const tabId = btn.dataset.buyTab || '';
+  const content = _cachedContent || await loadContent();
+  const items = Array.isArray(content.storeItems) ? content.storeItems : [];
+  const item = items.find(it => String(it.id) === String(itemId));
+  if (!item) { showRequestFeedback('Item não encontrado.', 'error'); return; }
+  const name = prompt('Seu nome para o pedido:');
+  if (name === null) return;
+  const contact = prompt('WhatsApp ou telefone para contato:');
+  if (contact === null) return;
+  if (!String(name).trim() || !String(contact).trim()) { showRequestFeedback('Informe nome e contato para comprar.', 'error'); return; }
+  const tabLabel = (content.customTabs || []).find(t => t.id === tabId)?.label || '';
+  const note = prompt('Observação (opcional): tamanho, cor, quantidade...') || '';
+  try {
+    const order = await createOrder({
+      name: String(name).trim(),
+      phone: String(contact).trim(),
+      email: '',
+      service: `Compra: ${item.name}${item.price ? ' (' + item.price + ')' : ''}`,
+      details: [note.trim() ? `Obs: ${note.trim()}` : '', tabLabel ? `Aba: ${tabLabel}` : '', item.category ? `Categoria: ${item.category}` : '', `Item ID: ${item.id}`].filter(Boolean).join(' | '),
+      deadline: ''
+    });
+    showRequestFeedback(`Pedido ${order.id} enviado! Vamos te contatar para finalizar.`, 'success');
+  } catch (err) {
+    console.error(err);
+    showRequestFeedback('Não foi possível enviar o pedido. Tente novamente.', 'error');
+  }
+});
 if (requestForm) {
   requestForm.addEventListener('submit', async (e) => {
     e.preventDefault();

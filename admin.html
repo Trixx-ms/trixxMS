@@ -68,6 +68,7 @@
           <button type="button" class="admin-side-item" data-section="sectionTabs">🧭 Abas do site</button>
           <button type="button" class="admin-side-item" data-section="sectionServices">💡 Serviços</button>
           <button type="button" class="admin-side-item" data-section="sectionBlocks">🧩 Blocos</button>
+          <button type="button" class="admin-side-item" data-section="sectionStore">🛒 Itens à venda</button>
           <button type="button" class="admin-side-item" data-section="sectionReviews">⭐ Avaliações</button>
           <button type="button" class="admin-side-item" data-section="sectionContent">✍️ Conteúdo</button>
           <button type="button" class="admin-side-item" data-section="sectionVideo">🎬 Vídeo</button>
@@ -119,6 +120,25 @@
         <p class="table-empty" id="ordersEmpty" style="display:none;">Nenhum pedido encontrado.</p>
       </section>
 
+      <!-- STORE ITEMS -->
+      <section class="admin-card admin-section" id="sectionStore">
+        <div class="admin-card-bar">
+          <div>
+            <h2 class="admin-card-title">Itens à venda</h2>
+            <p class="admin-subtitle">Crie itens compráveis e escolha em qual aba eles aparecem. Na aba, use o bloco "Itens à venda".</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="addStoreItemBtn">+ Novo item</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Item</th><th>Preço</th><th>Aba</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="storeItemsTableBody"></tbody>
+          </table>
+        </div>
+        <p class="table-empty" id="storeItemsEmpty" style="display:none;">Nenhum item cadastrado. Clique em "+ Novo item".</p>
+        <p class="form-feedback" id="storeItemsFeedback" aria-live="polite"></p>
+      </section>
+
       <!-- CUSTOM TABS -->
       <section class="admin-card admin-section" id="sectionTabs">
         <div class="admin-card-bar">
@@ -155,6 +175,7 @@
               <button type="button" class="insert-tile" data-add-tab-block="video"><span class="insert-icon">▶</span><span>Vídeo</span></button>
               <button type="button" class="insert-tile" data-add-tab-block="button"><span class="insert-icon">⎘</span><span>Botão</span></button>
               <button type="button" class="insert-tile" data-add-tab-block="reviews"><span class="insert-icon">★</span><span>Avaliações</span></button>
+              <button type="button" class="insert-tile" data-add-tab-block="store"><span class="insert-icon">🛒</span><span>Itens à venda</span></button>
             </div>
 
             <div class="tab-canvas" id="tabCanvas"><p class="tab-canvas-hint">Selecione uma aba à esquerda ou clique em “+ Nova aba”.</p></div>
@@ -529,6 +550,35 @@
         <div class="form-actions">
           <button type="button" class="btn btn-ghost" id="serviceCancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Store item modal -->
+  <div class="modal-overlay" id="storeItemModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="storeItemModalTitle">
+      <button class="modal-close" id="storeItemModalClose" aria-label="Fechar">&times;</button>
+      <h2 class="modal-title" id="storeItemModalTitle">Novo item</h2>
+      <form id="storeItemForm" class="admin-form" novalidate>
+        <input type="hidden" id="storeItemId">
+        <div class="editor-grid">
+          <label class="field"><span>Nome do item *</span><input type="text" id="storeItemName" placeholder="Ex: Camiseta, Consultoria..."></label>
+          <label class="field"><span>Preço</span><input type="text" id="storeItemPrice" placeholder="Ex: R$ 50,00"></label>
+        </div>
+        <label class="field"><span>Descrição</span><textarea id="storeItemDesc" rows="3" placeholder="Detalhes do item"></textarea></label>
+        <div class="editor-grid">
+          <label class="field"><span>Imagem (URL)</span><input type="text" id="storeItemImage" placeholder="https://..."></label>
+          <label class="field"><span>Categoria (opcional)</span><input type="text" id="storeItemCategory" placeholder="Ex: Roupas, Serviços"></label>
+        </div>
+        <div class="editor-grid">
+          <label class="field"><span>Mostrar na aba</span><select id="storeItemTab"><option value="">Todas / escolha na aba</option></select></label>
+          <label class="field"><span>Status</span><select id="storeItemActive"><option value="true">Ativo (à venda)</option><option value="false">Inativo</option></select></label>
+        </div>
+        <p class="form-feedback" id="storeItemFeedback" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="storeItemCancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar item</button>
         </div>
       </form>
     </div>

@@ -1291,3 +1291,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .site-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .site-toast.success { background: #166534; }
 .site-toast.error { background: #991b1b; }
+
+/* Store items (site) */
+.store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 14px; }
+.store-item { background: #121c2f; border: 1px solid var(--border, #2a3a55); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.store-item-media { aspect-ratio: 4/3; background: #0d1628; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.store-item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.store-item-media--empty { font-size: 34px; color: #5a6f90; }
+.store-item-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.store-item-cat { font-size: 11px; font-weight: 700; color: #8fb4ff; text-transform: uppercase; letter-spacing: .4px; }
+.store-item-name { font-size: 16px; color: #fff; margin: 0; }
+.store-item-desc { font-size: 13px; color: #a9b8cc; line-height: 1.55; margin: 0; }
+.store-item-price { font-size: 18px; font-weight: 800; color: #d7f0ff; margin-top: auto; }
+.store-buy-btn { margin-top: 6px; align-self: flex-start; }

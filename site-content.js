@@ -1,4 +1,4 @@
-// Shared site content/config (used by index + admin)
+﻿// Shared site content/config (used by index + admin)
 (function () {
   const SITE_CONTENT_KEY = 'site_demo_content_v1';
 
@@ -140,6 +140,10 @@
     // Custom tabs created by admin (content tabs)
     customTabs: [
       // { id: 'tab_xxx', label: 'Sobre', content: 'Texto da aba...', backgroundImage: '' }
+    ],
+    // Itens compráveis exibidos em abas específicas (bloco "store")
+    storeItems: [
+      // { id, name, price, description, image, tabId, active }
     ]
   };
 

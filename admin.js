@@ -221,6 +221,7 @@ function renderAll() {
   renderOrders();
   renderTabs();
   renderServices();
+  renderStoreItems();
   renderBlocks();
   renderAdminReviews();
 }
@@ -510,7 +511,7 @@ function normalizeTabBlocksForEditor(tab) {
 }
 
 function tabBlockLabel(type) {
-  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', reviews: 'Avaliações', products: 'Loja (removida)' })[type] || type;
+  return ({ text: 'Texto', heading: 'Título', image: 'Foto', video: 'Vídeo', button: 'Botão', gallery: 'Galeria', reviews: 'Avaliações', products: 'Loja (removida)', store: 'Itens à venda' })[type] || type;
 }
 
 function setTabFeedback(message, kind) {
@@ -536,6 +537,7 @@ function normalizeBlocksForSave(blocks) {
       out.urls = Array.isArray(b.urls) ? b.urls : String(b.urls || '').split('\n').map(s => s.trim()).filter(Boolean);
     }
     if (out.type === 'reviews') out.title = String(b.title || '').trim();
+    if (out.type === 'store') { out.title = String(b.title || '').trim(); out.category = String(b.category || '').trim(); out.showPrice = b.showPrice !== false; }
     if (out.type === 'products') out.title = String(b.title || '').trim();
     return out;
   }).filter(b => {
@@ -544,6 +546,7 @@ function normalizeBlocksForSave(blocks) {
     if (b.type === 'button') return !!b.label || !!b.url;
     if (b.type === 'gallery') return Array.isArray(b.urls) && b.urls.length;
     if (b.type === 'reviews') return true;
+    if (b.type === 'store') return true;
     if (b.type === 'products') return true;
     return false;
   });
@@ -606,6 +609,8 @@ function renderTabCanvas() {
       if (block.url) inner = '<figure class="pv-media"><img src="' + escapeHtml(block.url) + '" alt="' + escapeHtml(block.caption || "") + '">' + (block.caption ? '<figcaption>' + escapeHtml(block.caption) + '</figcaption>' : '') + '</figure>';
       else inner = '<div class="pv-placeholder">🖼️ Adicione uma foto no painel ao lado</div>';
     } else if (type === 'gallery') {
+    } else if (type === 'gallery') {
+      const urls = Array.isArray(block.urls) ? block.urls : String(block.urls || '').split('\n').map(s=>s.trim()).filter(Boolean);
       inner = urls.length
         ? `<div class="pv-gallery">${urls.map(u => `<img src="${escapeHtml(u)}" alt="">`).join('')}</div>`
         : `<div class="pv-placeholder">🖼️ Adicione URLs de imagens no painel ao lado</div>`;
@@ -620,7 +625,8 @@ function renderTabCanvas() {
       inner = `<div class="pv-button-wrap"><span class="pv-button">${escapeHtml(block.label || 'Botão')}</span></div>`;
     } else if (type === 'reviews') {
       inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Avaliações')}</strong><p class="muted">As avaliações aparecem aqui no site.</p></div>`;
-    } else if (type === 'products') {
+    } else if (type === 'store') {
+      inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Itens à venda')}</strong><p class="muted">Os itens cadastrados em "Itens à venda" (desta aba) aparecem aqui no site, com botão de compra.</p></div>`;
       inner = `<div class="pv-placeholder">Este bloco de loja foi removido. Você pode excluí-lo.</div>`;
     } else {
       inner = `<div class="pv-placeholder">Bloco: ${escapeHtml(type)}</div>`;
@@ -675,6 +681,11 @@ function renderTabInspector() {
     fields = `
       <label class="field"><span>Título (opcional)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Avaliações dos clientes"></label>
       <p class="form-note">As avaliações exibidas vêm da seção "Avaliações" do painel.</p>`;
+  } else if (type === 'store') {
+    fields = `
+      <label class="field"><span>Título (opcional)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="title" value="${escapeHtml(block.title || '')}" placeholder="Ex: Itens à venda"></label>
+      <label class="field"><span>Filtrar por categoria (opcional)</span><input type="text" data-tb="${selectedTabBlockIndex}" data-tbf="category" value="${escapeHtml(block.category || '')}" placeholder="Ex: Roupas"></label>
+      <p class="form-note">Os itens vêm da seção <strong>Itens à venda</strong> do painel. Marque a aba do item para ele aparecer só nesta aba.</p>`;
   } else if (type === 'products') {
     fields = `<p class="form-note">Este bloco de loja foi removido. Você pode excluí-lo.</p>`;
   } else {
@@ -730,6 +741,7 @@ function addBlockToCurrentTab(type) {
   if (type === 'button') { block.label = ''; block.url = ''; }
   if (type === 'gallery') block.urls = '';
   if (type === 'reviews') block.title = '';
+  if (type === 'store') { block.title = ''; block.category = ''; block.showPrice = true; }
   currentTabBlocks.push(block);
   selectedTabBlockIndex = currentTabBlocks.length - 1;
   renderTabCanvas();
@@ -903,6 +915,7 @@ function renderTabCanvasPreviewOnly() {
   else if (type === 'video') { if (block.url) { const url = String(block.url); const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]+)/); if (yt) inner = `<div class="pv-video"><iframe src="https://www.youtube.com/embed/${yt[1]}" title="Vídeo" loading="lazy" allowfullscreen></iframe></div>`; else inner = `<div class="pv-video"><video src="${escapeHtml(url)}" controls></video></div>`; } else inner = `<div class="pv-placeholder">🎬 Adicione um vídeo no painel ao lado</div>`; }
   else if (type === 'button') inner = `<div class="pv-button-wrap"><span class="pv-button">${escapeHtml(block.label || 'Botão')}</span></div>`;
   else if (type === 'reviews') inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Avaliações')}</strong><p class="muted">As avaliações aparecem aqui no site.</p></div>`;
+  else if (type === 'store') inner = `<div class="pv-reviews"><strong>${escapeHtml(block.title || 'Itens à venda')}</strong><p class="muted">Os itens cadastrados em "Itens à venda" (desta aba) aparecem aqui no site, com botão de compra.</p></div>`;
   else if (type === 'products') inner = `<div class="pv-placeholder">Este bloco de loja foi removido. Você pode excluí-lo.</div>`;
   if (inner) sel.innerHTML = inner;
 }
@@ -988,7 +1001,7 @@ function closeModal(el) {
   el.setAttribute('aria-hidden', 'true');
   if (!document.querySelector('.modal-overlay.open')) document.body.style.overflow = '';
 }
-[orderModal, serviceModal, document.getElementById('reviewModal')].forEach(el => {
+[orderModal, serviceModal, document.getElementById('reviewModal'), document.getElementById('storeItemModal')].forEach(el => {
     if (!el) return;
   el.addEventListener('click', async (e) => { if (e.target === el) closeModal(el); });
 });
@@ -1417,6 +1430,7 @@ function normalizeContent(c) {
   c.adminOrderColumns = withIds(c.adminOrderColumns);
   c.reviews = withIds(c.reviews);
   c.customTabs = withIds(c.customTabs);
+  c.storeItems = withIds(c.storeItems);
   return c;
 }
 
@@ -2050,6 +2064,119 @@ document.querySelectorAll('.admin-side-item').forEach(btn => {
   btn.addEventListener('click', () => showAdminSection(btn.dataset.section));
 });
 
+// ========== Itens à venda (por aba) ==========
+function storeItems() {
+  const c = getSiteContent();
+  return Array.isArray(c.storeItems) ? c.storeItems : [];
+}
+function tabLabelById(id) {
+  if (!id) return 'Todas as abas';
+  const c = getSiteContent();
+  const tab = (c.customTabs || []).find(t => t.id === id);
+  return tab ? tab.label : '(aba removida)';
+}
+function renderStoreItems() {
+  const tbody = document.getElementById('storeItemsTableBody');
+  const empty = document.getElementById('storeItemsEmpty');
+  if (!tbody || !empty) return;
+  const items = storeItems();
+  if (!items.length) {
+    empty.style.display = 'block';
+    tbody.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = items.map(item => {
+    const active = item.active !== false;
+    return `<tr>
+      <td><p class="cell-title">${escapeHtml(item.name || '(sem nome)')}</p><p class="cell-sub cell-limit">${escapeHtml(item.description || '')}</p></td>
+      <td>${escapeHtml(item.price || '-')}</td>
+      <td><span class="cell-sub">${escapeHtml(tabLabelById(item.tabId))}</span></td>
+      <td><span class="status-badge ${active ? 'status-concluido' : 'status-cancelado'}">${active ? 'Ativo' : 'Inativo'}</span></td>
+      <td><div class="table-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-store-edit="${escapeHtml(String(item.id))}">Editar</button>
+        <button type="button" class="btn btn-danger btn-sm" data-store-delete="${escapeHtml(String(item.id))}">Excluir</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openStoreItemModal(item = null) {
+  const modal = document.getElementById('storeItemModal');
+  const fb = document.getElementById('storeItemFeedback');
+  if (!modal) return;
+  fb.textContent = ''; fb.className = 'form-feedback';
+  document.getElementById('storeItemId').value = item ? String(item.id || '') : '';
+  document.getElementById('storeItemName').value = item ? (item.name || '') : '';
+  document.getElementById('storeItemPrice').value = item ? (item.price || '') : '';
+  document.getElementById('storeItemDesc').value = item ? (item.description || '') : '';
+  document.getElementById('storeItemImage').value = item ? (item.image || '') : '';
+  document.getElementById('storeItemCategory').value = item ? (item.category || '') : '';
+  document.getElementById('storeItemActive').value = (item && item.active === false) ? 'false' : 'true';
+
+  // populate tab select
+  const sel = document.getElementById('storeItemTab');
+  const c = getSiteContent();
+  const tabs = Array.isArray(c.customTabs) ? c.customTabs : [];
+  sel.innerHTML = '<option value="">(sem aba específica)</option>' + tabs.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label || t.id)}</option>`).join('');
+  sel.value = item?.tabId || '';
+
+  document.getElementById('storeItemModalTitle').textContent = item ? 'Editar item' : 'Novo item';
+  openModal(modal);
+  setTimeout(() => document.getElementById('storeItemName').focus(), 50);
+}
+
+const addStoreItemBtn = document.getElementById('addStoreItemBtn');
+if (addStoreItemBtn) addStoreItemBtn.addEventListener('click', () => openStoreItemModal());
+const storeItemModal = document.getElementById('storeItemModal');
+if (storeItemModal) {
+  document.getElementById('storeItemModalClose').addEventListener('click', () => closeModal(storeItemModal));
+  document.getElementById('storeItemCancel').addEventListener('click', () => closeModal(storeItemModal));
+}
+const storeItemForm = document.getElementById('storeItemForm');
+if (storeItemForm) storeItemForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('storeItemName').value.trim();
+  const fb = document.getElementById('storeItemFeedback');
+  if (!name) { fb.textContent = 'Informe o nome do item.'; fb.className = 'form-feedback error'; return; }
+  const c = getSiteContent();
+  if (!Array.isArray(c.storeItems)) c.storeItems = [];
+  const data = {
+    name,
+    price: document.getElementById('storeItemPrice').value.trim(),
+    description: document.getElementById('storeItemDesc').value.trim(),
+    image: document.getElementById('storeItemImage').value.trim(),
+    category: document.getElementById('storeItemCategory').value.trim(),
+    tabId: document.getElementById('storeItemTab').value || '',
+    active: document.getElementById('storeItemActive').value !== 'false'
+  };
+  const id = document.getElementById('storeItemId').value;
+  const idx = c.storeItems.findIndex(it => String(it.id) === String(id));
+  if (idx !== -1) c.storeItems[idx] = { ...c.storeItems[idx], ...data };
+  else c.storeItems.push({ id: uid(), ...data });
+  await setSiteContent(c);
+  closeModal(storeItemModal);
+  renderAll();
+  setStoreFeedback('storeItemsFeedback', 'Item salvo.', 'success');
+});
+
+const storeItemsTableBody = document.getElementById('storeItemsTableBody');
+if (storeItemsTableBody) storeItemsTableBody.addEventListener('click', async (e) => {
+  const edit = e.target.closest('[data-store-edit]');
+  const del = e.target.closest('[data-store-delete]');
+  if (!edit && !del) return;
+  const id = edit ? edit.dataset.storeEdit : del.dataset.storeDelete;
+  const items = storeItems();
+  const item = items.find(it => String(it.id) === String(id));
+  if (!item) return;
+  if (edit) { openStoreItemModal(item); return; }
+  if (!confirm(`Excluir o item "${item.name}"?`)) return;
+  const c = getSiteContent();
+  c.storeItems = (c.storeItems || []).filter(it => String(it.id) !== String(id));
+  await setSiteContent(c);
+  renderAll();
+  setStoreFeedback('storeItemsFeedback', 'Item excluído.', 'success');
+});
 // ========== Avaliações ==========
 function storeReviews() {
   const c = getSiteContent();
