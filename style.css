@@ -1218,6 +1218,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     flex-direction: column;
     align-items: stretch;
     margin-left: 0;
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 60;
   }
   .main-nav.open { display: flex; }
   .nav-tabs { flex-direction: column; align-items: stretch; }

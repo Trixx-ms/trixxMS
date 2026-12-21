@@ -672,6 +672,7 @@ function renderFixedTabsManager() {
     const ct = (_content.customTabs || []).find(t => t.id === id);
     if (ct) ct.enabled = !!e.target.checked;
     renderFixedTabsManager();
+  try { fillHeroTargetSelects(_content); } catch (_) {}
     renderTabsPageList();
     scheduleTabsSave(200);
   }));
@@ -685,12 +686,14 @@ function renderFixedTabsManager() {
     arr.splice(j, 0, item);
     normalizeFixedTabs();
     renderFixedTabsManager();
+  try { fillHeroTargetSelects(_content); } catch (_) {}
     scheduleTabsSave(200);
   }));
 }
 function renderTabsEditor() {
   ensureTabSelection();
   renderFixedTabsManager();
+  try { fillHeroTargetSelects(_content); } catch (_) {}
   renderTabsPageList();
   renderTabCanvas();
   renderTabInspector();
@@ -897,6 +900,7 @@ async function saveTabsNow(opts = {}) {
     await saveContent(_content);
     renderTabsPageList();
     renderFixedTabsManager();
+  try { fillHeroTargetSelects(_content); } catch (_) {}
     fillStoreTabSelect();
     setSaveStatus('saved', `Salvo automaticamente às ${fmtTime()}`);
     if (!silent) showToast('Abas salvas.', 'success');
@@ -1137,8 +1141,11 @@ function normalizeHeroTargetValue(urlOrTarget) {
   if (!raw) return 'contato';
   if (raw === '#') return 'contato';
   if (raw.startsWith('#tab-')) return raw.slice(5);
-  if (raw.startsWith('#')) return raw.slice(1);
-  return raw;
+  if (raw.startsWith('#')) raw = raw;
+  let v = raw.startsWith('#') ? raw.slice(1) : raw;
+  if (!v) return 'contato';
+  if (v === 'catalogo') return 'contato'; // seção removida
+  return v;
 }
 function getHeroTargetOptions(content) {
   const c = content || _content || {};
@@ -1219,7 +1226,8 @@ function fillContentForm() {
   fillHeroTargetSelects(c);
   set('contentHeroPrimaryTarget', c.hero?.primaryTarget || normalizeHeroTargetValue(c.hero?.primaryButtonUrl || '#contato'));
   set('contentHeroSecondaryTarget', c.hero?.secondaryTarget || normalizeHeroTargetValue(c.hero?.secondaryButtonUrl || '#contato'));
-  syncHeroActionFields();  set('contentLogoUrl', c.brand?.logoUrl || '');
+  syncHeroActionFields();
+  set('contentLogoUrl', c.brand?.logoUrl || '');
   set('contentLogoSize', c.brand?.logoSize || '');
   set('contentHeroBg', c.hero?.backgroundImage || '');
   set('contentIntroVideoUrl', c.intro?.videoUrl || '');

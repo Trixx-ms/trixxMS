@@ -134,18 +134,20 @@ async function applyContent() {
     return true;
   }
   function navigateToSiteTarget(rawUrl) {
-    const raw = String(rawUrl || '').trim() || '#contato';
-    if (/^https?:\/\//i.test(raw) || raw.startsWith('mailto:') || raw.startsWith('tel:')) {
-      window.open(raw, '_blank', 'noopener');
+    const raw0 = String(rawUrl || '').trim() || '#contato';
+    if (/^https?:\/\//i.test(raw0) || raw0.startsWith('mailto:') || raw0.startsWith('tel:')) {
+      window.open(raw0, '_blank', 'noopener');
       return;
     }
+    const raw = (raw0 === '#catalogo' || raw0 === 'catalogo') ? '#contato' : raw0;
     const hash = raw.startsWith('#') ? raw.slice(1) : raw;
-    if (raw.startsWith('#')) {
+    if (raw.startsWith('#') || (!raw.includes('/') && !raw.includes('.'))) {
       if (hash === 'inicio' || hash === 'contato' || hash === 'featuresSection') {
         activateTabSafe('inicio');
         setTimeout(() => {
           const el = document.getElementById(hash === 'inicio' ? 'inicio' : hash);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else if (hash === 'contato') window.location.hash = '#contato';
         }, 60);
         return;
       }
@@ -157,12 +159,13 @@ async function applyContent() {
       if (activateTabSafe(hash)) return;
       const el = document.getElementById(hash);
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-      window.location.hash = raw;
+      // fallback seguro
+      activateTabSafe('inicio');
+      setTimeout(() => { const contato = document.getElementById('contato'); if (contato) contato.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
       return;
     }
     window.location.href = raw;
-  }
-  function runHeroAction(action, url, target, fallbackAction, fallbackUrl) {
+  }  function runHeroAction(action, url, target, fallbackAction, fallbackUrl) {
     const a = action || fallbackAction || 'link';
     const u = String(url || '').trim();
     const t = String(target || '').trim();
@@ -1327,9 +1330,28 @@ function showToast(message, type) {
 
 // Menu / filters / intro / scrollspy
 function initMenu() {
+  const closeMenu = () => {
+    if (!mainNav || !menuToggle) return;
+    mainNav.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+  };
   if (menuToggle && mainNav) {
     menuToggle.addEventListener('click', () => { const open = mainNav.classList.toggle('open'); menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); });
-    mainNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { mainNav.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false'); }));
+    mainNav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+    // close when tapping any nav action/button (mobile)
+    mainNav.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t.closest('.nav-tab') || t.closest('#cartTrigger') || t.closest('[data-tab-link]') || t.closest('.admin-nav-link')) closeMenu();
+    });
+    document.addEventListener('click', (e) => {
+      if (!mainNav.classList.contains('open')) return;
+      const t = e.target;
+      if (!(t instanceof Node)) return;
+      if (mainNav.contains(t) || menuToggle.contains(t)) return;
+      closeMenu();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
   }
   // Panel-tab navigation (index.html variant: .nav-tab / .tab-panel)
   const getTabBtns = () => Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
@@ -1343,6 +1365,7 @@ function initMenu() {
     getTabBtns().forEach(b => b.classList.toggle('active', b === targetBtn));
     getPanels().forEach(p => p.classList.toggle('active', p.id === 'tab-' + targetName));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    closeMenu();
   }
   if (getTabBtns().length && getPanels().length) {
     getTabBtns().forEach(btn => btn.addEventListener('click', (e) => {
