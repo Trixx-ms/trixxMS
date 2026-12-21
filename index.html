@@ -90,7 +90,7 @@
               Oferecemos soluções profissionais com atendimento rápido, transparente e personalizado. Conte com a gente para tirar seu projeto do papel.
             </p>
             <div class="hero-actions">
-              <a href="#catalogo" class="btn btn-primary" id="heroPrimaryBtn">Ver conteúdo</a>
+              <a href="#contato" class="btn btn-primary" id="heroPrimaryBtn">Fale conosco</a>
               <button type="button" class="btn btn-outline" id="heroSecondaryBtn" onclick="document.getElementById('cartTrigger')?.click()">Abrir carrinho</button>
             </div>
             <div class="hero-stats" id="heroStats">
@@ -143,45 +143,7 @@
         </div>
       </section>
     <!-- Catálogo / Servicos (conteúdo da aba Início) -->
-    <section class="section" id="catalogo">
-      <div class="container">
-        <div class="section-head section-head-row">
-          <div>
-            <p class="eyebrow" id="catalogEyebrow">Catálogo</p>
-            <h2 class="section-title" id="servicesTitle">Nossos serviços</h2>
-            <p class="section-subtitle" id="servicesSubtitle">Escolha os serviços ideais, ajuste as quantidades no carrinho e finalize em um único pedido.</p>
-          </div>
-        </div>
-                <div class="catalog-toolbar">
-          <label class="search-field">
-            <span class="search-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </span>
-            <input id="serviceSearch" type="search" placeholder="Buscar por nome ou descrição..." autocomplete="off">
-          </label>
-          <label class="tab-filter-field">
-            <span class="tab-filter-label">Sala / aba</span>
-            <select id="catalogTabFilter" class="catalog-tab-select">
-              <option value="all">Todas as salas/abas</option>
-            </select>
-          </label>
-          <div class="toolbar-meta">
-            <span id="resultsCount" class="results-count">0 itens</span>
-          </div>
-        </div>
-        <div class="category-filters" id="categoryFilters" aria-label="Filtros por categoria"></div>
-        <div class="services-grid catalog-grid" id="servicesGrid">
-          <!-- cards renderizados via JS -->
-        </div>
-        <div class="empty-state" id="emptyState" style="display:none;">
-          <div class="empty-icon">🔎</div>
-          <h3>Nenhum serviço encontrado</h3>
-          <p>Tente buscar por outro termo ou selecione outra categoria.</p>
-        </div>
-      </div>
     </section>
-    </section>
-
     <!-- TAB: Perfil do comprador (mesmo site) -->
     <section class="tab-panel" id="tab-perfil" data-tab-panel="perfil">
       <section class="section profile-page-section">
@@ -577,6 +539,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=5"></script>
   <script src="firebase-store.js?v=4"></script>
-  <script src="script.js?v=36"></script>
+  <script src="script.js?v=38"></script>
 </body>
 </html>
