@@ -2151,3 +2151,23 @@ body {
 .status-dot { box-shadow: 0 0 0 4px rgba(74,222,128,0.12); }
 #cartEmpty .cart-empty-icon { filter: saturate(0.8) hue-rotate(230deg); }
 .admin-muted { color: #bdb4d8; }
+/* Catalog tab/room filter */
+.tab-filter-field { display:flex; flex-direction:column; gap:6px; min-width: 220px; }
+.tab-filter-label { font-size: 11px; color: #cfc6e8; font-weight: 700; }
+.catalog-tab-select {
+  width: 100%; min-width: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(15, 9, 32, 0.35);
+  color: #fff;
+  font: inherit; font-size: 14px;
+  outline: none;
+  backdrop-filter: blur(10px);
+}
+.catalog-tab-select:focus { border-color: rgba(167,139,250,0.55); box-shadow: 0 0 0 4px rgba(108,92,231,0.14); }
+.catalog-tab-select option { background: #24144a; color: #fff; }
+@media (max-width: 700px) { .tab-filter-field { width: 100%; min-width: 0; } }
+.profile-session-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:-4px; margin-bottom:10px; flex-wrap:wrap; }
+.profile-session-status { margin:0; min-height: 1.2em; }
+@media (max-width: 700px){ .profile-session-row{ flex-direction:column; align-items:flex-start; } .profile-session-row .btn-ghost{ width:100%; justify-content:center; } }

@@ -123,6 +123,7 @@ async function deleteOrder(id) {
 // ---- State ----
 let _content = null;
 let _orders = [];
+let _buyerProfiles = [];
 let _editingStoreItemId = null;
 
 let _selectedTabIndex = 0;
@@ -160,6 +161,126 @@ async function doLogout() { if (window.Store && window.Store.isReady()) { try { 
 function showDashboard() { if (loginCard) loginCard.style.display = 'none'; if (dashboard) dashboard.style.display = ''; if (logoutBtn) logoutBtn.style.display = ''; renderAll(); }
 function showLogin() { if (loginCard) loginCard.style.display = ''; if (dashboard) dashboard.style.display = 'none'; if (logoutBtn) logoutBtn.style.display = 'none'; }
 
+function normalizeBuyerProfileRecord(p) {
+  if (!p || typeof p !== "object") return null;
+  const ra = String(p.ra || "").trim();
+  const digito = String(p.digito || "").trim();
+  if (!ra || !digito) return null;
+  return {
+    id: String(p.id || ("buyer_" + ra + "_" + digito)),
+    nomeCompleto: String(p.nomeCompleto || "").trim(),
+    ra, digito,
+    email: String(p.email || "").trim(),
+    whatsapp: String(p.whatsapp || p.telefone || "").trim(),
+    documento: String(p.documento || "").trim(),
+    cep: String(p.cep || "").trim(),
+    endereco: String(p.endereco || "").trim(),
+    custom: (p.custom && typeof p.custom === "object" && !Array.isArray(p.custom)) ? p.custom : {},
+    updatedAt: p.updatedAt || p.createdAt || null,
+    createdAt: p.createdAt || p.updatedAt || null
+  };
+}
+async function loadBuyerProfiles() {
+  let remote = null;
+  if (window.Store && typeof window.Store.getBuyerProfiles === "function") {
+    try {
+      const d = await window.Store.getBuyerProfiles();
+      if (Array.isArray(d)) remote = d.map(normalizeBuyerProfileRecord).filter(Boolean);
+    } catch (e) { console.warn("Store.getBuyerProfiles falhou, usando localStorage", e); }
+  }
+  if (Array.isArray(remote)) {
+    localStorage.setItem("site_demo_buyer_profiles_v1", JSON.stringify(remote));
+    return remote;
+  }
+  const local = loadJSON("site_demo_buyer_profiles_v1", []);
+  return Array.isArray(local) ? local.map(normalizeBuyerProfileRecord).filter(Boolean) : [];
+}
+async function deleteBuyerProfileRecord(id) {
+  if (window.Store && typeof window.Store.deleteBuyerProfile === "function") {
+    try { await window.Store.deleteBuyerProfile(id); } catch (e) { console.warn("Store.deleteBuyerProfile falhou, removendo local", e); }
+  }
+  const list = loadJSON("site_demo_buyer_profiles_v1", []);
+  const arr = Array.isArray(list) ? list : [];
+  saveJSON("site_demo_buyer_profiles_v1", arr.filter(p => p && p.id !== id));
+}
+function getFilteredBuyerProfiles() {
+  const q = String(document.getElementById("profileSearch")?.value || "").trim().toLowerCase();
+  return (_buyerProfiles || []).filter(p => {
+    if (!q) return true;
+    const hay = [p.nomeCompleto,p.ra,p.digito,p.email,p.whatsapp,p.documento,p.cep,p.endereco, ...Object.entries(p.custom||{}).map(([k,v]) => `${k} ${String(v ?? "")}`)].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+}
+function renderBuyerProfiles() {
+  const tbody = document.getElementById("profilesTableBody");
+  if (!tbody) return;
+  const list = getFilteredBuyerProfiles().sort((a,b)=> String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">Nenhum perfil cadastrado ainda.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(p => {
+    const contato = [p.email, p.whatsapp].filter(Boolean).join(" • ") || "-";
+    const customEntries = Object.entries(p.custom || {}).filter(([,v]) => String(v ?? "").trim() !== "");
+    const customHtml = customEntries.length
+      ? `<div style="margin-top:6px;font-size:12px;line-height:1.45;color:#d8d2ef;">${customEntries.map(([k,v]) => `<div><strong>${escapeHtml(k)}:</strong> ${escapeHtml(String(v))}</div>`).join("")}</div>`
+      : '<div style="margin-top:6px;font-size:12px;color:#b8b1cf;">Sem campos extras</div>';
+    const details = `
+      <div><strong>Nome:</strong> ${escapeHtml(p.nomeCompleto || "-")}</div>
+      <div><strong>RA/Dígito:</strong> ${escapeHtml(p.ra)}-${escapeHtml(p.digito)}</div>
+      <div><strong>E-mail:</strong> ${escapeHtml(p.email || "-")}</div>
+      <div><strong>WhatsApp:</strong> ${escapeHtml(p.whatsapp || "-")}</div>
+      <div><strong>Documento:</strong> ${escapeHtml(p.documento || "-")}</div>
+      <div><strong>CEP:</strong> ${escapeHtml(p.cep || "-")}</div>
+      <div><strong>Endereço:</strong> ${escapeHtml(p.endereco || "-")}</div>
+      ${customHtml}
+    `;
+    return `
+      <tr>
+        <td>${escapeHtml(fmtDate(p.updatedAt || p.createdAt))}</td>
+        <td><div class="admin-strong">${escapeHtml(p.nomeCompleto || "(Sem nome)")}</div></td>
+        <td>${escapeHtml(p.ra)}-${escapeHtml(p.digito)}</td>
+        <td>${escapeHtml(contato)}</td>
+        <td><details><summary style="cursor:pointer;color:#d7c7ff;">Ver dados</summary><div style="margin-top:8px;font-size:12px;line-height:1.5;color:#e9e3fb;min-width:260px;">${details}</div></details></td>
+        <td>
+          <div class="admin-actions">
+            <button type="button" class="btn-icon" data-copy-profile="${escapeHtml(p.id)}" title="Copiar dados">⧉</button>
+            <button type="button" class="btn-icon danger" data-del-profile="${escapeHtml(p.id)}" title="Excluir">✕</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("[data-copy-profile]").forEach(btn => btn.addEventListener("click", async () => {
+    const id = btn.getAttribute("data-copy-profile");
+    const p = (_buyerProfiles || []).find(x => x.id === id);
+    if (!p) return;
+    const custom = Object.entries(p.custom || {}).map(([k,v]) => `${k}: ${String(v ?? "")}`).join(" | ");
+    const text = [
+      `Nome: ${p.nomeCompleto || ""}`,
+      `RA/Dígito: ${p.ra}-${p.digito}`,
+      `E-mail: ${p.email || ""}`,
+      `WhatsApp: ${p.whatsapp || ""}`,
+      `Documento: ${p.documento || ""}`,
+      `CEP: ${p.cep || ""}`,
+      `Endereço: ${p.endereco || ""}`,
+      `Campos extras: ${custom || "-"}`
+    ].join("\n");
+    try { await navigator.clipboard.writeText(text); showToast("Dados do perfil copiados.", "success"); }
+    catch { console.log(text); showToast("Não foi possível copiar automaticamente.", "error"); }
+  }));
+
+  tbody.querySelectorAll("[data-del-profile]").forEach(btn => btn.addEventListener("click", async () => {
+    const id = btn.getAttribute("data-del-profile");
+    if (!id || !confirm("Excluir este perfil cadastrado?")) return;
+    try {
+      await deleteBuyerProfileRecord(id);
+      _buyerProfiles = (_buyerProfiles || []).filter(p => p.id !== id);
+      renderBuyerProfiles();
+      showToast("Perfil excluído.", "success");
+    } catch (e) { console.error(e); showToast("Erro ao excluir perfil.", "error"); }
+  }));
+}
 // ---- Section nav ----
 function showAdminSection(sectionId) {
   _currentSection = sectionId;
@@ -167,6 +288,7 @@ function showAdminSection(sectionId) {
   document.querySelectorAll('.admin-tab[data-section]').forEach(btn => { btn.classList.toggle('active', btn.getAttribute('data-section') === sectionId); });
   // refresh section-specific bits
   if (sectionId === 'sectionOrders') renderOrders();
+  if (sectionId === 'sectionProfiles') renderBuyerProfiles();
   if (sectionId === 'sectionStore') { fillStoreTabSelect(); renderStoreItemsAdmin(); }
   if (sectionId === 'sectionCoupons') renderCouponsAdmin();
   if (sectionId === 'sectionTabs') renderTabsEditor();
@@ -186,8 +308,10 @@ async function renderAll() {
   try {
     _content = await loadContent();
     _orders = await loadOrders();
+    _buyerProfiles = await loadBuyerProfiles();
     renderKpis();
     renderOrders();
+    renderBuyerProfiles();
     fillStoreTabSelect();
     renderStoreItemsAdmin();
         renderCouponsAdmin();
@@ -1358,6 +1482,8 @@ function bindForms() {
   document.getElementById('saveContentBtn')?.addEventListener('click', saveContentForm);
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
+  document.getElementById('refreshProfilesBtn')?.addEventListener('click', async () => { try { _buyerProfiles = await loadBuyerProfiles(); renderBuyerProfiles(); showToast('Lista de perfis atualizada.', 'success'); } catch(e){ console.error(e); showToast('Erro ao atualizar perfis.', 'error'); } });
+  document.getElementById('profileSearch')?.addEventListener('input', renderBuyerProfiles);
   document.getElementById("saveProfilePageBtn")?.addEventListener("click", saveProfilePageForm);
   document.getElementById("resetProfileSimpleBtn")?.addEventListener("click", resetProfileToBasic);
   document.getElementById("addProfileFieldBtn")?.addEventListener("click", async () => {

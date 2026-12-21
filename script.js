@@ -457,10 +457,27 @@ function getAllBuyableItems() {
   getStoreBuyableItems().forEach(s => { if (s && s.id != null && !map.has(String(s.id))) map.set(String(s.id), s); });
   return Array.from(map.values());
 }
-// catalog grid shows only catalog services (store items appear in their own store blocks)
-function getCatalogServices() { return getCatalogDisplayServices(); }
+// catalog grid shows all buyable items (services + store items), with tab filter support
+function getCatalogServices() { return getAllBuyableItems(); }
 // cart/lookup resolves both catalog services and store items
 function getCatalogService(id) { return getAllBuyableItems().find(s => String(s.id) === String(id)) || null; }
+
+function getCatalogTabs() {
+  const c = _cachedContent || {};
+  const tabs = Array.isArray(c.customTabs) ? c.customTabs : [];
+  const items = getAllBuyableItems();
+  const used = new Set(items.map(it => String(it.tabId || '')).filter(Boolean));
+  const opts = [];
+  tabs.forEach(t => {
+    if (!t || t.enabled === false) return;
+    const id = String(t.id || '');
+    if (used.has(id)) opts.push({ id, label: t.name || 'Aba' });
+  });
+  used.forEach(id => {
+    if (!opts.find(o => o.id === id)) opts.push({ id, label: getTabNameById(id) || 'Aba' });
+  });
+  return [{ id: 'all', label: 'Todas as salas/abas' }, ...opts];
+}
 function cartQty(id) { return Number(catalogState.cart[id] || 0); }
 function cartTotalQty() { return Object.values(catalogState.cart).reduce((sum, q) => sum + (Number(q) || 0), 0); }
 function normalizePrice(value) {
@@ -541,13 +558,20 @@ function cartItemsDetailed() {
     return { ...service, quantity, unitPrice: unit, subtotal: unit * quantity };
   }).filter(Boolean);
 }
+function getCatalogServicesByTab() {
+  const all = getCatalogServices();
+  if (!catalogState.tab || catalogState.tab === 'all') return all;
+  return all.filter(s => String(s.tabId || '') === String(catalogState.tab));
+}
+
 function getCatalogCategories() {
-  const cats = Array.from(new Set(getCatalogServices().map(s => (s.category || s.tag || 'Outros').trim()).filter(Boolean)));
+  const base = getCatalogServicesByTab();
+  const cats = Array.from(new Set(base.map(s => (s.category || s.tag || 'Outros').trim()).filter(Boolean)));
   return ['Todos', ...cats];
 }
 function getFilteredCatalogServices() {
   const q = catalogState.search.trim().toLowerCase();
-  return getCatalogServices().filter(s => {
+  return getCatalogServicesByTab().filter(s => {
     const cat = (s.category || s.tag || 'Outros');
     const matchesCategory = catalogState.category === 'Todos' || cat === catalogState.category;
     const hay = `${s.name || ''} ${s.description || ''} ${cat}`.toLowerCase();
@@ -555,14 +579,29 @@ function getFilteredCatalogServices() {
   });
 }
 
+function renderCatalogTabFilter() {
+  const sel = document.getElementById('catalogTabFilter');
+  if (!sel) return;
+  const tabs = getCatalogTabs();
+  if (!tabs.some(t => t.id === catalogState.tab)) catalogState.tab = 'all';
+  sel.innerHTML = tabs.map(t => `<option value="${escapeHtml(t.id)}"${t.id === catalogState.tab ? ' selected' : ''}>${escapeHtml(t.label)}</option>`).join('');
+  sel.onchange = () => {
+    catalogState.tab = sel.value || 'all';
+    catalogState.category = 'Todos';
+    renderCategoryFilters();
+    renderServices();
+  };
+}
+
 function renderCategoryFilters() {
   const wrap = document.getElementById('categoryFilters');
   if (!wrap) return;
   const cats = getCatalogCategories();
   if (!cats.includes(catalogState.category)) catalogState.category = 'Todos';
+  const base = getCatalogServicesByTab();
   wrap.innerHTML = cats.map(cat => {
     const active = cat === catalogState.category ? 'active' : '';
-    const count = cat === 'Todos' ? getCatalogServices().length : getCatalogServices().filter(s => (s.category || s.tag || 'Outros') === cat).length;
+    const count = cat === 'Todos' ? base.length : base.filter(s => (s.category || s.tag || 'Outros') === cat).length;
     return `<button type="button" class="filter-pill ${active}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)} <span class="pill-count">${count}</span></button>`;
   }).join('');
   wrap.querySelectorAll('[data-category]').forEach(btn => btn.addEventListener('click', () => {
@@ -575,9 +614,11 @@ function renderCategoryFilters() {
 function renderServices() {
   const grid = document.getElementById('servicesGrid');
   if (!grid) return;
+  renderCatalogTabFilter();
+  renderCategoryFilters();
   const list = getFilteredCatalogServices();
   const results = document.getElementById('resultsCount');
-  if (results) results.textContent = `${list.length} ${list.length === 1 ? 'servico' : 'servicos'}`;
+  if (results) results.textContent = `${list.length} ${list.length === 1 ? 'item' : 'itens'}`;
 
   const empty = document.getElementById('emptyState');
   if (!list.length) {
@@ -593,7 +634,6 @@ function renderServices() {
   grid.querySelectorAll('[data-dec]').forEach(btn => btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-dec'))));
   grid.querySelectorAll('[data-details]').forEach(btn => btn.addEventListener('click', () => openInfoModal(btn.getAttribute('data-details'), 'details')));
 }
-
 function buildServiceCard(service) {
   const id = String(service.id || service.name || uid());
   const qty = cartQty(id);
@@ -1326,11 +1366,14 @@ document.addEventListener('DOMContentLoaded', init);
 /* =========================
    Perfil do comprador (mesmo site, sem senha)
    - Login por RA + Dígito
-   - Salva no localStorage
-   - Personalizável (campos extras)
+   - Salva no localStorage (e tenta sincronizar no Store/Firebase)
+   - Fica "logado" neste navegador (sessão local)
+   - Personalizável (campos extras definidos no admin)
    ========================= */
 const PROFILE_STORAGE_KEY = "buyer_profile_v1";
 const PROFILE_FIELDS_STORAGE_KEY = "buyer_profile_custom_fields_v1";
+const PROFILE_SESSION_KEY = "buyer_profile_session_v1";
+const PROFILE_REGISTRY_KEY = "site_demo_buyer_profiles_v1";
 
 function loadBuyerProfile() {
   try {
@@ -1346,12 +1389,65 @@ function loadBuyerProfile() {
       documento: p?.documento || "",
       cep: p?.cep || "",
       endereco: p?.endereco || "",
-      custom: (p && typeof p.custom === "object" && p.custom) ? p.custom : {}
+      custom: (p?.custom && typeof p.custom === "object") ? p.custom : {}
     };
   } catch { return { nomeCompleto:"", ra:"", digito:"", email:"", whatsapp:"", documento:"", cep:"", endereco:"", custom:{} }; }
 }
-function saveBuyerProfile(profile) { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); }
 
+function loadProfileSession() {
+  try { const raw = localStorage.getItem(PROFILE_SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+function saveProfileSession(profile) {
+  const ra = String(profile?.ra || "").trim();
+  const digito = String(profile?.digito || "").trim();
+  if (!ra || !digito) return;
+  localStorage.setItem(PROFILE_SESSION_KEY, JSON.stringify({ ra, digito, loggedAt: new Date().toISOString() }));
+}
+function clearProfileSession() { localStorage.removeItem(PROFILE_SESSION_KEY); }
+function isProfileSessionActive(profile) {
+  const s = loadProfileSession();
+  if (!s) return false;
+  const p = profile || loadBuyerProfile();
+  return !!(p.ra && p.digito && String(s.ra) === String(p.ra) && String(s.digito) === String(p.digito));
+}
+
+function upsertBuyerProfileRegistry(profile) {
+  try {
+    const p = { ...profile };
+    const ra = String(p.ra || "").trim();
+    const digito = String(p.digito || "").trim();
+    if (!ra || !digito) return;
+    const id = `buyer_${ra}_${digito}`;
+    const listRaw = localStorage.getItem(PROFILE_REGISTRY_KEY);
+    const list = listRaw ? JSON.parse(listRaw) : [];
+    const arr = Array.isArray(list) ? list : [];
+    const idx = arr.findIndex(x => x && (x.id === id || (String(x.ra||'')===ra && String(x.digito||'')===digito)));
+    const now = new Date().toISOString();
+    const next = { ...(idx >= 0 ? arr[idx] : {}), ...p, id, ra, digito, updatedAt: now, createdAt: (idx >= 0 ? arr[idx].createdAt : null) || now };
+    if (idx >= 0) arr[idx] = next; else arr.unshift(next);
+    localStorage.setItem(PROFILE_REGISTRY_KEY, JSON.stringify(arr));
+  } catch (e) { console.warn('Falha ao salvar registro local de perfis', e); }
+}
+
+async function syncBuyerProfileRemote(profile) {
+  try {
+    if (window.Store && typeof window.Store.saveBuyerProfile === 'function') {
+      await window.Store.saveBuyerProfile(profile);
+    }
+  } catch (e) { console.warn('Falha ao sincronizar perfil no Store', e); }
+}
+
+function saveBuyerProfile(profile, opts = {}) {
+  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  upsertBuyerProfileRegistry(profile);
+  if (opts.keepSession !== false) {
+    const s = loadProfileSession();
+    if (s && String(s.ra) === String(profile?.ra || '') && String(s.digito) === String(profile?.digito || '')) {
+      saveProfileSession(profile);
+    }
+  }
+  syncBuyerProfileRemote(profile);
+}
 function normalizeProfileCustomFields(arr) {
   return (Array.isArray(arr) ? arr : [])
     .map((f, idx) => ({
@@ -1510,6 +1606,18 @@ function setProfileMode(mode) {
   regTab?.classList.toggle("active", !isLogin);
 }
 
+function updateProfileSessionUI(profile) {
+  const p = profile || loadBuyerProfile();
+  const logged = isProfileSessionActive(p);
+  const status = document.getElementById('profileSessionStatus');
+  const logoutBtn = document.getElementById('profileLogoutBtn');
+  if (status) {
+    status.textContent = logged ? `Logado como ${p.nomeCompleto || (p.ra ? `RA ${p.ra}-${p.digito}` : 'perfil')}` : 'Você não está logado.';
+    status.className = 'form-feedback ' + (logged ? 'success' : '');
+  }
+  if (logoutBtn) logoutBtn.style.display = logged ? '' : 'none';
+}
+
 function handleProfileSave(e) {
   e.preventDefault();
   const p = getProfileFromForm();
@@ -1540,37 +1648,88 @@ function handleProfileSave(e) {
     return;
   }
   saveBuyerProfile(p);
+  saveProfileSession(p); // mantém logado após criar/salvar perfil
   renderProfileSummary(p);
-  if (fb) { fb.textContent = "Perfil salvo. Você pode editar quando quiser."; fb.className = "form-feedback success"; }
+  if (fb) { fb.textContent = "Perfil salvo. Você está logado neste navegador."; fb.className = "form-feedback success"; }
   syncCheckoutProfileHint();
+  updateProfileSessionUI(p);
 }
 
-function handleProfileLogin(e) {
+async function handleProfileLogin(e) {
   e.preventDefault();
-  const ra = document.getElementById("profileLoginRa")?.value.trim() || "";
-  const dig = document.getElementById("profileLoginDigit")?.value.trim() || "";
+  const ra = String(document.getElementById("profileLoginRa")?.value.trim() || "");
+  const dig = String(document.getElementById("profileLoginDigit")?.value.trim() || "");
   const fb = document.getElementById("profileLoginFeedback");
   const saved = loadBuyerProfile();
   if (!ra || !dig) {
     if (fb) { fb.textContent = "Informe RA e dígito."; fb.className = "form-feedback error"; }
     return;
   }
+
+  // 1 perfil local atual
   if (saved.ra && saved.digito && String(saved.ra) === String(ra) && String(saved.digito) === String(dig)) {
     fillProfileForm(saved);
+    saveProfileSession(saved);
     setProfileMode("register");
     if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
     const pfb = document.getElementById("profileFeedback");
-    if (pfb) { pfb.textContent = "Perfil carregado. Você pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
+    if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
     syncCheckoutProfileHint();
+    updateProfileSessionUI(saved);
     return;
   }
-  // Sem backend/senha: se não existir perfil salvo com esse RA+dígito, inicia cadastro com RA/dígito preenchidos
-  const starter = { ...saved, ra, digito };
+
+  // 2 registro local (outros perfis neste navegador)
+  try {
+    const raw = localStorage.getItem(PROFILE_REGISTRY_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const arr = Array.isArray(list) ? list : [];
+    const foundLocal = arr.find(p => String(p?.ra || '') === ra && String(p?.digito || '') === dig);
+    if (foundLocal) {
+      const profile = { ...loadBuyerProfile(), ...foundLocal, custom: (foundLocal.custom && typeof foundLocal.custom === 'object') ? foundLocal.custom : {} };
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      upsertBuyerProfileRegistry(profile);
+      saveProfileSession(profile);
+      fillProfileForm(profile);
+      setProfileMode("register");
+      if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
+      const pfb = document.getElementById("profileFeedback");
+      if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
+      syncCheckoutProfileHint();
+      updateProfileSessionUI(profile);
+      return;
+    }
+  } catch (_) {}
+
+  // 3 remoto Store/Firebase se disponivel
+  try {
+    if (window.Store && typeof window.Store.getBuyerProfileByRaDigit === 'function') {
+      const foundRemote = await window.Store.getBuyerProfileByRaDigit(ra, dig);
+      if (foundRemote) {
+        const profile = { ...loadBuyerProfile(), ...foundRemote, custom: (foundRemote.custom && typeof foundRemote.custom === 'object') ? foundRemote.custom : {} };
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+        upsertBuyerProfileRegistry(profile);
+        saveProfileSession(profile);
+        fillProfileForm(profile);
+        setProfileMode("register");
+        if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
+        const pfb = document.getElementById("profileFeedback");
+        if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
+        syncCheckoutProfileHint();
+        updateProfileSessionUI(profile);
+        return;
+      }
+    }
+  } catch (e) { console.warn('Falha ao buscar perfil remoto', e); }
+
+  // 4 nao existe ainda inicia cadastro
+  const starter = { ...saved, ra, digito: dig };
   fillProfileForm(starter);
   setProfileMode("register");
-  if (fb) { fb.textContent = "Nenhum perfil salvo localmente para esse RA/dígito. Você pode criar agora."; fb.className = "form-feedback"; }
+  if (fb) { fb.textContent = "Nenhum perfil encontrado para esse RA/dígito. Você pode criar agora."; fb.className = "form-feedback"; }
   const pfb = document.getElementById("profileFeedback");
   if (pfb) { pfb.textContent = "Complete seus dados e clique em Salvar perfil."; pfb.className = "form-feedback"; }
+  updateProfileSessionUI(starter);
 }
 
 function addProfileCustomField() {
@@ -1586,11 +1745,12 @@ function addProfileCustomField() {
 function clearBuyerProfile() {
   if (!confirm("Limpar os dados do perfil salvos neste navegador?")) return;
   localStorage.removeItem(PROFILE_STORAGE_KEY);
-  // mantém a estrutura dos campos personalizados
+  clearProfileSession();
   fillProfileForm(loadBuyerProfile());
   const fb = document.getElementById("profileFeedback");
   if (fb) { fb.textContent = "Dados do perfil limpos."; fb.className = "form-feedback success"; }
   syncCheckoutProfileHint();
+  updateProfileSessionUI(loadBuyerProfile());
 }
 
 function applyProfileToCheckout() {
@@ -1770,6 +1930,12 @@ function initBuyerProfileFeature() {
   loginForm?.addEventListener("submit", handleProfileLogin);
   // addProfileCustomFieldBtn removido do site (campos extras são criados no admin)
   document.getElementById("profileClearBtn")?.addEventListener("click", clearBuyerProfile);
+  document.getElementById("profileLogoutBtn")?.addEventListener("click", () => {
+    clearProfileSession();
+    updateProfileSessionUI(loadBuyerProfile());
+    const fb = document.getElementById("profileFeedback");
+    if (fb) { fb.textContent = "Você saiu da conta neste navegador."; fb.className = "form-feedback"; }
+  });
   document.getElementById("profileUseForCheckoutBtn")?.addEventListener("click", () => {
     saveBuyerProfile(getProfileFromForm());
     applyProfileToCheckout();
@@ -1784,8 +1950,22 @@ function initBuyerProfileFeature() {
     renderProfileSummary(p);
   });
 
-  renderProfileCustomFields(loadBuyerProfile());
-  fillProfileForm(loadBuyerProfile());
-  setProfileMode("register");
+  const saved = loadBuyerProfile();
+  renderProfileCustomFields(saved);
+  fillProfileForm(saved);
+  const session = loadProfileSession();
+  const logged = isProfileSessionActive(saved);
+  if (logged) {
+    setProfileMode("register");
+    const pfb = document.getElementById("profileFeedback");
+    if (pfb) { pfb.textContent = "Você já está logado neste navegador."; pfb.className = "form-feedback success"; }
+  } else if (session?.ra && session?.digito) {
+    const raInput = document.getElementById("profileLoginRa"); if (raInput) raInput.value = session.ra;
+    const digInput = document.getElementById("profileLoginDigit"); if (digInput) digInput.value = session.digito;
+    setProfileMode("login");
+  } else {
+    setProfileMode("register");
+  }
   syncCheckoutProfileHint();
+  updateProfileSessionUI(saved);
 }

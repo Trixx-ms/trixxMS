@@ -17,7 +17,8 @@
     orders: 'site_demo_orders_v1',
     settings: 'site_demo_settings_v1',
     content: 'site_demo_content_v1',
-    auth: 'site_demo_admin_auth_v1'
+    auth: 'site_demo_admin_auth_v1',
+    buyerProfiles: 'site_demo_buyer_profiles_v1'
   };
   function loadJSON(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
   function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
@@ -212,6 +213,78 @@
     return `PED-${y}-${seq}`;
   }
 
+  // ---------- buyer profiles (customer accounts: RA + dígito, no password) ----------
+  function normalizeBuyerProfile(p) {
+    if (!p || typeof p !== "object") return null;
+    const ra = String(p.ra || "").trim();
+    const digito = String(p.digito || "").trim();
+    const nomeCompleto = String(p.nomeCompleto || "").trim();
+    if (!ra || !digito) return null;
+    return {
+      id: String(p.id || (`buyer_${ra}_${digito}`)),
+      nomeCompleto,
+      ra,
+      digito,
+      email: String(p.email || "").trim(),
+      whatsapp: String(p.whatsapp || p.telefone || "").trim(),
+      documento: String(p.documento || "").trim(),
+      cep: String(p.cep || "").trim(),
+      endereco: String(p.endereco || "").trim(),
+      custom: (p.custom && typeof p.custom === "object" && !Array.isArray(p.custom)) ? p.custom : {},
+      updatedAt: p.updatedAt || new Date().toISOString(),
+      createdAt: p.createdAt || p.updatedAt || new Date().toISOString()
+    };
+  }
+
+  async function getBuyerProfiles() {
+    if (!db) {
+      const list = loadJSON(LS.buyerProfiles, []);
+      return Array.isArray(list) ? list.map(normalizeBuyerProfile).filter(Boolean) : [];
+    }
+    const snap = await db.collection("buyerProfiles").orderBy("updatedAt", "desc").get().catch(async () => await db.collection("buyerProfiles").get());
+    return snap.docs.map(d => normalizeBuyerProfile({ id: d.id, ...(d.data() || {}) })).filter(Boolean);
+  }
+
+  async function getBuyerProfileByRaDigit(ra, digito) {
+    const id = `buyer_${String(ra || "").trim()}_${String(digito || "").trim()}`;
+    if (!db) {
+      const list = await getBuyerProfiles();
+      return list.find(p => p.id === id) || null;
+    }
+    const doc = await db.collection("buyerProfiles").doc(id).get();
+    if (!doc.exists) return null;
+    return normalizeBuyerProfile({ id: doc.id, ...(doc.data() || {}) });
+  }
+
+  async function saveBuyerProfile(profile) {
+    const normalized = normalizeBuyerProfile(profile);
+    if (!normalized) return null;
+    if (!db) {
+      const list = await getBuyerProfiles();
+      const idx = list.findIndex(p => p.id === normalized.id);
+      const merged = { ...(idx >= 0 ? list[idx] : {}), ...normalized, updatedAt: new Date().toISOString(), createdAt: (idx >= 0 ? list[idx].createdAt : normalized.createdAt) || new Date().toISOString() };
+      if (idx >= 0) list[idx] = merged; else list.unshift(merged);
+      saveJSON(LS.buyerProfiles, list);
+      return merged;
+    }
+    const ref = db.collection("buyerProfiles").doc(normalized.id);
+    const snap = await ref.get();
+    const cur = snap.exists ? (snap.data() || {}) : {};
+    const payload = { ...cur, ...normalized, createdAt: cur.createdAt || normalized.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await ref.set(payload, { merge: true });
+    return normalizeBuyerProfile({ id: ref.id, ...payload });
+  }
+
+  async function deleteBuyerProfile(id) {
+    if (!id) return;
+    if (!db) {
+      const list = (await getBuyerProfiles()).filter(p => p.id !== id);
+      saveJSON(LS.buyerProfiles, list);
+      return;
+    }
+    await db.collection("buyerProfiles").doc(String(id)).delete();
+  }
+
   // ---------- settings ----------
   async function getSettings() {
     if (!db) {
@@ -260,6 +333,7 @@
     getContent, saveContent, resetContent,
     getServices, saveServices, saveService, deleteService,
     getOrders, createOrder, updateOrder, saveOrder, deleteOrder,
+    getBuyerProfiles, getBuyerProfileByRaDigit, saveBuyerProfile, deleteBuyerProfile,
     getSettings, saveSettings,
     getSession, signIn, signOut, onAuthChange
   };

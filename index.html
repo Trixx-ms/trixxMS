@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div class="site-ambient site-ambient-a" aria-hidden="true"></div>
@@ -152,15 +152,21 @@
             <p class="section-subtitle" id="servicesSubtitle">Escolha os serviços ideais, ajuste as quantidades no carrinho e finalize em um único pedido.</p>
           </div>
         </div>
-        <div class="catalog-toolbar">
+                <div class="catalog-toolbar">
           <label class="search-field">
             <span class="search-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             </span>
             <input id="serviceSearch" type="search" placeholder="Buscar por nome ou descrição..." autocomplete="off">
           </label>
+          <label class="tab-filter-field">
+            <span class="tab-filter-label">Sala / aba</span>
+            <select id="catalogTabFilter" class="catalog-tab-select">
+              <option value="all">Todas as salas/abas</option>
+            </select>
+          </label>
           <div class="toolbar-meta">
-            <span id="resultsCount" class="results-count">0 serviços</span>
+            <span id="resultsCount" class="results-count">0 itens</span>
           </div>
         </div>
         <div class="category-filters" id="categoryFilters" aria-label="Filtros por categoria"></div>
@@ -289,6 +295,10 @@
                 </div>
 
                 <p class="form-feedback" id="profileFeedback" aria-live="polite"></p>
+                <div class="profile-session-row">
+                  <p class="form-feedback profile-session-status" id="profileSessionStatus" aria-live="polite"></p>
+                  <button type="button" class="btn-ghost btn-sm" id="profileLogoutBtn" style="display:none;">Sair da conta</button>
+                </div>
                 <div class="profile-actions">
                   <button type="submit" class="btn-primary" id="profileSaveBtn">Salvar perfil</button>
                   <button type="button" class="btn-secondary" id="profileUseForCheckoutBtn">Usar no carrinho</button>
@@ -500,7 +510,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=3"></script>
-  <script src="firebase-store.js?v=2"></script>
-  <script src="script.js?v=30"></script>
+  <script src="firebase-store.js?v=3"></script>
+  <script src="script.js?v=32"></script>
 </body>
 </html>
