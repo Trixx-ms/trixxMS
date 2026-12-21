@@ -125,24 +125,70 @@ async function applyContent() {
   }
 
   setText('heroEyebrow', c.hero?.eyebrow); setText('heroTitlePrefix', c.hero?.titlePrefix); setText('heroHighlight', c.hero?.highlight); setText('heroSubtitle', c.hero?.subtitle);
+  function activateTabSafe(tabId) {
+    const nav = document.getElementById('navTabs');
+    if (!nav) return false;
+    const btn = Array.from(nav.querySelectorAll('.nav-tab[data-tab]')).find(b => b.getAttribute('data-tab') === tabId && b.style.display !== 'none' && !b.disabled);
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }
+  function navigateToSiteTarget(rawUrl) {
+    const raw = String(rawUrl || '').trim() || '#contato';
+    if (/^https?:\/\//i.test(raw) || raw.startsWith('mailto:') || raw.startsWith('tel:')) {
+      window.open(raw, '_blank', 'noopener');
+      return;
+    }
+    const hash = raw.startsWith('#') ? raw.slice(1) : raw;
+    if (raw.startsWith('#')) {
+      if (hash === 'inicio' || hash === 'contato' || hash === 'featuresSection') {
+        activateTabSafe('inicio');
+        setTimeout(() => {
+          const el = document.getElementById(hash === 'inicio' ? 'inicio' : hash);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+        return;
+      }
+      if (hash === 'perfil' || hash === 'tab-perfil') { activateTabSafe('perfil'); return; }
+      if (hash.startsWith('tab-')) {
+        const tabId = hash.slice(4);
+        if (activateTabSafe(tabId)) return;
+      }
+      if (activateTabSafe(hash)) return;
+      const el = document.getElementById(hash);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      window.location.hash = raw;
+      return;
+    }
+    window.location.href = raw;
+  }
+  function runHeroAction(action, url, target, fallbackAction, fallbackUrl) {
+    const a = action || fallbackAction || 'link';
+    const u = String(url || '').trim();
+    const t = String(target || '').trim();
+    if (a === 'cart') { document.getElementById('cartTrigger')?.click(); return; }
+    if (a === 'external') { if (u) window.open(u, '_blank', 'noopener'); else navigateToSiteTarget(fallbackUrl || '#contato'); return; }
+    // link/tab
+    const resolved = u || (t === 'contato' ? '#contato' : t === 'inicio' ? '#inicio' : t === 'perfil' ? '#tab-perfil' : (t ? `#tab-${t}` : (fallbackUrl || '#contato')));
+    navigateToSiteTarget(resolved);
+  }
+  window.__navigateToSiteTarget = navigateToSiteTarget;
+
   const primary = document.getElementById('heroPrimaryBtn');
-  if (primary && c.hero?.primaryButton) {
-    primary.textContent = c.hero.primaryButton;
-    if (primary.tagName === 'A') primary.href = c.hero.primaryButtonUrl || '#contato';
+  if (primary) {
+    if (c.hero?.primaryButton) primary.textContent = c.hero.primaryButton;
+    const pAction = c.hero?.primaryAction || ((String(c.hero?.primaryButtonUrl || '').startsWith('http')) ? 'external' : 'link');
+    const pUrl = c.hero?.primaryButtonUrl || '#contato';
+    primary.setAttribute('href', pAction === 'external' ? pUrl : (pUrl || '#contato'));
+    primary.onclick = (e) => { e.preventDefault(); runHeroAction(pAction, c.hero?.primaryButtonUrl, c.hero?.primaryTarget, 'link', '#contato'); };
   }
   const secondary = document.getElementById('heroSecondaryBtn');
   if (secondary) {
     if (c.hero?.secondaryButton) secondary.textContent = c.hero.secondaryButton;
-    const action = c.hero?.secondaryAction || ((c.hero?.secondaryButtonUrl || '').includes('cart') ? 'cart' : 'link');
-    if (secondary.tagName === 'A') {
-      if (action === 'cart') { secondary.href = '#'; secondary.onclick = (e) => { e.preventDefault(); document.getElementById('cartTrigger')?.click(); }; }
-      else { secondary.onclick = null; secondary.href = c.hero?.secondaryButtonUrl || '#contato'; }
-    } else {
-      // button
-      secondary.onclick = (action === 'cart')
-        ? () => document.getElementById('cartTrigger')?.click()
-        : () => { const u = c.hero?.secondaryButtonUrl || '#contato'; if (u.startsWith('#')) { document.querySelector(u)?.scrollIntoView({behavior:'smooth'}); } else { window.location.href = u; } };
-    }
+    const sAction = c.hero?.secondaryAction || ((String(c.hero?.secondaryButtonUrl || '').includes('cart')) ? 'cart' : (String(c.hero?.secondaryButtonUrl || '').startsWith('http') ? 'external' : 'link'));
+    const sUrl = c.hero?.secondaryButtonUrl || '#';
+    if (secondary.tagName === 'A') secondary.setAttribute('href', sAction === 'cart' ? '#' : (sUrl || '#contato'));
+    secondary.onclick = (e) => { e.preventDefault(); runHeroAction(sAction, c.hero?.secondaryButtonUrl, c.hero?.secondaryTarget, 'cart', '#contato'); };
   }
   const heroBg = c.hero?.backgroundImage || ''; const hero = document.querySelector('.hero');
   if (hero) { hero.style.backgroundImage = heroBg ? `linear-gradient(180deg, rgba(11,18,32,0.35), rgba(11,18,32,0.75)), url('${heroBg}')` : ''; hero.style.backgroundSize = heroBg ? 'cover' : ''; hero.style.backgroundPosition = heroBg ? 'center' : ''; }

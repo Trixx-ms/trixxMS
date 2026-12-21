@@ -1132,6 +1132,69 @@ function renderFeaturesEditor() {
   wrap.querySelectorAll("[data-feature-del]").forEach(btn => btn.addEventListener("click", () => { _content.features = (_content.features||[]).filter(x=>x.id!==btn.dataset.featureDel); renderFeaturesEditor(); scheduleContentSave(300); }));
 }
 
+function normalizeHeroTargetValue(urlOrTarget) {
+  const raw = String(urlOrTarget || '').trim();
+  if (!raw) return 'contato';
+  if (raw === '#') return 'contato';
+  if (raw.startsWith('#tab-')) return raw.slice(5);
+  if (raw.startsWith('#')) return raw.slice(1);
+  return raw;
+}
+function getHeroTargetOptions(content) {
+  const c = content || _content || {};
+  const opts = [
+    { value: 'contato', label: 'Contato (seção da página inicial)' },
+    { value: 'inicio', label: 'Início (topo da página)' },
+    { value: 'perfil', label: 'Meu perfil (aba)' }
+  ];
+  const tabs = Array.isArray(c.customTabs) ? c.customTabs : [];
+  tabs.filter(t => t && (t.name || t.id)).forEach(t => {
+    const id = String(t.id || t.slug || '').trim();
+    if (!id) return;
+    opts.push({ value: id, label: `Aba: ${t.name || id}` });
+  });
+  // de-dup
+  const seen = new Set();
+  return opts.filter(o => { if (seen.has(o.value)) return false; seen.add(o.value); return true; });
+}
+function fillHeroTargetSelects(content) {
+  const opts = getHeroTargetOptions(content);
+  ['contentHeroPrimaryTarget','contentHeroSecondaryTarget'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+    if (current && opts.some(o => o.value === current)) sel.value = current;
+  });
+}
+function heroActionToUrl(action, target, externalUrl, fallback = '#contato') {
+  if (action === 'cart') return '#';
+  if (action === 'external') {
+    const u = String(externalUrl || '').trim();
+    return u || fallback;
+  }
+  const t = String(target || '').trim();
+  if (!t) return fallback;
+  if (t === 'contato') return '#contato';
+  if (t === 'inicio') return '#inicio';
+  if (t === 'perfil') return '#tab-perfil';
+  // custom tab: use hash with tab id to be handled by script
+  if (t.startsWith('#')) return t;
+  return `#tab-${t}`;
+}
+function syncHeroActionFields() {
+  const pairs = [
+    { action:'contentHeroPrimaryAction', target:'contentHeroPrimaryTarget', url:'contentHeroPrimaryUrl' },
+    { action:'contentHeroSecondaryAction', target:'contentHeroSecondaryTarget', url:'contentHeroSecondaryUrl' },
+  ];
+  pairs.forEach(p => {
+    const action = document.getElementById(p.action)?.value || 'link';
+    const target = document.getElementById(p.target)?.closest('.field');
+    const url = document.getElementById(p.url)?.closest('.field');
+    if (target) target.style.display = (action === 'link') ? '' : 'none';
+    if (url) url.style.display = (action === 'external') ? '' : 'none';
+  });
+}
 function fillContentForm() {
   _suppressAutosave = true;
   const c = _content || {};
@@ -1146,11 +1209,17 @@ function fillContentForm() {
   set('contentHeroHighlight', c.hero?.highlight || '');
   set('contentHeroSubtitle', c.hero?.subtitle || '');
   set('contentHeroPrimary', c.hero?.primaryButton || '');
-  set('contentHeroPrimaryUrl', c.hero?.primaryButtonUrl || '#catalogo');
+  const pAction = c.hero?.primaryAction || ((c.hero?.primaryButtonUrl || '').startsWith('http') ? 'external' : 'link');
+  set('contentHeroPrimaryAction', pAction);
+  set('contentHeroPrimaryUrl', (c.hero?.primaryButtonUrl || '').startsWith('http') ? (c.hero?.primaryButtonUrl || '') : '');
   set('contentHeroSecondary', c.hero?.secondaryButton || '');
-  set('contentHeroSecondaryAction', c.hero?.secondaryAction || 'cart');
-  set('contentHeroSecondaryUrl', c.hero?.secondaryButtonUrl || '#catalogo');
-  set('contentLogoUrl', c.brand?.logoUrl || '');
+  const sAction = c.hero?.secondaryAction || ((c.hero?.secondaryButtonUrl || '').includes('cart') ? 'cart' : ((c.hero?.secondaryButtonUrl || '').startsWith('http') ? 'external' : 'link'));
+  set('contentHeroSecondaryAction', sAction);
+  set('contentHeroSecondaryUrl', (c.hero?.secondaryButtonUrl || '').startsWith('http') ? (c.hero?.secondaryButtonUrl || '') : '');
+  fillHeroTargetSelects(c);
+  set('contentHeroPrimaryTarget', c.hero?.primaryTarget || normalizeHeroTargetValue(c.hero?.primaryButtonUrl || '#contato'));
+  set('contentHeroSecondaryTarget', c.hero?.secondaryTarget || normalizeHeroTargetValue(c.hero?.secondaryButtonUrl || '#contato'));
+  syncHeroActionFields();  set('contentLogoUrl', c.brand?.logoUrl || '');
   set('contentLogoSize', c.brand?.logoSize || '');
   set('contentHeroBg', c.hero?.backgroundImage || '');
   set('contentIntroVideoUrl', c.intro?.videoUrl || '');
@@ -1225,11 +1294,14 @@ function collectContentFormIntoState() {
   _content.hero.highlight = v('contentHeroHighlight').trim();
   _content.hero.subtitle = v('contentHeroSubtitle').trim();
   _content.hero.primaryButton = v('contentHeroPrimary').trim();
-  _content.hero.primaryButtonUrl = v('contentHeroPrimaryUrl').trim() || '#catalogo';
+  _content.hero.primaryAction = (v('contentHeroPrimaryAction') || 'link');
+  _content.hero.primaryTarget = v('contentHeroPrimaryTarget') || 'contato';
+  _content.hero.primaryButtonUrl = heroActionToUrl(_content.hero.primaryAction, _content.hero.primaryTarget, v('contentHeroPrimaryUrl'), '#contato');
+
   _content.hero.secondaryButton = v('contentHeroSecondary').trim();
-  _content.hero.secondaryAction = v('contentHeroSecondaryAction') === 'link' ? 'link' : 'cart';
-  _content.hero.secondaryButtonUrl = v('contentHeroSecondaryUrl').trim() || '#catalogo';
-  _content.brand.logoUrl = v('contentLogoUrl').trim();
+  _content.hero.secondaryAction = (v('contentHeroSecondaryAction') || 'cart');
+  _content.hero.secondaryTarget = v('contentHeroSecondaryTarget') || 'contato';
+  _content.hero.secondaryButtonUrl = heroActionToUrl(_content.hero.secondaryAction, _content.hero.secondaryTarget, v('contentHeroSecondaryUrl'), '#contato');  _content.brand.logoUrl = v('contentLogoUrl').trim();
   _content.brand.logoSize = Number(v('contentLogoSize') || 0) || 0;
   _content.hero.backgroundImage = v('contentHeroBg').trim();
   _content.intro.videoUrl = v('contentIntroVideoUrl').trim();
@@ -1307,9 +1379,20 @@ function bindContentAutosave() {
   const root = document.getElementById('sectionContent');
   if (!root || root.dataset.autosaveBound === '1') return;
   root.dataset.autosaveBound = '1';
-  const onChange = () => { if (_suppressAutosave || !_content) return; scheduleContentSave(); };
+  const onChange = (e) => {
+    if (_suppressAutosave || !_content) return;
+    const t = e && e.target;
+    if (t && t.id && (t.id.startsWith('contentHeroPrimary') || t.id.startsWith('contentHeroSecondary'))) {
+      syncHeroActionFields();
+      if (String(t.id).endsWith('Action') || String(t.id).endsWith('Target')) fillHeroTargetSelects(_content);
+    }
+    const quick = t && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'color' || t.type === 'range');
+    scheduleContentSave(quick ? 150 : 700);
+  };
   root.addEventListener('input', onChange);
   root.addEventListener('change', onChange);
+  // initial state
+  try { syncHeroActionFields(); } catch (_) {}
 }
 function scheduleContentSave(delay = 900) {
   if (_suppressAutosave || !_content) return;

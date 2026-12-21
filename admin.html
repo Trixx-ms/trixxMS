@@ -386,11 +386,27 @@
               <label class="field"><span>Titulo (prefixo)</span><input id="contentHeroPrefix" type="text"></label>
               <label class="field"><span>Titulo (destaque)</span><input id="contentHeroHighlight" type="text"></label>
               <label class="field field-full"><span>Subtitulo</span><textarea id="contentHeroSubtitle" rows="3"></textarea></label>
-              <label class="field"><span>Texto botao principal</span><input id="contentHeroPrimary" type="text"></label>
-              <label class="field"><span>Link botao principal</span><input id="contentHeroPrimaryUrl" type="text" placeholder="#catalogo"></label>
-              <label class="field"><span>Texto botao secundario</span><input id="contentHeroSecondary" type="text"></label>
-              <label class="field"><span>Acao botao secundario</span><select id="contentHeroSecondaryAction"><option value="cart">Abrir carrinho</option><option value="link">Abrir link/ancora</option></select></label>
-              <label class="field field-full"><span>Link botao secundario (se usar link)</span><input id="contentHeroSecondaryUrl" type="text" placeholder="#catalogo"></label>
+              <label class="field"><span>Texto botão principal</span><input id="contentHeroPrimary" type="text"></label>
+              <label class="field"><span>Ação do botão principal</span>
+                <select id="contentHeroPrimaryAction">
+                  <option value="link">Abrir aba/seção do site</option>
+                  <option value="cart">Abrir carrinho</option>
+                  <option value="external">Abrir link externo</option>
+                </select>
+              </label>
+              <label class="field"><span>Destino do botão principal (aba/seção)</span><select id="contentHeroPrimaryTarget"></select></label>
+              <label class="field"><span>Link externo (botão principal)</span><input id="contentHeroPrimaryUrl" type="text" placeholder="https://..."></label>
+
+              <label class="field"><span>Texto botão secundário</span><input id="contentHeroSecondary" type="text"></label>
+              <label class="field"><span>Ação do botão secundário</span>
+                <select id="contentHeroSecondaryAction">
+                  <option value="cart">Abrir carrinho</option>
+                  <option value="link">Abrir aba/seção do site</option>
+                  <option value="external">Abrir link externo</option>
+                </select>
+              </label>
+              <label class="field"><span>Destino do botão secundário (aba/seção)</span><select id="contentHeroSecondaryTarget"></select></label>
+              <label class="field"><span>Link externo (botão secundário)</span><input id="contentHeroSecondaryUrl" type="text" placeholder="https://..."></label>
               <label class="field field-full"><span>Imagem de fundo do hero (URL)</span><input id="contentHeroBg" type="url" placeholder="https://..."></label>
               <label class="field field-full"><span>Upload do fundo do hero</span><input id="contentHeroBgFile" type="file" accept="image/*"></label>
             </div>
