@@ -625,14 +625,20 @@ function ensureTabSelection() { const tabs = _content?.customTabs || []; if (!ta
 function renderFixedTabsManager() {
   const wrap = document.getElementById("fixedTabsManager");
   if (!wrap) return;
+  normalizeFixedTabs();
   const tabs = Array.isArray(_content?.siteTabs) ? _content.siteTabs : [];
-  if (!tabs.length) { wrap.innerHTML = '<div class="admin-empty">Nenhuma aba fixa encontrada.</div>'; return; }
-  wrap.innerHTML = tabs.map((t, i) => `
+  const customTabs = Array.isArray(_content?.customTabs) ? _content.customTabs : [];
+  if (!tabs.length) { wrap.innerHTML = '<div class="admin-empty">Nenhuma aba encontrada.</div>'; return; }
+  wrap.innerHTML = tabs.map((t, i) => {
+    const isCustom = customTabs.some(ct => ct.id === t.id);
+    const isInicio = t.id === 'inicio';
+    const badge = isInicio ? 'Início (página principal / personalizável)' : (isCustom ? 'Aba personalizada' : (t.id === 'perfil' ? 'Aba fixa' : 'Aba'));
+    return `
     <div class="admin-list-item admin-list-item--stack">
       <div class="admin-list-item-top">
         <div class="admin-list-item-main">
           <strong>${escapeHtml(t.label || t.id)}</strong>
-          <div class="admin-item-meta">ID: ${escapeHtml(t.id)} • ${t.enabled !== false ? 'Visivel' : 'Oculta'}</div>
+          <div class="admin-item-meta">${escapeHtml(badge)} • ${t.enabled !== false ? 'Visível' : 'Oculta'}</div>
         </div>
         <div class="admin-list-item-actions">
           <button type="button" class="btn-secondary btn-sm" data-fixed-tab-move="${i}" data-dir="-1">Subir</button>
@@ -643,22 +649,30 @@ function renderFixedTabsManager() {
         <label class="field"><span>Nome da aba</span><input type="text" data-fixed-tab-label="${i}" value="${escapeHtml(t.label || '')}"></label>
         <label class="field field-check"><input type="checkbox" data-fixed-tab-enabled="${i}" ${t.enabled !== false ? 'checked' : ''}> <span>Mostrar no site</span></label>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 
   wrap.querySelectorAll('[data-fixed-tab-label]').forEach(inp => inp.addEventListener('input', (e) => {
     const idx = Number(inp.getAttribute('data-fixed-tab-label'));
     if (!_content.siteTabs[idx]) return;
     _content.siteTabs[idx].label = e.target.value;
+    const id = _content.siteTabs[idx].id;
+    const ct = (_content.customTabs || []).find(t => t.id === id);
+    if (ct) ct.name = e.target.value;
     const title = inp.closest('.admin-list-item')?.querySelector('strong');
     if (title) title.textContent = e.target.value || _content.siteTabs[idx].id;
+    renderTabsPageList();
     scheduleTabsSave();
   }));
-    wrap.querySelectorAll('[data-fixed-tab-enabled]').forEach(inp => inp.addEventListener('change', (e) => {
+  wrap.querySelectorAll('[data-fixed-tab-enabled]').forEach(inp => inp.addEventListener('change', (e) => {
     const idx = Number(inp.getAttribute('data-fixed-tab-enabled'));
     if (!_content.siteTabs[idx]) return;
     _content.siteTabs[idx].enabled = !!e.target.checked;
+    const id = _content.siteTabs[idx].id;
+    const ct = (_content.customTabs || []).find(t => t.id === id);
+    if (ct) ct.enabled = !!e.target.checked;
     renderFixedTabsManager();
+    renderTabsPageList();
     scheduleTabsSave(200);
   }));
   wrap.querySelectorAll('[data-fixed-tab-move]').forEach(btn => btn.addEventListener('click', () => {
@@ -669,11 +683,11 @@ function renderFixedTabsManager() {
     if (idx < 0 || idx >= arr.length || j < 0 || j >= arr.length) return;
     const [item] = arr.splice(idx, 1);
     arr.splice(j, 0, item);
+    normalizeFixedTabs();
     renderFixedTabsManager();
     scheduleTabsSave(200);
   }));
 }
-
 function renderTabsEditor() {
   ensureTabSelection();
   renderFixedTabsManager();
@@ -837,19 +851,39 @@ async function addTab() {
   scheduleTabsSave(200);
 }
 function normalizeFixedTabs() {
-  const defaults = [
-    { id: "inicio", label: "Inicio", enabled: true },
-    { id: "perfil", label: "Meu perfil", enabled: true }
+  // Unified tab manager: includes fixed tabs + custom tabs (for visibility/order/name)
+  const fixedDefaults = [
+    { id: "inicio", label: "Inicio", enabled: true, fixed: true, kind: "fixed" },
+    { id: "perfil", label: "Meu perfil", enabled: true, fixed: true, kind: "fixed" }
   ];
-  const src = Array.isArray(_content.siteTabs) ? _content.siteTabs : [];
+  const custom = Array.isArray(_content?.customTabs) ? _content.customTabs : [];
+  const customEntries = custom.map(t => ({
+    id: String(t.id),
+    label: String(t.name || "Aba").trim() || "Aba",
+    enabled: t.enabled !== false,
+    fixed: false,
+    kind: "custom"
+  }));
+  const src = Array.isArray(_content?.siteTabs) ? _content.siteTabs : [];
+  const known = [...fixedDefaults, ...customEntries];
   const ordered = [];
   (Array.isArray(src) ? src : []).forEach(t => {
-    const d = defaults.find(x => x.id === (t && t.id));
-    if (!d || ordered.some(x => x.id === d.id)) return;
-    ordered.push({ id: d.id, label: String(t.label || d.label).trim() || d.label, enabled: t.enabled !== false });
+    const k = known.find(x => x.id === String(t?.id || ""));
+    if (!k || ordered.some(x => x.id === k.id)) return;
+    ordered.push({ ...k, label: String(t.label || k.label).trim() || k.label, enabled: t.enabled !== false });
   });
-  defaults.forEach(d => { if (!ordered.some(x => x.id === d.id)) ordered.push({ ...d }); });
-  _content.siteTabs = ordered;
+  known.forEach(k => { if (!ordered.some(x => x.id === k.id)) ordered.push({ ...k }); });
+  // keep only known ids
+  _content.siteTabs = ordered.filter(x => known.some(k => k.id === x.id)).map(({id,label,enabled}) => ({id,label,enabled}));
+
+  // Sync custom tab names/enabled from unified list
+  if (Array.isArray(_content.customTabs)) {
+    _content.customTabs = _content.customTabs.map(t => {
+      const conf = _content.siteTabs.find(x => x.id === t.id);
+      if (!conf) return t;
+      return { ...t, name: conf.label || t.name, enabled: conf.enabled !== false };
+    });
+  }
 }
 async function saveTabsNow(opts = {}) {
   const { silent = false } = opts;
@@ -1164,9 +1198,6 @@ function fillContentForm() {
   set('contentFeaturesEyebrow', c.featuresSection?.eyebrow || 'Por que nos escolher');
   set('contentFeaturesTitle', c.featuresSection?.title || 'Atendimento que faz a diferenca');
   set('contentFeaturesSubtitle', c.featuresSection?.subtitle || 'Trabalhamos com foco em qualidade, prazo e confianca.');
-  set('contentCatalogEyebrow', c.servicesSection?.eyebrow || 'Catalogo');
-  set('contentCatalogTitle', c.servicesSection?.title || c.services?.title || 'Nossos serviços');
-  set('contentCatalogSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || 'Escolha a opção ideal para sua necessidade.');
   renderHeroStatsEditor();
   renderChecklistEditor();
   renderFeaturesEditor();
@@ -1250,9 +1281,6 @@ function collectContentFormIntoState() {
   _content.featuresSection.eyebrow = v('contentFeaturesEyebrow').trim();
   _content.featuresSection.title = v('contentFeaturesTitle').trim();
   _content.featuresSection.subtitle = v('contentFeaturesSubtitle').trim();
-  _content.servicesSection.eyebrow = v('contentCatalogEyebrow').trim();
-  _content.servicesSection.title = v('contentCatalogTitle').trim();
-  _content.servicesSection.subtitle = v('contentCatalogSubtitle').trim();
 }
 async function saveContentNow(opts = {}) {
   const { silent = false, origin = 'content' } = opts;

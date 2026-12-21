@@ -39,7 +39,18 @@ async function loadServices() {
   return seeded;
 }
 
-function loadOrders() { const data = loadJSON(ORDERS_KEY, []); return Array.isArray(data) ? data : []; }
+async function loadOrders() {
+  let remote = null;
+  if (window.Store && typeof window.Store.getOrders === "function" && (!window.Store.isReady || window.Store.isReady())) {
+    try { const d = await window.Store.getOrders(); if (Array.isArray(d)) remote = d; } catch (e) { console.warn('Store.getOrders falhou, usando localStorage', e); }
+  }
+  if (Array.isArray(remote)) {
+    saveJSON(ORDERS_KEY, remote);
+    return remote;
+  }
+  const data = loadJSON(ORDERS_KEY, []);
+  return Array.isArray(data) ? data : [];
+}
 function saveOrders(orders) { saveJSON(ORDERS_KEY, orders); }
 async function isAdmin() {
   if (window.Store && window.Store.isReady()) { const session = await window.Store.getSession(); return !!session; }
@@ -117,7 +128,7 @@ async function applyContent() {
   const primary = document.getElementById('heroPrimaryBtn');
   if (primary && c.hero?.primaryButton) {
     primary.textContent = c.hero.primaryButton;
-    if (primary.tagName === 'A') primary.href = c.hero.primaryButtonUrl || '#catalogo';
+    if (primary.tagName === 'A') primary.href = c.hero.primaryButtonUrl || '#contato';
   }
   const secondary = document.getElementById('heroSecondaryBtn');
   if (secondary) {
@@ -125,12 +136,12 @@ async function applyContent() {
     const action = c.hero?.secondaryAction || ((c.hero?.secondaryButtonUrl || '').includes('cart') ? 'cart' : 'link');
     if (secondary.tagName === 'A') {
       if (action === 'cart') { secondary.href = '#'; secondary.onclick = (e) => { e.preventDefault(); document.getElementById('cartTrigger')?.click(); }; }
-      else { secondary.onclick = null; secondary.href = c.hero?.secondaryButtonUrl || '#catalogo'; }
+      else { secondary.onclick = null; secondary.href = c.hero?.secondaryButtonUrl || '#contato'; }
     } else {
       // button
       secondary.onclick = (action === 'cart')
         ? () => document.getElementById('cartTrigger')?.click()
-        : () => { const u = c.hero?.secondaryButtonUrl || '#catalogo'; if (u.startsWith('#')) { document.querySelector(u)?.scrollIntoView({behavior:'smooth'}); } else { window.location.href = u; } };
+        : () => { const u = c.hero?.secondaryButtonUrl || '#contato'; if (u.startsWith('#')) { document.querySelector(u)?.scrollIntoView({behavior:'smooth'}); } else { window.location.href = u; } };
     }
   }
   const heroBg = c.hero?.backgroundImage || ''; const hero = document.querySelector('.hero');
@@ -150,44 +161,71 @@ async function applyContent() {
   setText('featuresEyebrow', c.featuresSection?.eyebrow || 'Por que nos escolher');
   setText('featuresTitle', c.featuresSection?.title || 'Atendimento que faz a diferenca');
   setText('featuresSubtitle', c.featuresSection?.subtitle || 'Trabalhamos com foco em qualidade, prazo e confianca.');
-  setText('catalogEyebrow', c.servicesSection?.eyebrow || 'Catalogo');
-  setText('servicesTitle', c.servicesSection?.title || c.services?.title || c.services?.name || 'Nossos Servicos');
-  setText('servicesSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || c.services?.text || 'Escolha o servico ideal para sua necessidade.');
   const vis = c.visibility || {}; const toggleDisplay = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = (visible === false) ? 'none' : ''; };
   toggleDisplay('heroCard', vis.heroCard); toggleDisplay('heroStats', vis.stats); toggleDisplay('featuresSection', vis.featuresSection !== false && vis.features !== false);
   toggleDisplay('featuresGrid', vis.featuresGrid !== false); toggleDisplay('contactCtaCard', vis.contactCta); toggleDisplay('contactSocialLinks', vis.social); toggleDisplay('footerSocialLinks', vis.social); toggleDisplay('footerLinks', vis.footerLinks);
   setText('footerCopyright', c.footer?.copyright); setText('footerNote', c.footer?.note); renderFooterLinks(c.footer?.links);
   applyIntroSettings(c);
-  applySiteTabsConfig(c.siteTabs || []);
   renderCustomTabs(c.customTabs || []);
+  applySiteTabsConfig(c.siteTabs || []);
   applyProfilePageConfig();
 }
 
 function applySiteTabsConfig(siteTabs) {
+  const c = (typeof _cachedContent !== "undefined" && _cachedContent) ? _cachedContent : {};
+  const custom = Array.isArray(c.customTabs) ? c.customTabs : [];
   const defaults = [
     { id: "inicio", label: "Inicio", enabled: true },
     { id: "perfil", label: "Meu perfil", enabled: true }
   ];
-  const arr = Array.isArray(siteTabs) && siteTabs.length
-    ? defaults.map(d => {
-        const found = siteTabs.find(t => t && t.id === d.id) || {};
-        return { id: d.id, label: String(found.label || d.label), enabled: found.enabled !== false };
-      })
-    : defaults;
+  const known = [
+    ...defaults,
+    ...custom.filter(t => t && t.id && t.id !== 'inicio' && t.id !== 'perfil').map(t => ({ id: String(t.id), label: String(t.name || 'Aba'), enabled: t.enabled !== false }))
+  ];
+  const src = Array.isArray(siteTabs) && siteTabs.length ? siteTabs : [];
+  const arr = [];
+  src.forEach(t => {
+    const k = known.find(x => x.id === String(t?.id || ''));
+    if (!k || arr.some(x => x.id === k.id)) return;
+    arr.push({ id: k.id, label: String(t.label || k.label), enabled: t.enabled !== false });
+  });
+  known.forEach(k => { if (!arr.some(x => x.id === k.id)) arr.push({ ...k }); });
 
   const nav = document.getElementById("navTabs");
   if (!nav) return;
 
-  // Reorder/rename/toggle fixed tabs
+  // Ensure nav buttons exist for custom tabs (besides fixed ones)
   arr.forEach(cfg => {
-    const btn = nav.querySelector(`.nav-tab[data-tab="${cfg.id}"]`);
+    let btn = nav.querySelector(`.nav-tab[data-tab="${CSS.escape(cfg.id)}"]`);
+    if (!btn && cfg.id !== 'inicio' && cfg.id !== 'perfil') {
+      btn = document.createElement('button');
+      btn.className = 'nav-tab';
+      btn.setAttribute('data-tab', cfg.id);
+      btn.setAttribute('data-dynamic-tab', '1');
+      btn.type = 'button';
+      btn.textContent = cfg.label;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const b = nav.querySelector(`.nav-tab[data-tab="${CSS.escape(cfg.id)}"]`);
+        document.querySelectorAll('.nav-tab[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + cfg.id));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (cfg.id === 'perfil') { try { updateProfileSessionUI(loadBuyerProfile()); } catch (_) {} }
+      });
+      nav.appendChild(btn);
+    }
+  });
+
+  // Reorder/rename/toggle tabs in configured order
+  arr.forEach(cfg => {
+    const btn = nav.querySelector(`.nav-tab[data-tab="${CSS.escape(cfg.id)}"]`);
     const panel = document.getElementById(`tab-${cfg.id}`);
     if (btn) {
       btn.textContent = cfg.label;
       btn.style.display = cfg.enabled ? "" : "none";
       btn.disabled = !cfg.enabled;
       btn.setAttribute("aria-hidden", cfg.enabled ? "false" : "true");
-      nav.appendChild(btn); // reorder to match config
+      nav.appendChild(btn);
     }
     if (panel) {
       panel.classList.toggle("is-disabled-tab", !cfg.enabled);
@@ -195,16 +233,20 @@ function applySiteTabsConfig(siteTabs) {
     }
   });
 
+  // hide buttons for tabs that no longer exist
+  nav.querySelectorAll('.nav-tab[data-tab]').forEach(btn => {
+    const id = btn.getAttribute('data-tab');
+    if (!arr.some(t => t.id === id)) btn.style.display = 'none';
+  });
+
   // Ensure an enabled tab is active
   const active = nav.querySelector('.nav-tab[data-tab].active:not([style*="display: none"])');
   if (!active) {
     const first = arr.find(t => t.enabled);
     if (first) {
-      const btn = nav.querySelector(`.nav-tab[data-tab="${first.id}"]`);
-      const panel = document.getElementById(`tab-${first.id}`);
+      const btn = nav.querySelector(`.nav-tab[data-tab="${CSS.escape(first.id)}"]`);
       nav.querySelectorAll('.nav-tab[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${first.id}`));
-      if (btn && panel) { /* activated */ }
     }
   }
 
@@ -212,11 +254,8 @@ function applySiteTabsConfig(siteTabs) {
   document.querySelectorAll('[data-tab-link]').forEach(el => {
     const target = el.getAttribute('data-tab-link');
     const cfg = arr.find(t => t.id === target);
-    if (cfg && !cfg.enabled) {
-      el.style.display = 'none';
-    } else if (cfg) {
-      el.style.display = '';
-    }
+    if (cfg && !cfg.enabled) el.style.display = 'none';
+    else if (cfg) el.style.display = '';
   });
 }
 
@@ -258,7 +297,7 @@ function renderRequestSection(req) {
 // Custom tabs
 function slugifyTab(name) { return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'aba'; }
 function renderCustomTabs(tabs) {
-  const arr = Array.isArray(tabs) ? tabs.filter(t => t && t.enabled !== false && (t.name || '').trim()) : [];
+  const arr = Array.isArray(tabs) ? tabs.filter(t => t && (t.name || '').trim()) : [];
   const existing = navTabs ? Array.from(navTabs.querySelectorAll('[data-dynamic-tab="1"]')) : [];
   existing.forEach(n => n.remove());
   const container = document.getElementById('customTabSections') || document.getElementById('customTabPanels');
@@ -266,24 +305,30 @@ function renderCustomTabs(tabs) {
 
   if (navTabs) {
     arr.forEach(t => {
-      const slug = t.slug || slugifyTab(t.name);
+      const tabKey = String(t.id || t.slug || slugifyTab(t.name));
       if (panelMode) {
-        const btn = document.createElement('button');
-        btn.className = 'nav-tab';
-        btn.setAttribute('data-tab', slug);
-        btn.setAttribute('data-dynamic-tab', '1');
-        btn.textContent = t.name;
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          document.querySelectorAll('.nav-tab[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + slug));
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-        navTabs.appendChild(btn);
+        let btn = navTabs.querySelector(`.nav-tab[data-tab="${CSS.escape(tabKey)}"]`);
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.className = 'nav-tab';
+          btn.type = 'button';
+          btn.setAttribute('data-tab', tabKey);
+          btn.setAttribute('data-dynamic-tab', '1');
+          btn.textContent = t.name;
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const b = navTabs.querySelector(`.nav-tab[data-tab="${CSS.escape(tabKey)}"]`);
+            document.querySelectorAll('.nav-tab[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabKey));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabKey === 'perfil') { try { updateProfileSessionUI(loadBuyerProfile()); } catch (_) {} }
+          });
+          navTabs.appendChild(btn);
+        }
       } else {
         const a = document.createElement('a');
         a.className = 'nav-link nav-tab-link';
-        a.href = `#tab-${escapeHtml(slug)}`;
+        a.href = `#tab-${escapeHtml(tabKey)}`;
         a.dataset.tabTarget = t.id;
         a.dataset.dynamicTab = '1';
         a.textContent = t.name;
@@ -294,15 +339,15 @@ function renderCustomTabs(tabs) {
 
   if (!container) return;
   container.innerHTML = arr.map(t => {
-    const slug = t.slug || slugifyTab(t.name);
+    const tabKey = String(t.id || t.slug || slugifyTab(t.name));
     const blocks = Array.isArray(t.blocks) ? t.blocks : [];
     const bg = t.backgroundImage ? ` style="--tab-bg:url('${String(t.backgroundImage).replace(/'/g, "\\'")}')"` : '';
     const bgClass = t.backgroundImage ? ' has-bg' : '';
-    const inner = `<div class="container"><div class="section-head"><p class="eyebrow">Conteudo</p><h2>${escapeHtml(t.name)}</h2></div><div class="tab-blocks">${blocks.map(b => renderTabBlock(b, t.id)).join('') || '<p class="content-empty">Nenhum bloco nesta aba ainda.</p>'}</div></div>`;
+    const inner = `<div class="container"><div class="section-head"><p class="eyebrow">Conteúdo</p><h2>${escapeHtml(t.name)}</h2></div><div class="tab-blocks">${blocks.map(b => renderTabBlock(b, t.id)).join('') || '<p class="content-empty">Nenhum bloco nesta aba ainda.</p>'}</div></div>`;
     if (panelMode) {
-      return `<section class="tab-panel custom-tab-section${bgClass}" id="tab-${escapeHtml(slug)}" data-tab-id="${escapeHtml(t.id)}" data-tab-panel="1"${bg}>${inner}</section>`;
+      return `<section class="tab-panel custom-tab-section${bgClass}" id="tab-${escapeHtml(tabKey)}" data-tab-id="${escapeHtml(String(t.id || ''))}" data-tab-panel="1"${bg}>${inner}</section>`;
     }
-    return `<section class="section section-alt custom-tab-section${bgClass}" id="tab-${escapeHtml(slug)}" data-tab-id="${escapeHtml(t.id)}"${bg}>${inner}</section>`;
+    return `<section class="section section-alt custom-tab-section${bgClass}" id="tab-${escapeHtml(tabKey)}" data-tab-id="${escapeHtml(String(t.id || ''))}"${bg}>${inner}</section>`;
   }).join('');
   bindStoreForms(container);
 }
@@ -402,14 +447,19 @@ function getTabNameById(tabId) { const tabs = (_cachedContent && Array.isArray(_
 
 async function createOrder(order) {
   if (window.Store && typeof window.Store.createOrder === 'function') {
-    try { const saved = await window.Store.createOrder(order); const orders = loadOrders(); orders.unshift({ ...order, ...(saved || {}) }); saveOrders(orders); return saved || order; }
-    catch (e) { console.warn('Store.createOrder falhou, usando localStorage', e); }
+    try {
+      const saved = await window.Store.createOrder(order);
+      const orders = await loadOrders();
+      orders.unshift({ ...order, ...(saved || {}) });
+      saveOrders(orders);
+      return saved || order;
+    } catch (e) { console.warn('Store.createOrder falhou, usando localStorage', e); }
   }
-  const orders = loadOrders(); orders.unshift(order); saveOrders(orders); return order;
+  const orders = await loadOrders();
+  orders.unshift(order);
+  saveOrders(orders);
+  return order;
 }
-
-// ===================== Catalog + Cart (integrado na pagina normal) =====================
-const CATALOG_CART_KEY = 'catalog_cart_v1';
 const CATALOG_ORDERS_KEY = 'catalog_orders_v1';
 const catalogState = { search: '', category: 'Todos', cart: loadCatalogCart(), couponCode: '' };
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1465,16 +1515,54 @@ async function syncBuyerProfileRemote(profile) {
   } catch (e) { console.warn('Falha ao sincronizar perfil no Store', e); }
 }
 
+function findExistingBuyerProfileByRaDigit(ra, digito, exceptId = "") {
+  const id = `buyer_${sanitizeRa(ra)}_${sanitizeDigit(digito)}`;
+  try {
+    const raw = localStorage.getItem(PROFILE_REGISTRY_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const arr = Array.isArray(list) ? list : [];
+    return arr.find(x => String(x?.id || "") === id && String(x?.id || "") !== String(exceptId || "")) || null;
+  } catch { return null; }
+}
+
 function saveBuyerProfile(profile, opts = {}) {
-  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-  upsertBuyerProfileRegistry(profile);
+  const normalized = {
+    ...profile,
+    ra: sanitizeRa(profile?.ra),
+    digito: sanitizeDigit(profile?.digito),
+    nomeCompleto: String(profile?.nomeCompleto || "").trim(),
+    serie: String(profile?.serie || "").trim(),
+    photo: String(profile?.photo || "").trim()
+  };
+  if (!normalized.ra || !normalized.digito) {
+    throw new Error("RA e dígito são obrigatórios.");
+  }
+  const id = `buyer_${normalized.ra}_${normalized.digito}`;
+  const existing = findExistingBuyerProfileByRaDigit(normalized.ra, normalized.digito, id);
+  // Se já existe outro registro com mesmo RA+dígito (conta diferente), bloqueia
+  if (existing && String(existing.id || "") !== id) {
+    throw new Error("Já existe uma conta com esse RA e dígito.");
+  }
+  // Também bloqueia se o usuário atual está tentando mudar RA/dígito para uma conta já existente
+  const current = loadBuyerProfile();
+  const currentId = (current?.ra && current?.digito) ? `buyer_${sanitizeRa(current.ra)}_${sanitizeDigit(current.digito)}` : "";
+  if (currentId && currentId !== id) {
+    const conflict = findExistingBuyerProfileByRaDigit(normalized.ra, normalized.digito, "");
+    if (conflict) throw new Error("Já existe uma conta com esse RA e dígito.");
+  }
+
+  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(normalized));
+  upsertBuyerProfileRegistry(normalized);
   if (opts.keepSession !== false) {
     const s = loadProfileSession();
-    if (s && String(s.ra) === String(profile?.ra || '') && String(s.digito) === String(profile?.digito || '')) {
-      saveProfileSession(profile);
+    if (s && sanitizeRa(s.ra) === normalized.ra && sanitizeDigit(s.digito) === normalized.digito) {
+      saveProfileSession(normalized);
+    } else {
+      // se mudou RA/dígito da própria conta, atualiza sessão para a nova identidade
+      saveProfileSession(normalized);
     }
   }
-  syncBuyerProfileRemote(profile);
+  syncBuyerProfileRemote(normalized);
 }
 function normalizeProfileCustomFields(arr) {
   return (Array.isArray(arr) ? arr : [])
@@ -1734,7 +1822,7 @@ function orderStatusClass(status) {
   if (s === "recusado") return "is-danger";
   return "is-warn";
 }
-function getProfileOrders(profile) {
+async function getProfileOrders(profile) {
   const p = profile || loadBuyerProfile();
   const ra = String(p.ra || "").trim();
   const dig = String(p.digito || "").trim();
@@ -1742,7 +1830,7 @@ function getProfileOrders(profile) {
   const contact = String(p.whatsapp || p.email || "").trim().toLowerCase();
   const orders = [];
   try {
-    const adminOrders = loadOrders();
+    const adminOrders = await loadOrders();
     if (Array.isArray(adminOrders)) adminOrders.forEach(o => {
       const details = o?.details || {};
       const oRa = String(details.ra || details.buyerRa || "").trim();
@@ -1764,28 +1852,12 @@ function getProfileOrders(profile) {
     });
   } catch (_) {}
 
-  try {
-    const raw = localStorage.getItem(CATALOG_ORDERS_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    const arr = Array.isArray(list) ? list : [];
-    arr.forEach(o => {
-      const oName = String(o.buyer || "").trim().toLowerCase();
-      const oContact = String(o.contact || "").trim().toLowerCase();
-      const matchNameContact = !!(name && oName && name === oName && (!contact || !oContact || contact === oContact));
-      if (matchNameContact) {
-        const id = String(o.id || "");
-        if (!orders.some(x => String(x.id) === id || String(x.subtitle||"").includes(id))) {
-          const items = Array.isArray(o.items) ? o.items.map(i => `${i.quantity}x ${i.name}`).join(", ") : "Pedido";
-          orders.push({ id: id || uid(), createdAt: o.createdAt || new Date().toISOString(), status: "pendente", title: items || "Pedido", subtitle: `Pedido ${id}`, total: o.totalValue });
-        }
-      }
-    });
-  } catch (_) {}
+  // Sem fallback de histórico local: pedidos exibidos vêm da fonte admin/Store para refletir edição/exclusão.
 
   return orders.sort((a,b)=> String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
 }
 
-function renderProfileAccountView(profile) {
+async function renderProfileAccountView(profile) {
   const p = profile || loadBuyerProfile();
   const logged = isProfileSessionActive(p);
   const accountView = document.getElementById("profileAccountView");
@@ -1824,7 +1896,21 @@ function renderProfileAccountView(profile) {
     serieEl.style.display = (getProfilePageConfig().fields?.serie?.visible === false) ? "none" : "";
   }
 
-  const orders = getProfileOrders(p);
+  const cfg = getProfilePageConfig();
+  const rows = [];
+  const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
+  if (cfg.fields?.name?.visible !== false) push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
+  if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "-"}-${p.digito || "-"}` : "");
+  if (cfg.fields?.serie?.visible !== false) push(cfg.fields?.serie?.label || "Série", getSeriesLabelById(p.serie));
+  const customFields = loadProfileCustomFields();
+  if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
+  if (details) details.innerHTML = rows.join("");
+
+  if (ordersWrap) {
+    ordersWrap.innerHTML = '<div class="profile-custom-empty">Carregando pedidos...</div>';
+  }
+
+  const orders = await getProfileOrders(p);
   const latest = orders[0];
   const statusText = latest ? orderStatusLabel(latest.status) : "Sem pedidos";
   const badgeClass = latest ? orderStatusClass(latest.status) : "info";
@@ -1834,16 +1920,6 @@ function renderProfileAccountView(profile) {
       <span class="profile-badge">${orders.length} ${orders.length === 1 ? "pedido" : "pedidos"}</span>
     `;
   }
-
-  const cfg = getProfilePageConfig();
-    const rows = [];
-  const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
-  if (cfg.fields?.name?.visible !== false) push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
-  if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "-"}-${p.digito || "-"}` : "");
-  if (cfg.fields?.serie?.visible !== false) push(cfg.fields?.serie?.label || "Série", getSeriesLabelById(p.serie));
-  const customFields = loadProfileCustomFields();
-  if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
-  if (details) details.innerHTML = rows.join("");
 
   if (ordersWrap) {
     if (!orders.length) {
@@ -1869,10 +1945,9 @@ function renderProfileAccountView(profile) {
     }
   }
 }
-
 function updateProfileSessionUI(profile) {
   const p = profile || loadBuyerProfile();
-  renderProfileAccountView(p);
+  Promise.resolve(renderProfileAccountView(p)).catch(err => console.error("Erro ao atualizar perfil", err));
 }
 function handleProfileSave(e) {
   e.preventDefault();
@@ -1903,18 +1978,23 @@ function handleProfileSave(e) {
     if (fb) { fb.textContent = `Preencha: ${missing.join(", ")}.`; fb.className = "form-feedback error"; }
     return;
   }
-  saveBuyerProfile(p);
-  saveProfileSession(p); // mantém logado após criar/salvar perfil
-  renderProfileSummary(p);
-  if (fb) { fb.textContent = "Perfil salvo."; fb.className = "form-feedback success"; }
-  syncCheckoutProfileHint();
-  updateProfileSessionUI(p);
-  // se estiver logado, volta para a visão da conta
-  if (isProfileSessionActive(p)) {
-    const wrap = document.getElementById("profileAuthEditWrap");
-    const cancel = document.getElementById("profileCancelEditBtn");
-    if (wrap) wrap.style.display = "none";
-    if (cancel) cancel.style.display = "none";
+  try {
+    saveBuyerProfile(p);
+    saveProfileSession(p); // mantém logado após criar/salvar perfil
+    renderProfileSummary(p);
+    if (fb) { fb.textContent = "Perfil salvo."; fb.className = "form-feedback success"; }
+    syncCheckoutProfileHint();
+    updateProfileSessionUI(p);
+    // se estiver logado, volta para a visão da conta
+    if (isProfileSessionActive(p)) {
+      const wrap = document.getElementById("profileAuthEditWrap");
+      const cancel = document.getElementById("profileCancelEditBtn");
+      if (wrap) wrap.style.display = "none";
+      if (cancel) cancel.style.display = "none";
+    }
+  } catch (err) {
+    console.error(err);
+    if (fb) { fb.textContent = err?.message || "Não foi possível salvar o perfil."; fb.className = "form-feedback error"; }
   }
 }
 
