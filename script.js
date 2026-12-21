@@ -965,11 +965,28 @@ function handleCheckout() {
   const cfg = getCheckoutConfig();
   const buyerInput = document.getElementById('buyerId');
   const contactInput = document.getElementById('buyerContact');
-  const buyer = (buyerInput?.value || '').trim();
-  const contact = (contactInput?.value || '').trim();
+  let buyer = (buyerInput?.value || '').trim();
+  let contact = (contactInput?.value || '').trim();
   const items = cartItemsDetailed();
   if (feedback) { feedback.textContent = ''; feedback.className = 'form-feedback'; }
   if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um item antes de finalizar.'; feedback.classList.add('error'); } return; }
+
+  // Obrigatório estar logado para comprar
+  const profile = loadBuyerProfile();
+  const logged = isProfileSessionActive(profile);
+  if (!logged) {
+    if (feedback) { feedback.textContent = 'Faça login no Meu perfil para finalizar a compra.'; feedback.classList.add('error'); }
+    closeCart();
+    showTab('perfil');
+    const profileFeedback = document.getElementById('profileLoginFeedback');
+    if (profileFeedback) { profileFeedback.textContent = 'Faça login para continuar sua compra.'; profileFeedback.className = 'form-feedback error'; }
+    document.getElementById('profileLoginRa')?.focus();
+    return;
+  }
+  // Preenche automático com dados do perfil
+  if (!buyer && profile.nomeCompleto) { buyer = profile.nomeCompleto; if (buyerInput) buyerInput.value = buyer; }
+  if (!contact && (profile.whatsapp || profile.email)) { contact = profile.whatsapp || profile.email; if (contactInput) contactInput.value = contact; }
+
   if (cfg.requireName && !buyer) { if (feedback) { feedback.textContent = 'Informe seu nome para continuar.'; feedback.classList.add('error'); } buyerInput?.focus(); return; }
   if (cfg.askContact && cfg.requireContact && !contact) { if (feedback) { feedback.textContent = 'Informe seu contato para continuar.'; feedback.classList.add('error'); } contactInput?.focus(); return; }
 
@@ -1381,15 +1398,20 @@ const PROFILE_FIELDS_STORAGE_KEY = "buyer_profile_custom_fields_v1";
 const PROFILE_SESSION_KEY = "buyer_profile_session_v1";
 const PROFILE_REGISTRY_KEY = "site_demo_buyer_profiles_v1";
 
+function sanitizeRa(value) { return String(value || "").replace(/\D/g, ""); }
+function sanitizeDigit(value) { return String(value || "").replace(/\D/g, "").slice(0, 2); }
+
 function loadBuyerProfile() {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return { nomeCompleto:"", ra:"", digito:"", email:"", whatsapp:"", documento:"", cep:"", endereco:"", custom:{} };
+    if (!raw) return { nomeCompleto:"", ra:"", digito:"", serie:"", photo:"", email:"", whatsapp:"", documento:"", cep:"", endereco:"", custom:{} };
     const p = JSON.parse(raw);
     return {
       nomeCompleto: p?.nomeCompleto || "",
-      ra: p?.ra || "",
-      digito: p?.digito || "",
+      ra: sanitizeRa(p?.ra || ""),
+      digito: sanitizeDigit(p?.digito || ""),
+      serie: String(p?.serie || p?.serieId || "").trim(),
+      photo: String(p?.photo || p?.avatar || "").trim(),
       email: p?.email || "",
       whatsapp: p?.whatsapp || p?.telefone || "",
       documento: p?.documento || "",
@@ -1397,7 +1419,7 @@ function loadBuyerProfile() {
       endereco: p?.endereco || "",
       custom: (p?.custom && typeof p.custom === "object") ? p.custom : {}
     };
-  } catch { return { nomeCompleto:"", ra:"", digito:"", email:"", whatsapp:"", documento:"", cep:"", endereco:"", custom:{} }; }
+  } catch { return { nomeCompleto:"", ra:"", digito:"", serie:"", photo:"", email:"", whatsapp:"", documento:"", cep:"", endereco:"", custom:{} }; }
 }
 
 function loadProfileSession() {
@@ -1484,6 +1506,48 @@ function loadProfileCustomFields() {
 }
 function saveProfileCustomFields(fields) { localStorage.setItem(PROFILE_FIELDS_STORAGE_KEY, JSON.stringify(normalizeProfileCustomFields(fields))); }
 
+async function fileToDataUrl(file, opts = {}) {
+  const maxDim = Number(opts.maxDim || 1200);
+  const maxBytes = Number(opts.maxBytes || 1500000);
+  const mime = opts.mime || "image/jpeg";
+  const quality = Number(opts.quality || 0.86);
+  const readAsDataURL = (f) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(r.error || new Error("Falha ao ler arquivo"));
+    r.readAsDataURL(f);
+  });
+  const loadImage = (src) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Imagem inválida"));
+    img.src = src;
+  });
+  const src = await readAsDataURL(file);
+  if (!/^image\//i.test(file.type || "")) return src;
+  try {
+    const img = await loadImage(src);
+    let { width, height } = img;
+    const scale = Math.min(1, maxDim / Math.max(width || 1, height || 1));
+    width = Math.max(1, Math.round(width * scale));
+    height = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+    let out = canvas.toDataURL(mime, quality);
+    // if still too big, try lower quality
+    let q = quality;
+    while (out.length * 0.75 > maxBytes && q > 0.5) {
+      q -= 0.08;
+      out = canvas.toDataURL(mime, q);
+    }
+    return out;
+  } catch {
+    return src;
+  }
+}
+
 function profileInitials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "C";
@@ -1494,7 +1558,7 @@ function profileIsComplete(p) {
   const cfg = getProfilePageConfig();
   const f = cfg.fields || {};
   const ok = (key, val) => (f[key]?.visible === false || !f[key]?.required) ? true : !!String(val || "").trim();
-  return ok("name", p?.nomeCompleto) && ok("ra", p?.ra) && ok("digit", p?.digito) &&
+  return ok("name", p?.nomeCompleto) && ok("ra", p?.ra) && ok("digit", p?.digito) && ok("serie", p?.serie) &&
          ok("email", p?.email) && ok("whatsapp", p?.whatsapp) && ok("document", p?.documento) && ok("cep", p?.cep) && ok("address", p?.endereco);
 }
 
@@ -1505,10 +1569,13 @@ function getProfileFromForm() {
     const el = document.getElementById(`profileCustom_${f.id}`);
     custom[f.id] = el ? el.value : (loadBuyerProfile().custom?.[f.id] || "");
   });
+  const prev = loadBuyerProfile();
   return {
     nomeCompleto: document.getElementById("profileName")?.value.trim() || "",
-    ra: document.getElementById("profileRa")?.value.trim() || "",
-    digito: document.getElementById("profileDigit")?.value.trim() || "",
+    ra: sanitizeRa(document.getElementById("profileRa")?.value.trim() || ""),
+    digito: sanitizeDigit(document.getElementById("profileDigit")?.value.trim() || ""),
+    serie: String(document.getElementById("profileSerie")?.value || prev.serie || "").trim(),
+    photo: prev.photo || "",
     email: document.getElementById("profileEmail")?.value.trim() || "",
     whatsapp: document.getElementById("profilePhone")?.value.trim() || "",
     documento: document.getElementById("profileDocument")?.value.trim() || "",
@@ -1516,6 +1583,37 @@ function getProfileFromForm() {
     endereco: document.getElementById("profileAddress")?.value.trim() || "",
     custom
   };
+}
+
+function getProfileSeriesOptions() {
+  return normalizeSeriesOptions(getProfilePageConfig().seriesOptions || []);
+}
+function getSeriesLabelById(id) {
+  const v = String(id || "").trim();
+  if (!v) return "";
+  const found = getProfileSeriesOptions().find(o => o.id === v || o.label === v);
+  return found ? found.label : v;
+}
+function renderProfileSeriesSelects(selectedValue) {
+  const cfg = getProfilePageConfig();
+  const options = getProfileSeriesOptions();
+  const current = String(selectedValue ?? loadBuyerProfile().serie ?? "").trim();
+  const build = (placeholder) => {
+    const ph = placeholder || cfg.fields?.serie?.placeholder || "Selecione sua série";
+    const opts = [`<option value="">${escapeHtml(ph)}</option>`];
+    options.forEach(o => {
+      const sel = (o.id === current || o.label === current) ? " selected" : "";
+      opts.push(`<option value="${escapeHtml(o.id)}"${sel}>${escapeHtml(o.label)}</option>`);
+    });
+    if (current && !options.some(o => o.id === current || o.label === current)) {
+      opts.push(`<option value="${escapeHtml(current)}" selected>${escapeHtml(current)} (atual)</option>`);
+    }
+    return opts.join("");
+  };
+  const loginSel = document.getElementById("profileLoginSerie");
+  if (loginSel) loginSel.innerHTML = build(cfg.fields?.serie?.placeholder || "Selecione sua série");
+  const editSel = document.getElementById("profileSerie");
+  if (editSel) editSel.innerHTML = build(cfg.fields?.serie?.placeholder || "Selecione sua série");
 }
 
 function fillProfileForm(profile) {
@@ -1529,6 +1627,7 @@ function fillProfileForm(profile) {
   set("profileDocument", p.documento);
   set("profileCep", p.cep);
   set("profileAddress", p.endereco);
+  renderProfileSeriesSelects(p.serie);
   renderProfileCustomFields(p);
   renderProfileSummary(p);
 }
@@ -1590,11 +1689,7 @@ function renderProfileSummary(profile) {
   if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) {
     push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "—"}-${p.digito || "—"}` : "");
   }
-  if (cfg.fields?.email?.visible !== false) push(cfg.fields?.email?.label || "E-mail", p.email);
-  if (cfg.fields?.whatsapp?.visible !== false) push(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", p.whatsapp);
-  if (cfg.fields?.document?.visible !== false) push(cfg.fields?.document?.label || "Documento", p.documento);
-  if (cfg.fields?.cep?.visible !== false) push(cfg.fields?.cep?.label || "CEP", p.cep);
-  if (cfg.fields?.address?.visible !== false) push(cfg.fields?.address?.label || "Endereço", p.endereco);
+    if (cfg.fields?.serie?.visible !== false) push(cfg.fields?.serie?.label || "Série", getSeriesLabelById(p.serie));
   const customFields = loadProfileCustomFields();
   if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
   if (listEl) listEl.innerHTML = rows.join("");
@@ -1716,9 +1811,18 @@ function renderProfileAccountView(profile) {
   const details = document.getElementById("profileAccountDetails");
   const ordersWrap = document.getElementById("profileOrdersList");
 
-  if (avatar) avatar.textContent = profileInitials(p.nomeCompleto);
+  if (avatar) {
+    if (p.photo) avatar.innerHTML = `<img src="${escapeHtml(p.photo)}" alt="Foto de perfil">`;
+    else avatar.textContent = profileInitials(p.nomeCompleto);
+  }
   if (name) name.textContent = p.nomeCompleto?.trim() || "Meu perfil";
   if (meta) meta.textContent = `RA ${p.ra || "-"}${p.digito ? "-" + p.digito : ""}`;
+  const serieEl = document.getElementById("profileAccountSerie");
+  if (serieEl) {
+    const serieLabel = getSeriesLabelById(p.serie);
+    serieEl.textContent = serieLabel ? `Série: ${serieLabel}` : "Série: -";
+    serieEl.style.display = (getProfilePageConfig().fields?.serie?.visible === false) ? "none" : "";
+  }
 
   const orders = getProfileOrders(p);
   const latest = orders[0];
@@ -1732,15 +1836,11 @@ function renderProfileAccountView(profile) {
   }
 
   const cfg = getProfilePageConfig();
-  const rows = [];
+    const rows = [];
   const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
   if (cfg.fields?.name?.visible !== false) push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
   if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "-"}-${p.digito || "-"}` : "");
-  if (cfg.fields?.email?.visible !== false) push(cfg.fields?.email?.label || "E-mail", p.email);
-  if (cfg.fields?.whatsapp?.visible !== false) push(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", p.whatsapp);
-  if (cfg.fields?.document?.visible !== false) push(cfg.fields?.document?.label || "Documento", p.documento);
-  if (cfg.fields?.cep?.visible !== false) push(cfg.fields?.cep?.label || "CEP", p.cep);
-  if (cfg.fields?.address?.visible !== false) push(cfg.fields?.address?.label || "Endereço", p.endereco);
+  if (cfg.fields?.serie?.visible !== false) push(cfg.fields?.serie?.label || "Série", getSeriesLabelById(p.serie));
   const customFields = loadProfileCustomFields();
   if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
   if (details) details.innerHTML = rows.join("");
@@ -1820,13 +1920,34 @@ function handleProfileSave(e) {
 
 async function handleProfileLogin(e) {
   e.preventDefault();
+  const cfg = getProfilePageConfig();
   const nameInput = String(document.getElementById("profileLoginName")?.value.trim() || "");
-  const ra = String(document.getElementById("profileLoginRa")?.value.trim() || "");
-  const dig = String(document.getElementById("profileLoginDigit")?.value.trim() || "");
+  const ra = sanitizeRa(document.getElementById("profileLoginRa")?.value.trim() || "");
+  const dig = sanitizeDigit(document.getElementById("profileLoginDigit")?.value.trim() || "");
+  const serieInput = String(document.getElementById("profileLoginSerie")?.value || "").trim();
   const fb = document.getElementById("profileLoginFeedback");
   const saved = loadBuyerProfile();
+
+  const nameVisible = cfg.fields?.name?.visible !== false;
+  const nameRequired = nameVisible && !!cfg.fields?.name?.required;
+  const raVisible = cfg.fields?.ra?.visible !== false;
+  const raRequired = raVisible && !!cfg.fields?.ra?.required;
+  const digitVisible = cfg.fields?.digit?.visible !== false;
+  const digitRequired = digitVisible && !!cfg.fields?.digit?.required;
+  const serieVisible = cfg.fields?.serie?.visible !== false;
+  const serieRequired = serieVisible && !!cfg.fields?.serie?.required;
+
+  const missing = [];
+  if (nameRequired && !nameInput) missing.push(cfg.fields?.name?.label || "Nome");
+  if (raRequired && !ra) missing.push(cfg.fields?.ra?.label || "RA");
+  if (digitRequired && !dig) missing.push(cfg.fields?.digit?.label || "Dígito");
+  if (serieRequired && !serieInput) missing.push(cfg.fields?.serie?.label || "Série");
+  if (missing.length) {
+    if (fb) { fb.textContent = `Preencha: ${missing.join(", ")}.`; fb.className = "form-feedback error"; }
+    return;
+  }
   if (!ra || !dig) {
-    if (fb) { fb.textContent = "Informe RA e dígito."; fb.className = "form-feedback error"; }
+    if (fb) { fb.textContent = "RA e dígito são necessários para identificar a conta."; fb.className = "form-feedback error"; }
     return;
   }
 
@@ -1843,7 +1964,7 @@ async function handleProfileLogin(e) {
       const raw = localStorage.getItem(PROFILE_REGISTRY_KEY);
       const list = raw ? JSON.parse(raw) : [];
       const arr = Array.isArray(list) ? list : [];
-      const foundLocal = arr.find(p => String(p?.ra || '') === ra && String(p?.digito || '') === dig);
+      const foundLocal = arr.find(p => sanitizeRa(p?.ra) === ra && sanitizeDigit(p?.digito) === dig);
       if (foundLocal) profile = { ...loadBuyerProfile(), ...foundLocal, custom: (foundLocal.custom && typeof foundLocal.custom === 'object') ? foundLocal.custom : {} };
     } catch (_) {}
   }
@@ -1865,10 +1986,12 @@ async function handleProfileLogin(e) {
       nomeCompleto: nameInput || `Aluno RA ${ra}`,
       ra,
       digito: dig,
+      serie: serieInput || "",
       custom: (loadBuyerProfile().custom && typeof loadBuyerProfile().custom === 'object') ? loadBuyerProfile().custom : {}
     };
   } else {
     if (nameInput && !String(profile.nomeCompleto || '').trim()) profile.nomeCompleto = nameInput;
+    if (serieInput) profile.serie = serieInput;
     profile.ra = ra;
     profile.digito = dig;
   }
@@ -1935,6 +2058,21 @@ function syncCheckoutProfileHint() {
   if (btn) btn.title = "Copiar dados do perfil para o checkout";
 }
 
+function normalizeSeriesOptions(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return arr.map((item, idx) => {
+    if (typeof item === "string") {
+      const label = item.trim();
+      if (!label) return null;
+      return { id: `serie_${idx}_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`, label };
+    }
+    const label = String(item?.label || item?.name || item?.title || "").trim();
+    if (!label) return null;
+    const id = String(item?.id || `serie_${idx}_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`).trim();
+    return { id, label };
+  }).filter(Boolean);
+}
+
 function getProfilePageConfig() {
   const c = (typeof _cachedContent !== "undefined" && _cachedContent) ? _cachedContent : {};
   const p = c.profilePage || {};
@@ -1942,14 +2080,17 @@ function getProfilePageConfig() {
   const fields = p.fields || {};
   const df = d.fields || {};
   const getField = (k) => ({ ...(df[k] || {}), ...(fields[k] || {}) });
+  const seriesOptions = normalizeSeriesOptions(p.seriesOptions && p.seriesOptions.length ? p.seriesOptions : d.seriesOptions);
   return {
     ...d,
     ...p,
+    seriesOptions,
     login: { ...(d.login || {}), ...(p.login || {}) },
     fields: {
       name: getField("name"),
       ra: getField("ra"),
       digit: getField("digit"),
+      serie: getField("serie"),
       email: getField("email"),
       whatsapp: getField("whatsapp"),
       document: getField("document"),
@@ -2000,10 +2141,12 @@ function applyProfilePageConfig() {
   // Identification (name/ra/digit can be hidden by admin)
   show("profileFieldNameWrap", f.name?.visible !== false);
   show("profileFieldRaWrap", f.ra?.visible !== false);
-  show("profileFieldDigitWrap", f.digit?.visible !== false);
+    show("profileFieldDigitWrap", f.digit?.visible !== false);
+  show("profileFieldSerieWrap", f.serie?.visible !== false);
   setFieldLabel("profileNameLabel", f.name?.label || "Nome completo", !!f.name?.required, f.name?.visible !== false);
   setFieldLabel("profileRaLabel", f.ra?.label || "RA", !!f.ra?.required, f.ra?.visible !== false);
   setFieldLabel("profileDigitLabel", f.digit?.label || "Dígito", !!f.digit?.required, f.digit?.visible !== false);
+  setFieldLabel("profileSerieLabel", f.serie?.label || "Série", !!f.serie?.required, f.serie?.visible !== false);
   setFieldLabel("profileEmailLabel", f.email?.label || "E-mail", !!f.email?.required, f.email?.visible !== false);
   setFieldLabel("profilePhoneLabel", f.whatsapp?.label || "WhatsApp / Telefone", !!f.whatsapp?.required, f.whatsapp?.visible !== false);
   setFieldLabel("profileDocumentLabel", f.document?.label || "CPF / Documento", !!f.document?.required, f.document?.visible !== false);
@@ -2018,10 +2161,18 @@ function applyProfilePageConfig() {
   setPlaceholder("profileDocument", f.document?.placeholder || "");
   setPlaceholder("profileCep", f.cep?.placeholder || "");
   setPlaceholder("profileAddress", f.address?.placeholder || "");
+      setPlaceholder("profileLoginName", f.name?.placeholder || "Seu nome");
   setPlaceholder("profileLoginRa", cfg.login?.raPlaceholder || f.ra?.placeholder || "");
   setPlaceholder("profileLoginDigit", cfg.login?.digitPlaceholder || f.digit?.placeholder || "");
-  setFieldLabel("profileLoginRaLabel", cfg.login?.raLabel || f.ra?.label || "RA", true, true);
-  setFieldLabel("profileLoginDigitLabel", cfg.login?.digitLabel || f.digit?.label || "Dígito", true, true);
+  show("profileFieldLoginNameWrap", f.name?.visible !== false);
+  show("profileFieldLoginRaWrap", f.ra?.visible !== false);
+  show("profileFieldLoginDigitWrap", f.digit?.visible !== false);
+  show("profileFieldLoginSerieWrap", f.serie?.visible !== false);
+  setFieldLabel("profileLoginNameLabel", f.name?.label || "Nome", !!f.name?.required, f.name?.visible !== false);
+  setFieldLabel("profileLoginRaLabel", cfg.login?.raLabel || f.ra?.label || "RA", !!f.ra?.required, f.ra?.visible !== false);
+  setFieldLabel("profileLoginDigitLabel", cfg.login?.digitLabel || f.digit?.label || "Dígito", !!f.digit?.required, f.digit?.visible !== false);
+  setFieldLabel("profileLoginSerieLabel", f.serie?.label || "Série", !!f.serie?.required, f.serie?.visible !== false);
+  renderProfileSeriesSelects((loadBuyerProfile() || {}).serie || "");
 
   const identVisible = cfg.showIdentificationSection !== false && (f.name?.visible !== false || f.ra?.visible !== false || f.digit?.visible !== false);
   const contactVisible = cfg.showContactSection !== false && (f.email?.visible !== false || f.whatsapp?.visible !== false);
@@ -2129,6 +2280,34 @@ function initBuyerProfileFeature() {
     const p = getProfileFromForm();
     saveBuyerProfile(p);
     renderProfileSummary(p);
+  });
+
+  // Máscara numérica RA/Dígito
+  const raLogin = document.getElementById("profileLoginRa");
+  const digitLogin = document.getElementById("profileLoginDigit");
+  const raEdit = document.getElementById("profileRa");
+  const digitEdit = document.getElementById("profileDigit");
+  [raLogin, raEdit].forEach(el => el?.addEventListener("input", () => { el.value = sanitizeRa(el.value); }));
+  [digitLogin, digitEdit].forEach(el => el?.addEventListener("input", () => { el.value = sanitizeDigit(el.value); }));
+
+  // Upload de foto (conta logada)
+  const photoInput = document.getElementById("profilePhotoInput");
+  photoInput?.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { alert("Selecione uma imagem."); e.target.value = ""; return; }
+    try {
+      const dataUrl = await fileToDataUrl(file, { maxDim: 512, maxBytes: 350000, mime: "image/jpeg", quality: 0.86 });
+      const p = loadBuyerProfile();
+      p.photo = dataUrl;
+      saveBuyerProfile(p);
+      updateProfileSessionUI(p);
+    } catch (err) {
+      console.error(err);
+      alert("Não foi possível carregar a foto. Tente uma imagem menor.");
+    } finally {
+      e.target.value = "";
+    }
   });
 
   const saved = loadBuyerProfile();

@@ -154,11 +154,11 @@
     profilePage: {
       eyebrow: 'Área do cliente',
       title: 'Meu perfil',
-      subtitle: 'Entre com RA e dígito para usar seus dados na compra.',
-      loginTabLabel: 'Entrar com RA',
-      registerTabLabel: 'Criar / editar perfil',
-      noteTitle: 'Simples e rápido.',
-      noteText: 'Salve só o necessário. Você pode editar depois quando quiser.',
+      subtitle: 'Entre com seus dados para acessar sua conta e acompanhar seus pedidos.',
+      loginTabLabel: 'Entrar',
+      registerTabLabel: 'Editar perfil',
+      noteTitle: 'Entrar no perfil',
+      noteText: 'Digite seu nome, RA e dígito. Se ainda não existir, sua conta será criada automaticamente.',
       loginButton: 'Entrar',
       loginBackButton: 'Criar perfil',
       saveButton: 'Salvar perfil',
@@ -171,7 +171,7 @@
       summaryReadyText: 'Perfil pronto para usar no checkout.',
       summaryTip: '',
       identificationTitle: 'Identificação',
-      identificationDesc: 'Dados básicos para entrar e identificar seu perfil.',
+      identificationDesc: 'Dados básicos para identificar seu perfil.',
       contactTitle: 'Contato',
       contactDesc: 'Opcional. Use só se quiser facilitar o contato.',
       purchaseTitle: 'Dados para compra',
@@ -179,8 +179,8 @@
       customTitle: 'Campos personalizados',
       customDesc: 'Opcional. Adicione só o que você precisar.',
       showLoginTab: true,
-      showRegisterTab: true,
-      showNote: false,
+      showRegisterTab: false,
+      showNote: true,
       showSummary: false,
       showUseCheckoutButton: true,
       showClearButton: true,
@@ -189,10 +189,16 @@
       showContactSection: false,
       showPurchaseSection: false,
       customFields: [],
+      seriesOptions: [
+        { id: '1_ano', label: '1º ano' },
+        { id: '2_ano', label: '2º ano' },
+        { id: '3_ano', label: '3º ano' }
+      ],
       fields: {
-        name: { label: 'Nome completo', placeholder: 'Seu nome completo', required: true, visible: true },
-        ra: { label: 'RA', placeholder: 'Ex.: 108452319', required: true, visible: true },
+        name: { label: 'Nome', placeholder: 'Seu nome', required: false, visible: true },
+        ra: { label: 'RA', placeholder: 'Ex.: 123456', required: true, visible: true },
         digit: { label: 'Dígito', placeholder: 'Ex.: 7', required: true, visible: true },
+        serie: { label: 'Série', placeholder: 'Selecione sua série', required: true, visible: true },
         email: { label: 'E-mail', placeholder: 'seuemail@exemplo.com', required: false, visible: false },
         whatsapp: { label: 'WhatsApp / Telefone', placeholder: '(00) 00000-0000', required: false, visible: false },
         document: { label: 'CPF / Documento', placeholder: '000.000.000-00', required: false, visible: false },
@@ -201,12 +207,11 @@
       },
       login: {
         raLabel: 'RA',
-        raPlaceholder: 'Ex.: 108452319',
+        raPlaceholder: 'Ex.: 123456',
         digitLabel: 'Dígito',
         digitPlaceholder: 'Ex.: 7'
       }
-    },
-    checkout: {
+    },    checkout: {
       requireName: true,
       askContact: false,
       requireContact: false,

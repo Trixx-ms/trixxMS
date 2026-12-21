@@ -2200,3 +2200,23 @@ body {
 .profile-account-details{display:flex;flex-direction:column;gap:10px}
 @media (max-width: 900px){.profile-account-grid{grid-template-columns:1fr}}
 @media (max-width: 700px){.profile-account-hero{flex-direction:column;align-items:flex-start}.profile-account-hero-actions{width:100%;margin-left:0}.profile-account-hero-actions .btn-secondary,.profile-account-hero-actions .btn-ghost{flex:1;justify-content:center}}
+/* Profile photo upload */
+.profile-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.profile-avatar{overflow:hidden;position:relative}
+.profile-avatar img,.profile-avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-avatar-upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#efeaff;font-size:11px;font-weight:700;cursor:pointer}
+.profile-avatar-upload-btn:hover{background:rgba(167,139,250,.14);border-color:rgba(167,139,250,.35)}
+.profile-avatar-input{display:none}
+.profile-account-serie{margin-top:2px;font-size:13px;color:#d8d2ef}
+
+/* Admin profile photo */
+.admin-profile-cell{display:flex;align-items:center;gap:10px}
+.admin-profile-avatar{width:38px;height:38px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6c5ce7,#a78bfa);color:#fff;font-weight:800;font-size:12px;flex:0 0 auto;border:1px solid rgba(255,255,255,.12)}
+.admin-profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.admin-profile-upload{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#f3efff;font-size:12px;cursor:pointer}
+.admin-profile-upload:hover{background:rgba(167,139,250,.12)}
+.admin-profile-upload input{display:none}
+.admin-series-list{display:flex;flex-direction:column;gap:10px}
+.admin-series-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.admin-series-row input{width:100%}
+@media (max-width:700px){.admin-series-row{grid-template-columns:1fr}}

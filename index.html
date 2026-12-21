@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <div class="site-ambient site-ambient-a" aria-hidden="true"></div>
@@ -199,11 +199,18 @@
               <!-- Visão da conta (mostra quando logado) -->
               <div id="profileAccountView" class="profile-account-view" style="display:none;">
                 <div class="profile-account-hero">
-                  <div class="profile-avatar profile-avatar-lg" id="profileAccountAvatar">C</div>
+                  <div class="profile-avatar-wrap">
+                    <div class="profile-avatar profile-avatar-lg" id="profileAccountAvatar">C</div>
+                    <label class="profile-avatar-upload-btn" for="profilePhotoInput" title="Trocar foto">
+                      <span>Trocar foto</span>
+                    </label>
+                    <input id="profilePhotoInput" type="file" accept="image/*" class="profile-avatar-input">
+                  </div>
                   <div class="profile-account-ident">
                     <p class="eyebrow" style="margin-bottom:4px;">Minha conta</p>
                     <h3 class="profile-account-name" id="profileAccountName">Seu nome</h3>
                     <p class="profile-account-meta" id="profileAccountMeta">RA -</p>
+                    <p class="profile-account-meta profile-account-serie" id="profileAccountSerie">Série: -</p>
                     <div class="profile-account-badges" id="profileAccountBadges">
                       <span class="profile-badge">Perfil ativo</span>
                     </div>
@@ -256,11 +263,17 @@
                   </label>
                   <label class="field" id="profileFieldLoginRaWrap">
                     <span id="profileLoginRaLabel">RA <span class="req">*</span></span>
-                    <input id="profileLoginRa" type="text" placeholder="Ex.: 108452319" autocomplete="off">
+                    <input id="profileLoginRa" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 108452319" autocomplete="off">
                   </label>
                   <label class="field" id="profileFieldLoginDigitWrap">
                     <span id="profileLoginDigitLabel">Dígito <span class="req">*</span></span>
-                    <input id="profileLoginDigit" type="text" placeholder="Ex.: 7" autocomplete="off">
+                    <input id="profileLoginDigit" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 7" autocomplete="off" maxlength="2">
+                  </label>
+                  <label class="field field-span-2" id="profileFieldLoginSerieWrap">
+                    <span id="profileLoginSerieLabel">Série <span class="req">*</span></span>
+                    <select id="profileLoginSerie">
+                      <option value="">Selecione sua série</option>
+                    </select>
                   </label>
                 </div>
                 <p class="form-feedback" id="profileLoginFeedback" aria-live="polite"></p>
@@ -282,11 +295,17 @@
                     </label>
                     <label class="field" id="profileFieldRaWrap">
                       <span id="profileRaLabel">RA <span class="req">*</span></span>
-                      <input id="profileRa" type="text" placeholder="Ex.: 108452319" autocomplete="off">
+                      <input id="profileRa" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 108452319" autocomplete="off">
                     </label>
                     <label class="field" id="profileFieldDigitWrap">
                       <span id="profileDigitLabel">Dígito <span class="req">*</span></span>
-                      <input id="profileDigit" type="text" placeholder="Ex.: 7" autocomplete="off">
+                      <input id="profileDigit" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ex.: 7" autocomplete="off" maxlength="2">
+                    </label>
+                    <label class="field field-span-2" id="profileFieldSerieWrap">
+                      <span id="profileSerieLabel">Série <span class="req">*</span></span>
+                      <select id="profileSerie">
+                        <option value="">Selecione sua série</option>
+                      </select>
                     </label>
                   </div>
                 </div>
@@ -556,8 +575,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=2"></script>
-  <script src="site-content.js?v=3"></script>
-  <script src="firebase-store.js?v=3"></script>
-  <script src="script.js?v=33"></script>
+  <script src="site-content.js?v=5"></script>
+  <script src="firebase-store.js?v=4"></script>
+  <script src="script.js?v=36"></script>
 </body>
 </html>

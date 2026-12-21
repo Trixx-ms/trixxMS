@@ -4,6 +4,41 @@ const ORDERS_KEY = 'site_demo_orders_v1';
 function loadJSON(key, fallback) { try { const raw = localStorage.getItem(key); if (!raw) return fallback; return JSON.parse(raw); } catch (e) { return fallback; } }
 function saveJSON(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 function uid() { return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+async function fileToDataUrl(file, opts = {}) {
+  const maxDim = Number(opts.maxDim || 1200);
+  const maxBytes = Number(opts.maxBytes || 1500000);
+  const mime = opts.mime || "image/jpeg";
+  const quality = Number(opts.quality || 0.86);
+  const readAsDataURL = (f) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(r.error || new Error("Falha ao ler arquivo"));
+    r.readAsDataURL(f);
+  });
+  const loadImage = (src) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Imagem inválida"));
+    img.src = src;
+  });
+  const src = await readAsDataURL(file);
+  if (!/^image\//i.test(file.type || "")) return src;
+  try {
+    const img = await loadImage(src);
+    let { width, height } = img;
+    const scale = Math.min(1, maxDim / Math.max(width || 1, height || 1));
+    width = Math.max(1, Math.round(width * scale));
+    height = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+    let out = canvas.toDataURL(mime, quality);
+    let q = quality;
+    while (out.length * 0.75 > maxBytes && q > 0.5) { q -= 0.08; out = canvas.toDataURL(mime, q); }
+    return out;
+  } catch { return src; }
+}
 function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function fmtDate(iso) { try { const d = new Date(iso); if (isNaN(d.getTime())) return '-'; return d.toLocaleString('pt-BR'); } catch { return '-'; } }
 function normalizeStatus(s) { return String(s || 'pendente').toLowerCase().trim().replace(/\s+/g, '_'); }
@@ -163,13 +198,15 @@ function showLogin() { if (loginCard) loginCard.style.display = ''; if (dashboar
 
 function normalizeBuyerProfileRecord(p) {
   if (!p || typeof p !== "object") return null;
-  const ra = String(p.ra || "").trim();
-  const digito = String(p.digito || "").trim();
+  const ra = String(p.ra || "").replace(/\D/g, "").trim();
+  const digito = String(p.digito || "").replace(/\D/g, "").trim();
   if (!ra || !digito) return null;
   return {
     id: String(p.id || ("buyer_" + ra + "_" + digito)),
     nomeCompleto: String(p.nomeCompleto || "").trim(),
     ra, digito,
+    serie: String(p.serie || p.serieId || "").trim(),
+    photo: String(p.photo || p.avatar || "").trim(),
     email: String(p.email || "").trim(),
     whatsapp: String(p.whatsapp || p.telefone || "").trim(),
     documento: String(p.documento || "").trim(),
@@ -203,11 +240,27 @@ async function deleteBuyerProfileRecord(id) {
   const arr = Array.isArray(list) ? list : [];
   saveJSON("site_demo_buyer_profiles_v1", arr.filter(p => p && p.id !== id));
 }
+function getProfileSeriesOptionsFromContent() {
+  const p = (_content && _content.profilePage) ? _content.profilePage : {};
+  const list = Array.isArray(p.seriesOptions) ? p.seriesOptions : [];
+  return list.map((item, idx) => {
+    const label = String(item?.label || item?.name || item || "").trim();
+    if (!label) return null;
+    return { id: String(item?.id || ("serie_" + idx + "_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_"))), label };
+  }).filter(Boolean);
+}
+function getSeriesLabelFromContent(value) {
+  const v = String(value || "").trim();
+  if (!v) return "";
+  const found = getProfileSeriesOptionsFromContent().find(s => s.id === v || s.label === v);
+  return found ? found.label : v;
+}
+
 function getFilteredBuyerProfiles() {
   const q = String(document.getElementById("profileSearch")?.value || "").trim().toLowerCase();
   return (_buyerProfiles || []).filter(p => {
     if (!q) return true;
-    const hay = [p.nomeCompleto,p.ra,p.digito,p.email,p.whatsapp,p.documento,p.cep,p.endereco, ...Object.entries(p.custom||{}).map(([k,v]) => `${k} ${String(v ?? "")}`)].join(" ").toLowerCase();
+    const hay = [p.nomeCompleto,p.ra,p.digito,p.serie,getSeriesLabelFromContent(p.serie),p.email,p.whatsapp,p.documento,p.cep,p.endereco, ...Object.entries(p.custom||{}).map(([k,v]) => `${k} ${String(v ?? "")}`)].join(" ").toLowerCase();
     return hay.includes(q);
   });
 }
@@ -228,6 +281,7 @@ function renderBuyerProfiles() {
     const details = `
       <div><strong>Nome:</strong> ${escapeHtml(p.nomeCompleto || "-")}</div>
       <div><strong>RA/Dígito:</strong> ${escapeHtml(p.ra)}-${escapeHtml(p.digito)}</div>
+      <div><strong>Série:</strong> ${escapeHtml(getSeriesLabelFromContent(p.serie) || "-")}</div>
       <div><strong>E-mail:</strong> ${escapeHtml(p.email || "-")}</div>
       <div><strong>WhatsApp:</strong> ${escapeHtml(p.whatsapp || "-")}</div>
       <div><strong>Documento:</strong> ${escapeHtml(p.documento || "-")}</div>
@@ -235,15 +289,32 @@ function renderBuyerProfiles() {
       <div><strong>Endereço:</strong> ${escapeHtml(p.endereco || "-")}</div>
       ${customHtml}
     `;
+    const avatar = p.photo
+      ? `<img src="${escapeHtml(p.photo)}" alt="Foto de ${escapeHtml(p.nomeCompleto || 'perfil')}">`
+      : `<span>${escapeHtml(((p.nomeCompleto||'C').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('') || 'C').toUpperCase())}</span>`;
     return `
       <tr>
         <td>${escapeHtml(fmtDate(p.updatedAt || p.createdAt))}</td>
-        <td><div class="admin-strong">${escapeHtml(p.nomeCompleto || "(Sem nome)")}</div></td>
+        <td>
+          <div class="admin-profile-cell">
+            <div class="admin-profile-avatar">${avatar}</div>
+            <div>
+              <div class="admin-strong">${escapeHtml(p.nomeCompleto || "(Sem nome)")}</div>
+              <div class="admin-muted" style="font-size:12px;margin-top:2px;">${escapeHtml(getSeriesLabelFromContent(p.serie) || "Sem série")}</div>
+            </div>
+          </div>
+        </td>
         <td>${escapeHtml(p.ra)}-${escapeHtml(p.digito)}</td>
         <td>${escapeHtml(contato)}</td>
-        <td><details><summary style="cursor:pointer;color:#d7c7ff;">Ver dados</summary><div style="margin-top:8px;font-size:12px;line-height:1.5;color:#e9e3fb;min-width:260px;">${details}</div></details></td>
         <td>
-          <div class="admin-actions">
+          <details><summary style="cursor:pointer;color:#d7c7ff;">Ver dados</summary><div style="margin-top:8px;font-size:12px;line-height:1.5;color:#e9e3fb;min-width:260px;">${details}</div></details>
+        </td>
+        <td>
+          <div class="admin-actions" style="flex-wrap:wrap;">
+            <label class="admin-profile-upload" title="Trocar foto">
+              <span>Foto</span>
+              <input type="file" accept="image/*" data-profile-photo-upload="${escapeHtml(p.id)}">
+            </label>
             <button type="button" class="btn-icon" data-copy-profile="${escapeHtml(p.id)}" title="Copiar dados">⧉</button>
             <button type="button" class="btn-icon danger" data-del-profile="${escapeHtml(p.id)}" title="Excluir">✕</button>
           </div>
@@ -279,6 +350,35 @@ function renderBuyerProfiles() {
       renderBuyerProfiles();
       showToast("Perfil excluído.", "success");
     } catch (e) { console.error(e); showToast("Erro ao excluir perfil.", "error"); }
+  }));
+
+  tbody.querySelectorAll("[data-profile-photo-upload]").forEach(inp => inp.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    const id = inp.getAttribute("data-profile-photo-upload");
+    if (!file || !id) return;
+    if (!file.type.startsWith("image/")) { showToast("Selecione uma imagem.", "error"); e.target.value = ""; return; }
+    try {
+      const dataUrl = await fileToDataUrl(file, { maxDim: 512, maxBytes: 350000, mime: "image/jpeg", quality: 0.86 });
+      const list = loadJSON("site_demo_buyer_profiles_v1", []);
+      const arr = Array.isArray(list) ? list : [];
+      const idx = arr.findIndex(p => p && p.id === id);
+      const current = (_buyerProfiles || []).find(p => p.id === id) || (idx >= 0 ? arr[idx] : null);
+      if (!current) throw new Error("Perfil não encontrado");
+      const updated = { ...current, photo: dataUrl, updatedAt: new Date().toISOString() };
+      if (window.Store && typeof window.Store.saveBuyerProfile === "function") {
+        try { await window.Store.saveBuyerProfile(updated); } catch (err) { console.warn("Falha ao salvar foto no Store, salvando local", err); }
+      }
+      if (idx >= 0) arr[idx] = { ...arr[idx], ...updated }; else arr.unshift(updated);
+      saveJSON("site_demo_buyer_profiles_v1", arr);
+      _buyerProfiles = (_buyerProfiles || []).map(p => p.id === id ? { ...p, ...updated } : p);
+      renderBuyerProfiles();
+      showToast("Foto do perfil atualizada.", "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Erro ao atualizar foto do perfil.", "error");
+    } finally {
+      e.target.value = "";
+    }
   }));
 }
 // ---- Section nav ----
@@ -1354,37 +1454,74 @@ function collectProfileCustomFieldsAdmin() {
   }).filter(f => f.label);
 }
 
+function normalizeAdminSeriesOptions(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return arr.map((item, idx) => {
+    const label = String(item?.label || item?.name || item || "").trim();
+    if (!label) return null;
+    const id = String(item?.id || ("serie_" + idx + "_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""))).trim();
+    return { id, label };
+  }).filter(Boolean);
+}
+function renderProfileSeriesAdmin() {
+  const wrap = document.getElementById("profileSeriesAdminList");
+  if (!wrap) return;
+  const p = (_content && _content.profilePage) ? _content.profilePage : {};
+  const list = normalizeAdminSeriesOptions(p.seriesOptions || []);
+  if (!list.length) {
+    wrap.innerHTML = '<p class="admin-muted" style="padding:8px 0;">Nenhuma série cadastrada. Clique em "+ Adicionar série".</p>';
+    return;
+  }
+  wrap.innerHTML = list.map((item, idx) => `
+    <div class="admin-series-row" data-serie-index="${idx}">
+      <input type="text" data-serie-label="${idx}" value="${escapeHtml(item.label)}" placeholder="Ex.: 1º ano A">
+      <button type="button" class="btn-icon danger" data-del-serie="${idx}" title="Remover">✕</button>
+    </div>
+  `).join("");
+  wrap.querySelectorAll("[data-del-serie]").forEach(btn => btn.addEventListener("click", () => {
+    const idx = Number(btn.getAttribute("data-del-serie"));
+    _content.profilePage = _content.profilePage || {};
+    const cur = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
+    _content.profilePage.seriesOptions = cur.filter((_, i) => i !== idx);
+    renderProfileSeriesAdmin();
+    scheduleContentSave(200);
+  }));
+  wrap.querySelectorAll("[data-serie-label]").forEach(inp => inp.addEventListener("input", () => scheduleContentSave(700)));
+}
+function collectProfileSeriesAdmin() {
+  const wrap = document.getElementById("profileSeriesAdminList");
+  if (!wrap) return null;
+  const rows = Array.from(wrap.querySelectorAll("[data-serie-index]"));
+  return rows.map((row, idx) => {
+    const label = row.querySelector("[data-serie-label]")?.value.trim() || "";
+    const existing = normalizeAdminSeriesOptions((_content?.profilePage?.seriesOptions) || [])[idx];
+    const id = existing?.id || ("serie_" + Date.now().toString(36) + "_" + idx);
+    return label ? { id, label } : null;
+  }).filter(Boolean);
+}
+
 function fillProfilePageForm() {
   const p = (_content && _content.profilePage) ? _content.profilePage : ((window.DEFAULT_SITE_CONTENT && window.DEFAULT_SITE_CONTENT.profilePage) || {});
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
   const setBool = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v ? "true" : "false"); };
-  set("profileCfgEyebrow", p.eyebrow || ""); set("profileCfgTitle", p.title || ""); set("profileCfgSubtitle", p.subtitle || "");
-  set("profileCfgLoginTab", p.loginTabLabel || ""); set("profileCfgRegisterTab", p.registerTabLabel || "");
-  set("profileCfgNoteTitle", p.noteTitle || ""); set("profileCfgNoteText", p.noteText || "");
-  set("profileCfgLoginBtn", p.loginButton || ""); set("profileCfgLoginBackBtn", p.loginBackButton || "");
-  set("profileCfgSaveBtn", p.saveButton || ""); set("profileCfgUseCheckoutBtn", p.useCheckoutButton || ""); set("profileCfgClearBtn", p.clearButton || "");
-  set("profileCfgAddCustomBtn", p.addCustomFieldButton || ""); set("profileCfgSummaryEyebrow", p.summaryEyebrow || "");
-  set("profileCfgSummaryTitle", p.summaryTitleFallback || ""); set("profileCfgSummaryEmpty", p.summaryEmptyText || ""); set("profileCfgSummaryReady", p.summaryReadyText || "");
-  set("profileCfgSummaryTip", p.summaryTip || "");
-  set("profileCfgIdentTitle", p.identificationTitle || ""); set("profileCfgIdentDesc", p.identificationDesc || "");
-  set("profileCfgContactTitle", p.contactTitle || ""); set("profileCfgContactDesc", p.contactDesc || "");
-  set("profileCfgPurchaseTitle", p.purchaseTitle || ""); set("profileCfgPurchaseDesc", p.purchaseDesc || "");
-  set("profileCfgCustomTitle", p.customTitle || ""); set("profileCfgCustomDesc", p.customDesc || "");
-  setBool("profileCfgShowLoginTab", p.showLoginTab !== false);
-  setBool("profileCfgShowRegisterTab", p.showRegisterTab !== false);
+  set("profileCfgEyebrow", p.eyebrow || "");
+  set("profileCfgTitle", p.title || "");
+  set("profileCfgSubtitle", p.subtitle || "");
+  set("profileCfgNoteTitle", p.noteTitle || "");
+  set("profileCfgNoteText", p.noteText || "");
+  set("profileCfgLoginBtn", p.loginButton || "");
+  set("profileCfgSaveBtn", p.saveButton || "");
+  setBool("profileCfgShowUseCheckoutBtn", p.showUseCheckoutButton !== false);
+  setBool("profileCfgShowClearBtn", p.showClearButton !== false);
   setBool("profileCfgShowNote", p.showNote !== false);
-  setBool("profileCfgShowSummary", p.showSummary !== false);
-  setBool("profileCfgShowIdentSection", p.showIdentificationSection !== false);
   setBool("profileCfgShowContactSection", p.showContactSection !== false);
   setBool("profileCfgShowPurchaseSection", p.showPurchaseSection !== false);
   setBool("profileCfgShowCustom", p.showCustomFields !== false);
-  setBool("profileCfgShowUseCheckoutBtn", p.showUseCheckoutButton !== false);
-  setBool("profileCfgShowClearBtn", p.showClearButton !== false);
 
   const f = p.fields || {};
   const map = [
-    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["email","profileFieldEmail"],
-    ["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSerie"],
+    ["email","profileFieldEmail"],["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
   ];
   map.forEach(([k, prefix]) => {
     const cfg = f[k] || {};
@@ -1393,6 +1530,7 @@ function fillProfilePageForm() {
     const req = document.getElementById(prefix+"Required"); if (req) req.value = cfg.required ? "true" : "false";
     const vis = document.getElementById(prefix+"Visible"); if (vis) vis.value = (cfg.visible === false ? "false" : "true");
   });
+  renderProfileSeriesAdmin();
   renderProfileCustomFieldsAdmin();
 }
 
@@ -1401,49 +1539,62 @@ async function saveProfilePageForm() {
   const p = _content.profilePage = _content.profilePage || {};
   const get = (id) => document.getElementById(id)?.value ?? "";
   const getBool = (id, def=true) => { const v = document.getElementById(id)?.value; if (v === "true") return true; if (v === "false") return false; return def; };
-  p.eyebrow = get("profileCfgEyebrow").trim(); p.title = get("profileCfgTitle").trim(); p.subtitle = get("profileCfgSubtitle").trim();
-  p.loginTabLabel = get("profileCfgLoginTab").trim(); p.registerTabLabel = get("profileCfgRegisterTab").trim();
-  p.noteTitle = get("profileCfgNoteTitle").trim(); p.noteText = get("profileCfgNoteText").trim();
-  p.loginButton = get("profileCfgLoginBtn").trim(); p.loginBackButton = get("profileCfgLoginBackBtn").trim();
-  p.saveButton = get("profileCfgSaveBtn").trim(); p.useCheckoutButton = get("profileCfgUseCheckoutBtn").trim(); p.clearButton = get("profileCfgClearBtn").trim();
-  p.addCustomFieldButton = get("profileCfgAddCustomBtn").trim(); p.summaryEyebrow = get("profileCfgSummaryEyebrow").trim();
-  p.summaryTitleFallback = get("profileCfgSummaryTitle").trim(); p.summaryEmptyText = get("profileCfgSummaryEmpty").trim(); p.summaryReadyText = get("profileCfgSummaryReady").trim();
-  p.summaryTip = get("profileCfgSummaryTip").trim();
-  p.identificationTitle = get("profileCfgIdentTitle").trim(); p.identificationDesc = get("profileCfgIdentDesc").trim();
-  p.contactTitle = get("profileCfgContactTitle").trim(); p.contactDesc = get("profileCfgContactDesc").trim();
-  p.purchaseTitle = get("profileCfgPurchaseTitle").trim(); p.purchaseDesc = get("profileCfgPurchaseDesc").trim();
-  p.customTitle = get("profileCfgCustomTitle").trim(); p.customDesc = get("profileCfgCustomDesc").trim();
-  p.showLoginTab = getBool("profileCfgShowLoginTab", true);
-  p.showRegisterTab = getBool("profileCfgShowRegisterTab", true);
+
+  p.eyebrow = get("profileCfgEyebrow").trim();
+  p.title = get("profileCfgTitle").trim();
+  p.subtitle = get("profileCfgSubtitle").trim();
+  p.noteTitle = get("profileCfgNoteTitle").trim();
+  p.noteText = get("profileCfgNoteText").trim();
+  p.loginButton = get("profileCfgLoginBtn").trim() || "Entrar";
+  p.saveButton = get("profileCfgSaveBtn").trim() || "Salvar perfil";
+
   p.showNote = getBool("profileCfgShowNote", true);
-  p.showSummary = getBool("profileCfgShowSummary", true);
-  p.showIdentificationSection = getBool("profileCfgShowIdentSection", true);
-  p.showContactSection = getBool("profileCfgShowContactSection", true);
-  p.showPurchaseSection = getBool("profileCfgShowPurchaseSection", true);
-  p.showCustomFields = getBool("profileCfgShowCustom", true);
+  p.showContactSection = getBool("profileCfgShowContactSection", false);
+  p.showPurchaseSection = getBool("profileCfgShowPurchaseSection", false);
+  p.showCustomFields = getBool("profileCfgShowCustom", false);
   p.showUseCheckoutButton = getBool("profileCfgShowUseCheckoutBtn", true);
   p.showClearButton = getBool("profileCfgShowClearBtn", true);
+
+  // Modo conta/login simples (sem criar/editar como abas separadas no site)
+  p.showLoginTab = true;
+  p.showRegisterTab = false;
+  p.showSummary = false;
+  p.showIdentificationSection = true;
+
   const customFields = collectProfileCustomFieldsAdmin();
   if (customFields) p.customFields = customFields;
+  const seriesOptions = collectProfileSeriesAdmin();
+  if (seriesOptions) p.seriesOptions = seriesOptions;
+
   p.fields = p.fields || {};
   const map = [
-    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["email","profileFieldEmail"],
-    ["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSerie"],
+    ["email","profileFieldEmail"],["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
   ];
   map.forEach(([k,prefix]) => {
     const cur = p.fields[k] || {};
+    const labelEl = document.getElementById(prefix+"Label");
+    const phEl = document.getElementById(prefix+"Placeholder");
+    const reqEl = document.getElementById(prefix+"Required");
+    const visEl = document.getElementById(prefix+"Visible");
     p.fields[k] = {
       ...cur,
-      label: get(prefix+"Label").trim(),
-      placeholder: get(prefix+"Placeholder").trim(),
-      required: getBool(prefix+"Required", !!cur.required),
-      visible: getBool(prefix+"Visible", cur.visible !== false)
+      label: labelEl ? get(prefix+"Label").trim() : (cur.label || ""),
+      placeholder: phEl ? get(prefix+"Placeholder").trim() : (cur.placeholder || ""),
+      required: reqEl ? getBool(prefix+"Required", !!cur.required) : !!cur.required,
+      visible: visEl ? getBool(prefix+"Visible", cur.visible !== false) : (cur.visible !== false)
     };
   });
+
+  // Se usuário ocultar RA ou Dígito por engano, mantém visíveis (necessários para login)
+  if (p.fields.ra) p.fields.ra.visible = true;
+  if (p.fields.digit) p.fields.digit.visible = true;
+  if (p.fields.ra && p.fields.ra.required !== true) p.fields.ra.required = true;
+  if (p.fields.digit && p.fields.digit.required !== true) p.fields.digit.required = true;
+
   await saveContent(_content);
   showToast('Configurações do perfil salvas.', 'success');
 }
-
 async function resetProfileToBasic() {
   if (!_content) _content = await loadContent();
   const p = _content.profilePage = _content.profilePage || {};
@@ -1493,6 +1644,14 @@ function bindForms() {
     _content.profilePage.customFields.push({ id: "pcf_" + Date.now().toString(36), label: "Novo campo", placeholder: "", type: "text", required: false });
     _content.profilePage.showCustomFields = true;
     renderProfileCustomFieldsAdmin();
+    scheduleContentSave(200);
+  });
+  document.getElementById("addProfileSerieBtn")?.addEventListener("click", async () => {
+    if (!_content) _content = await loadContent();
+    _content.profilePage = _content.profilePage || {};
+    _content.profilePage.seriesOptions = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
+    _content.profilePage.seriesOptions.push({ id: "serie_" + Date.now().toString(36), label: "Nova série" });
+    renderProfileSeriesAdmin();
     scheduleContentSave(200);
   });
   const profileSection = document.getElementById("sectionProfile");

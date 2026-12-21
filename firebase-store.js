@@ -216,8 +216,8 @@
   // ---------- buyer profiles (customer accounts: RA + dígito, no password) ----------
   function normalizeBuyerProfile(p) {
     if (!p || typeof p !== "object") return null;
-    const ra = String(p.ra || "").trim();
-    const digito = String(p.digito || "").trim();
+    const ra = String(p.ra || "").replace(/\D/g, "").trim();
+    const digito = String(p.digito || "").replace(/\D/g, "").trim();
     const nomeCompleto = String(p.nomeCompleto || "").trim();
     if (!ra || !digito) return null;
     return {
@@ -225,6 +225,8 @@
       nomeCompleto,
       ra,
       digito,
+      serie: String(p.serie || p.serieId || "").trim(),
+      photo: String(p.photo || p.avatar || "").trim(),
       email: String(p.email || "").trim(),
       whatsapp: String(p.whatsapp || p.telefone || "").trim(),
       documento: String(p.documento || "").trim(),
