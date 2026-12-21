@@ -1788,9 +1788,4 @@ function initBuyerProfileFeature() {
   fillProfileForm(loadBuyerProfile());
   setProfileMode("register");
   syncCheckoutProfileHint();
-});
-
-  fillProfileForm(loadBuyerProfile());
-  setProfileMode("register");
-  syncCheckoutProfileHint();
 }
