@@ -1006,6 +1006,10 @@ function handleCheckout() {
   // create a single grouped order record for admin (one group per checkout)
   (async () => {
     try {
+      const profile = loadBuyerProfile();
+      const logged = isProfileSessionActive(profile);
+      const buyerRa = logged ? String(profile.ra || '').trim() : '';
+      const buyerDigit = logged ? String(profile.digito || '').trim() : '';
       const itemsSummary = order.items.map(i => `${i.quantity}x ${i.name}`).join(', ');
       await createOrder({
         id: uid(),
@@ -1017,11 +1021,13 @@ function handleCheckout() {
         customerName: order.buyer,
         customerPhone: order.contact,
         customerEmail: '',
-        notes: `Pedido ${order.id} | Cliente: ${order.buyer}${order.contact ? ` | Contato: ${order.contact}` : ''} | Itens: ${itemsSummary} | Cupom: ${order.couponCode || '-'} | Desconto: ${fmtBRL(order.discount)} | Total: ${fmtBRL(order.totalValue)}`,
+        notes: `Pedido ${order.id} | Cliente: ${order.buyer}${buyerRa ? ` | RA: ${buyerRa}-${buyerDigit}` : ''}${order.contact ? ` | Contato: ${order.contact}` : ''} | Itens: ${itemsSummary} | Cupom: ${order.couponCode || '-'} | Desconto: ${fmtBRL(order.discount)} | Total: ${fmtBRL(order.totalValue)}`,
         details: {
           orderId: order.id,
           buyer: order.buyer,
           contact: order.contact,
+          buyerRa,
+          buyerDigit,
           items: order.items,
           totalQty: order.totalQty,
           subtotal: order.subtotal,
@@ -1606,18 +1612,168 @@ function setProfileMode(mode) {
   regTab?.classList.toggle("active", !isLogin);
 }
 
-function updateProfileSessionUI(profile) {
-  const p = profile || loadBuyerProfile();
-  const logged = isProfileSessionActive(p);
-  const status = document.getElementById('profileSessionStatus');
-  const logoutBtn = document.getElementById('profileLogoutBtn');
-  if (status) {
-    status.textContent = logged ? `Logado como ${p.nomeCompleto || (p.ra ? `RA ${p.ra}-${p.digito}` : 'perfil')}` : 'Você não está logado.';
-    status.className = 'form-feedback ' + (logged ? 'success' : '');
-  }
-  if (logoutBtn) logoutBtn.style.display = logged ? '' : 'none';
+function fmtDate(value) {
+  try {
+    const d = value instanceof Date ? value : new Date(value);
+    if (isNaN(d.getTime())) return "-";
+    return d.toLocaleString("pt-BR");
+  } catch { return "-"; }
 }
 
+function normalizeOrderStatus(raw) {
+  const s = String(raw || "pendente").toLowerCase().trim().replace(/\s+/g, "_");
+  if (["finalizado","concluido","concluida","concluído","concluída","entregue","done","completed"].includes(s)) return "finalizado";
+  if (["em_andamento","andamento","em_progresso","processando","preparando"].includes(s)) return "em_andamento";
+  if (["aceito","aceita","aprovado","aprovada","confirmado","confirmada"].includes(s)) return "aceito";
+  if (["recusado","recusada","cancelado","cancelada","rejeitado","rejeitada"].includes(s)) return "recusado";
+  return "pendente";
+}
+function orderStatusLabel(status) {
+  const map = { pendente: "Pendente", em_andamento: "Em andamento", aceito: "Aceito", recusado: "Recusado", finalizado: "Finalizado" };
+  return map[normalizeOrderStatus(status)] || "Pendente";
+}
+function orderStatusClass(status) {
+  const s = normalizeOrderStatus(status);
+  if (s === "finalizado" || s === "aceito") return "is-ok";
+  if (s === "em_andamento") return "is-info";
+  if (s === "recusado") return "is-danger";
+  return "is-warn";
+}
+function getProfileOrders(profile) {
+  const p = profile || loadBuyerProfile();
+  const ra = String(p.ra || "").trim();
+  const dig = String(p.digito || "").trim();
+  const name = String(p.nomeCompleto || "").trim().toLowerCase();
+  const contact = String(p.whatsapp || p.email || "").trim().toLowerCase();
+  const orders = [];
+  try {
+    const adminOrders = loadOrders();
+    if (Array.isArray(adminOrders)) adminOrders.forEach(o => {
+      const details = o?.details || {};
+      const oRa = String(details.ra || details.buyerRa || "").trim();
+      const oDig = String(details.digito || details.buyerDigit || "").trim();
+      const oName = String(o.customerName || details.buyer || "").trim().toLowerCase();
+      const oContact = String(o.customerPhone || o.customerEmail || details.contact || "").trim().toLowerCase();
+      const matchRa = !!(ra && dig && oRa && oDig && ra === oRa && dig === oDig);
+      const matchNameContact = !!(name && oName && name === oName && (!contact || !oContact || contact === oContact));
+      if (matchRa || matchNameContact) {
+        orders.push({
+          id: o.id || details.orderId || uid(),
+          createdAt: o.createdAt || new Date().toISOString(),
+          status: o.status || "pendente",
+          title: o.itemName || o.serviceName || "Pedido",
+          subtitle: o.notes || o.customerName || "",
+          total: details.totalValue
+        });
+      }
+    });
+  } catch (_) {}
+
+  try {
+    const raw = localStorage.getItem(CATALOG_ORDERS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const arr = Array.isArray(list) ? list : [];
+    arr.forEach(o => {
+      const oName = String(o.buyer || "").trim().toLowerCase();
+      const oContact = String(o.contact || "").trim().toLowerCase();
+      const matchNameContact = !!(name && oName && name === oName && (!contact || !oContact || contact === oContact));
+      if (matchNameContact) {
+        const id = String(o.id || "");
+        if (!orders.some(x => String(x.id) === id || String(x.subtitle||"").includes(id))) {
+          const items = Array.isArray(o.items) ? o.items.map(i => `${i.quantity}x ${i.name}`).join(", ") : "Pedido";
+          orders.push({ id: id || uid(), createdAt: o.createdAt || new Date().toISOString(), status: "pendente", title: items || "Pedido", subtitle: `Pedido ${id}`, total: o.totalValue });
+        }
+      }
+    });
+  } catch (_) {}
+
+  return orders.sort((a,b)=> String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+}
+
+function renderProfileAccountView(profile) {
+  const p = profile || loadBuyerProfile();
+  const logged = isProfileSessionActive(p);
+  const accountView = document.getElementById("profileAccountView");
+  const authWrap = document.getElementById("profileAuthEditWrap");
+  const summaryCard = document.querySelector(".profile-summary-card");
+  if (accountView) accountView.style.display = logged ? "" : "none";
+  if (authWrap) authWrap.style.display = logged ? "none" : "";
+  if (summaryCard) summaryCard.style.display = logged ? "none" : (getProfilePageConfig().showSummary === false ? "none" : "");
+
+  const sessionStatus = document.getElementById("profileSessionStatus");
+  const logoutBtn = document.getElementById("profileLogoutBtn");
+  if (sessionStatus) {
+    sessionStatus.textContent = logged ? "" : "Entre com seu RA e dígito para ver seu perfil.";
+    sessionStatus.className = "form-feedback profile-session-status " + (logged ? "success" : "");
+  }
+  if (logoutBtn) logoutBtn.style.display = "none";
+  if (!logged) return;
+
+  const avatar = document.getElementById("profileAccountAvatar");
+  const name = document.getElementById("profileAccountName");
+  const meta = document.getElementById("profileAccountMeta");
+  const badges = document.getElementById("profileAccountBadges");
+  const details = document.getElementById("profileAccountDetails");
+  const ordersWrap = document.getElementById("profileOrdersList");
+
+  if (avatar) avatar.textContent = profileInitials(p.nomeCompleto);
+  if (name) name.textContent = p.nomeCompleto?.trim() || "Meu perfil";
+  if (meta) meta.textContent = `RA ${p.ra || "-"}${p.digito ? "-" + p.digito : ""}`;
+
+  const orders = getProfileOrders(p);
+  const latest = orders[0];
+  const statusText = latest ? orderStatusLabel(latest.status) : "Sem pedidos";
+  const badgeClass = latest ? orderStatusClass(latest.status) : "info";
+  if (badges) {
+    badges.innerHTML = `
+      <span class="profile-badge ${badgeClass}">${escapeHtml(statusText)}</span>
+      <span class="profile-badge">${orders.length} ${orders.length === 1 ? "pedido" : "pedidos"}</span>
+    `;
+  }
+
+  const cfg = getProfilePageConfig();
+  const rows = [];
+  const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
+  if (cfg.fields?.name?.visible !== false) push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
+  if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "-"}-${p.digito || "-"}` : "");
+  if (cfg.fields?.email?.visible !== false) push(cfg.fields?.email?.label || "E-mail", p.email);
+  if (cfg.fields?.whatsapp?.visible !== false) push(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", p.whatsapp);
+  if (cfg.fields?.document?.visible !== false) push(cfg.fields?.document?.label || "Documento", p.documento);
+  if (cfg.fields?.cep?.visible !== false) push(cfg.fields?.cep?.label || "CEP", p.cep);
+  if (cfg.fields?.address?.visible !== false) push(cfg.fields?.address?.label || "Endereço", p.endereco);
+  const customFields = loadProfileCustomFields();
+  if (cfg.showCustomFields !== false) customFields.forEach(f => push(f.label || "Campo", p.custom?.[f.id] || ""));
+  if (details) details.innerHTML = rows.join("");
+
+  if (ordersWrap) {
+    if (!orders.length) {
+      ordersWrap.innerHTML = '<div class="profile-custom-empty">Nenhum pedido encontrado para este perfil ainda.</div>';
+    } else {
+      ordersWrap.innerHTML = orders.slice(0, 10).map(o => {
+        const st = normalizeOrderStatus(o.status);
+        const label = orderStatusLabel(st);
+        const cls = orderStatusClass(st);
+        const date = fmtDate(o.createdAt);
+        const total = (o.total != null && o.total !== "") ? ` • ${fmtBRL(o.total)}` : "";
+        return `
+          <div class="profile-order-card">
+            <div class="profile-order-top">
+              <div>
+                <div class="profile-order-title">${escapeHtml(o.title || "Pedido")}</div>
+                <div class="profile-order-meta">${escapeHtml(date)}${escapeHtml(total)}</div>
+              </div>
+              <span class="profile-order-status ${cls}">${escapeHtml(label)}</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
+}
+
+function updateProfileSessionUI(profile) {
+  const p = profile || loadBuyerProfile();
+  renderProfileAccountView(p);
+}
 function handleProfileSave(e) {
   e.preventDefault();
   const p = getProfileFromForm();
@@ -1650,13 +1806,21 @@ function handleProfileSave(e) {
   saveBuyerProfile(p);
   saveProfileSession(p); // mantém logado após criar/salvar perfil
   renderProfileSummary(p);
-  if (fb) { fb.textContent = "Perfil salvo. Você está logado neste navegador."; fb.className = "form-feedback success"; }
+  if (fb) { fb.textContent = "Perfil salvo."; fb.className = "form-feedback success"; }
   syncCheckoutProfileHint();
   updateProfileSessionUI(p);
+  // se estiver logado, volta para a visão da conta
+  if (isProfileSessionActive(p)) {
+    const wrap = document.getElementById("profileAuthEditWrap");
+    const cancel = document.getElementById("profileCancelEditBtn");
+    if (wrap) wrap.style.display = "none";
+    if (cancel) cancel.style.display = "none";
+  }
 }
 
 async function handleProfileLogin(e) {
   e.preventDefault();
+  const nameInput = String(document.getElementById("profileLoginName")?.value.trim() || "");
   const ra = String(document.getElementById("profileLoginRa")?.value.trim() || "");
   const dig = String(document.getElementById("profileLoginDigit")?.value.trim() || "");
   const fb = document.getElementById("profileLoginFeedback");
@@ -1666,72 +1830,59 @@ async function handleProfileLogin(e) {
     return;
   }
 
+  let profile = null;
+
   // 1 perfil local atual
   if (saved.ra && saved.digito && String(saved.ra) === String(ra) && String(saved.digito) === String(dig)) {
-    fillProfileForm(saved);
-    saveProfileSession(saved);
-    setProfileMode("register");
-    if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
-    const pfb = document.getElementById("profileFeedback");
-    if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
-    syncCheckoutProfileHint();
-    updateProfileSessionUI(saved);
-    return;
+    profile = { ...saved };
   }
 
   // 2 registro local (outros perfis neste navegador)
-  try {
-    const raw = localStorage.getItem(PROFILE_REGISTRY_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    const arr = Array.isArray(list) ? list : [];
-    const foundLocal = arr.find(p => String(p?.ra || '') === ra && String(p?.digito || '') === dig);
-    if (foundLocal) {
-      const profile = { ...loadBuyerProfile(), ...foundLocal, custom: (foundLocal.custom && typeof foundLocal.custom === 'object') ? foundLocal.custom : {} };
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      upsertBuyerProfileRegistry(profile);
-      saveProfileSession(profile);
-      fillProfileForm(profile);
-      setProfileMode("register");
-      if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
-      const pfb = document.getElementById("profileFeedback");
-      if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
-      syncCheckoutProfileHint();
-      updateProfileSessionUI(profile);
-      return;
-    }
-  } catch (_) {}
+  if (!profile) {
+    try {
+      const raw = localStorage.getItem(PROFILE_REGISTRY_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(list) ? list : [];
+      const foundLocal = arr.find(p => String(p?.ra || '') === ra && String(p?.digito || '') === dig);
+      if (foundLocal) profile = { ...loadBuyerProfile(), ...foundLocal, custom: (foundLocal.custom && typeof foundLocal.custom === 'object') ? foundLocal.custom : {} };
+    } catch (_) {}
+  }
 
   // 3 remoto Store/Firebase se disponivel
-  try {
-    if (window.Store && typeof window.Store.getBuyerProfileByRaDigit === 'function') {
-      const foundRemote = await window.Store.getBuyerProfileByRaDigit(ra, dig);
-      if (foundRemote) {
-        const profile = { ...loadBuyerProfile(), ...foundRemote, custom: (foundRemote.custom && typeof foundRemote.custom === 'object') ? foundRemote.custom : {} };
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-        upsertBuyerProfileRegistry(profile);
-        saveProfileSession(profile);
-        fillProfileForm(profile);
-        setProfileMode("register");
-        if (fb) { fb.textContent = "Perfil carregado com sucesso."; fb.className = "form-feedback success"; }
-        const pfb = document.getElementById("profileFeedback");
-        if (pfb) { pfb.textContent = "Você está logado. Pode editar e salvar quando quiser."; pfb.className = "form-feedback success"; }
-        syncCheckoutProfileHint();
-        updateProfileSessionUI(profile);
-        return;
+  if (!profile) {
+    try {
+      if (window.Store && typeof window.Store.getBuyerProfileByRaDigit === 'function') {
+        const foundRemote = await window.Store.getBuyerProfileByRaDigit(ra, dig);
+        if (foundRemote) profile = { ...loadBuyerProfile(), ...foundRemote, custom: (foundRemote.custom && typeof foundRemote.custom === 'object') ? foundRemote.custom : {} };
       }
-    }
-  } catch (e) { console.warn('Falha ao buscar perfil remoto', e); }
+    } catch (e) { console.warn('Falha ao buscar perfil remoto', e); }
+  }
 
-  // 4 nao existe ainda inicia cadastro
-  const starter = { ...saved, ra, digito: dig };
-  fillProfileForm(starter);
-  setProfileMode("register");
-  if (fb) { fb.textContent = "Nenhum perfil encontrado para esse RA/dígito. Você pode criar agora."; fb.className = "form-feedback"; }
+  // 4 não existe: cria/entra automaticamente
+  if (!profile) {
+    profile = {
+      ...loadBuyerProfile(),
+      nomeCompleto: nameInput || `Aluno RA ${ra}`,
+      ra,
+      digito: dig,
+      custom: (loadBuyerProfile().custom && typeof loadBuyerProfile().custom === 'object') ? loadBuyerProfile().custom : {}
+    };
+  } else {
+    if (nameInput && !String(profile.nomeCompleto || '').trim()) profile.nomeCompleto = nameInput;
+    profile.ra = ra;
+    profile.digito = dig;
+  }
+
+  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  upsertBuyerProfileRegistry(profile);
+  saveProfileSession(profile);
+  fillProfileForm(profile);
+  if (fb) { fb.textContent = ""; fb.className = "form-feedback"; }
   const pfb = document.getElementById("profileFeedback");
-  if (pfb) { pfb.textContent = "Complete seus dados e clique em Salvar perfil."; pfb.className = "form-feedback"; }
-  updateProfileSessionUI(starter);
+  if (pfb) { pfb.textContent = ""; pfb.className = "form-feedback"; }
+  syncCheckoutProfileHint();
+  updateProfileSessionUI(profile);
 }
-
 function addProfileCustomField() {
   const label = prompt("Nome do novo campo (ex.: Turma, Curso, Observação):");
   if (!label || !label.trim()) return;
@@ -1824,12 +1975,12 @@ function applyProfilePageConfig() {
   setTextById("profilePageEyebrow", cfg.eyebrow);
   setTextById("profilePageTitle", cfg.title);
   setTextById("profilePageSubtitle", cfg.subtitle);
-  setTextById("profileModeLogin", cfg.loginTabLabel);
-  setTextById("profileModeRegister", cfg.registerTabLabel);
+  setTextById("profileModeLogin", cfg.loginTabLabel || "Entrar");
+  setTextById("profileModeRegister", cfg.registerTabLabel || "Editar perfil");
   setTextById("profileNoteTitle", cfg.noteTitle);
   setTextById("profileNoteText", cfg.noteText);
-  setTextById("profileLoginSubmitBtn", cfg.loginButton);
-  setTextById("profileGoRegisterBtn", cfg.loginBackButton);
+  setTextById("profileLoginSubmitBtn", cfg.loginButton || "Entrar");
+  setTextById("profileGoRegisterBtn", cfg.loginBackButton || "Criar perfil");
   setTextById("profileSaveBtn", cfg.saveButton);
   setTextById("profileUseForCheckoutBtn", cfg.useCheckoutButton);
   setTextById("profileClearBtn", cfg.clearButton);
@@ -1885,26 +2036,24 @@ function applyProfilePageConfig() {
   show("profileClearBtn", cfg.showClearButton !== false);
   show("addProfileCustomFieldBtn", cfg.showCustomFields !== false);
 
-  const showLoginTab = cfg.showLoginTab !== false;
-  const showRegisterTab = cfg.showRegisterTab !== false;
-  show("profileModeLogin", showLoginTab);
-  show("profileModeRegister", showRegisterTab);
+  // No modo novo: sem abas criar/editar. Só login quando deslogado; quando logado mostra visão da conta.
   const tabsRow = document.getElementById("profileTabsRow");
-  if (tabsRow) tabsRow.style.display = (showLoginTab || showRegisterTab) ? "grid" : "none";
+  if (tabsRow) tabsRow.style.display = "none";
+  show("profileModeLogin", false);
+  show("profileModeRegister", false);
+  const goReg = document.getElementById("profileGoRegisterBtn"); if (goReg) goReg.style.display = "none";
 
-  // layout: hide summary column if disabled
+  // layout: hide summary column if disabled (visão deslogada)
   const layout = document.querySelector(".profile-layout");
   const summary = document.querySelector(".profile-summary-card");
-  if (summary) summary.style.display = cfg.showSummary === false ? "none" : "";
-  if (layout) layout.classList.toggle("single-column", cfg.showSummary === false);
+  const logged = isProfileSessionActive(loadBuyerProfile());
+  if (summary) summary.style.display = (logged || cfg.showSummary === false) ? "none" : "";
+  if (layout) layout.classList.toggle("single-column", logged || cfg.showSummary === false);
 
-  // if a mode is disabled, switch to the available one
-  const loginForm = document.getElementById("profileLoginForm");
-  const registerForm = document.getElementById("profileForm");
-  const loginVisible = loginForm && loginForm.style.display !== "none";
-  if (!showLoginTab && loginVisible) setProfileMode("register");
-  if (!showRegisterTab && !loginVisible) { /* keep register */ }
-  if (!showRegisterTab && showLoginTab) setProfileMode("login");
+  // Garante modo login quando deslogado (sem criar/editar)
+  if (!logged) {
+    setProfileMode("login");
+  }
 
   // Re-render admin-defined custom fields when config/content changes
   try {
@@ -1933,8 +2082,40 @@ function initBuyerProfileFeature() {
   document.getElementById("profileLogoutBtn")?.addEventListener("click", () => {
     clearProfileSession();
     updateProfileSessionUI(loadBuyerProfile());
-    const fb = document.getElementById("profileFeedback");
-    if (fb) { fb.textContent = "Você saiu da conta neste navegador."; fb.className = "form-feedback"; }
+  });
+  document.getElementById("profileLogoutBtnTop")?.addEventListener("click", () => {
+    clearProfileSession();
+    const wrap = document.getElementById("profileAuthEditWrap");
+    if (wrap) wrap.style.display = "";
+    const cancel = document.getElementById("profileCancelEditBtn");
+    if (cancel) cancel.style.display = "none";
+    setProfileMode("login");
+    updateProfileSessionUI(loadBuyerProfile());
+  });
+  document.getElementById("profileEditToggleBtn")?.addEventListener("click", () => {
+    const wrap = document.getElementById("profileAuthEditWrap");
+    const cancel = document.getElementById("profileCancelEditBtn");
+    if (wrap) wrap.style.display = "";
+    if (cancel) cancel.style.display = "";
+    setProfileMode("register");
+    const pfb = document.getElementById("profileFeedback");
+    if (pfb) { pfb.textContent = "Edite seus dados e salve."; pfb.className = "form-feedback"; }
+  });
+  document.getElementById("profileCancelEditBtn")?.addEventListener("click", () => {
+    const logged = isProfileSessionActive(loadBuyerProfile());
+    const wrap = document.getElementById("profileAuthEditWrap");
+    const cancel = document.getElementById("profileCancelEditBtn");
+    if (logged) {
+      if (wrap) wrap.style.display = "none";
+      if (cancel) cancel.style.display = "none";
+      updateProfileSessionUI(loadBuyerProfile());
+    } else {
+      setProfileMode("login");
+      if (cancel) cancel.style.display = "none";
+    }
+  });
+  document.getElementById("profileRefreshOrdersBtn")?.addEventListener("click", () => {
+    updateProfileSessionUI(loadBuyerProfile());
   });
   document.getElementById("profileUseForCheckoutBtn")?.addEventListener("click", () => {
     saveBuyerProfile(getProfileFromForm());
@@ -1955,17 +2136,22 @@ function initBuyerProfileFeature() {
   fillProfileForm(saved);
   const session = loadProfileSession();
   const logged = isProfileSessionActive(saved);
+  const authWrap = document.getElementById("profileAuthEditWrap");
+  const cancelBtn = document.getElementById("profileCancelEditBtn");
+
   if (logged) {
-    setProfileMode("register");
-    const pfb = document.getElementById("profileFeedback");
-    if (pfb) { pfb.textContent = "Você já está logado neste navegador."; pfb.className = "form-feedback success"; }
-  } else if (session?.ra && session?.digito) {
-    const raInput = document.getElementById("profileLoginRa"); if (raInput) raInput.value = session.ra;
-    const digInput = document.getElementById("profileLoginDigit"); if (digInput) digInput.value = session.digito;
-    setProfileMode("login");
+    if (authWrap) authWrap.style.display = "none";
+    if (cancelBtn) cancelBtn.style.display = "none";
   } else {
-    setProfileMode("register");
+    if (authWrap) authWrap.style.display = "";
+    if (cancelBtn) cancelBtn.style.display = "none";
+    if (session?.ra && session?.digito) {
+      const raInput = document.getElementById("profileLoginRa"); if (raInput) raInput.value = session.ra;
+      const digInput = document.getElementById("profileLoginDigit"); if (digInput) digInput.value = session.digito;
+    }
+    setProfileMode("login");
   }
+
   syncCheckoutProfileHint();
   updateProfileSessionUI(saved);
 }

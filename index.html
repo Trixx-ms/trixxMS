@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div class="site-ambient site-ambient-a" aria-hidden="true"></div>
@@ -194,19 +194,66 @@
             </div>
           </div>
 
-          <div class="profile-layout">
+                    <div class="profile-layout">
             <div class="card-surface profile-card-main">
-              <div class="profile-tabs" id="profileTabsRow">
-                <button type="button" class="profile-tab" id="profileModeLogin">Entrar com RA</button>
-                <button type="button" class="profile-tab active" id="profileModeRegister">Criar / editar perfil</button>
+              <!-- Visão da conta (mostra quando logado) -->
+              <div id="profileAccountView" class="profile-account-view" style="display:none;">
+                <div class="profile-account-hero">
+                  <div class="profile-avatar profile-avatar-lg" id="profileAccountAvatar">C</div>
+                  <div class="profile-account-ident">
+                    <p class="eyebrow" style="margin-bottom:4px;">Minha conta</p>
+                    <h3 class="profile-account-name" id="profileAccountName">Seu nome</h3>
+                    <p class="profile-account-meta" id="profileAccountMeta">RA -</p>
+                    <div class="profile-account-badges" id="profileAccountBadges">
+                      <span class="profile-badge">Perfil ativo</span>
+                    </div>
+                  </div>
+                  <div class="profile-account-hero-actions">
+                    <button type="button" class="btn-secondary btn-sm" id="profileEditToggleBtn">Editar perfil</button>
+                    <button type="button" class="btn-ghost btn-sm" id="profileLogoutBtnTop">Sair</button>
+                  </div>
+                </div>
+
+                <div class="profile-account-grid">
+                  <div class="profile-account-panel">
+                    <div class="profile-form-section-head" style="margin-bottom:10px;">
+                      <h3>Meus dados</h3>
+                      <p>Informações salvas na sua conta.</p>
+                    </div>
+                    <div class="profile-summary-list" id="profileAccountDetails"></div>
+                  </div>
+
+                  <div class="profile-account-panel">
+                    <div class="profile-form-section-head profile-form-section-head-row" style="margin-bottom:10px;">
+                      <div>
+                        <h3>Meus pedidos</h3>
+                        <p>Status dos pedidos feitos com este perfil.</p>
+                      </div>
+                      <button type="button" class="btn-ghost btn-sm" id="profileRefreshOrdersBtn">Atualizar</button>
+                    </div>
+                    <div id="profileOrdersList" class="profile-orders-list">
+                      <div class="profile-custom-empty">Nenhum pedido encontrado para este perfil.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+                            <div id="profileAuthEditWrap">
+              <div class="profile-tabs" id="profileTabsRow" style="display:none;">
+                <button type="button" class="profile-tab active" id="profileModeLogin">Entrar</button>
+                <button type="button" class="profile-tab" id="profileModeRegister" style="display:none;">Editar perfil</button>
               </div>
 
               <div class="profile-note" id="profileNoteBox">
-                <strong id="profileNoteTitle">Personalizável a qualquer hora.</strong> <span id="profileNoteText">Você pode editar seus dados, adicionar campos extras e usar o perfil no checkout. O login não usa senha, só RA + Dígito.</span>
+                <strong id="profileNoteTitle">Entrar no perfil</strong> <span id="profileNoteText">Digite seu nome, RA e dígito. Se ainda não existir, sua conta será criada automaticamente.</span>
               </div>
 
-              <form id="profileLoginForm" class="profile-pane" style="display:none;" novalidate>
+              <form id="profileLoginForm" class="profile-pane" novalidate>
                 <div class="form-grid profile-form-grid">
+                  <label class="field field-span-2" id="profileFieldLoginNameWrap">
+                    <span id="profileLoginNameLabel">Nome <span class="muted-inline">(opcional na 1ª vez)</span></span>
+                    <input id="profileLoginName" type="text" placeholder="Seu nome" autocomplete="name">
+                  </label>
                   <label class="field" id="profileFieldLoginRaWrap">
                     <span id="profileLoginRaLabel">RA <span class="req">*</span></span>
                     <input id="profileLoginRa" type="text" placeholder="Ex.: 108452319" autocomplete="off">
@@ -219,11 +266,10 @@
                 <p class="form-feedback" id="profileLoginFeedback" aria-live="polite"></p>
                 <div class="profile-actions">
                   <button type="submit" class="btn-primary" id="profileLoginSubmitBtn">Entrar</button>
-                  <button type="button" class="btn-secondary" id="profileGoRegisterBtn">Criar perfil</button>
                 </div>
               </form>
 
-              <form id="profileForm" class="profile-pane" novalidate>
+              <form id="profileForm" class="profile-pane" novalidate style="display:none;">
                 <div class="profile-form-section" id="profileIdentificationSection">
                   <div class="profile-form-section-head">
                     <h3 id="profileIdentTitle">Identificação</h3>
@@ -287,7 +333,7 @@
                   <div class="profile-form-section-head profile-form-section-head-row">
                     <div>
                       <h3 id="profileCustomTitle">Campos personalizados</h3>
-                      <p id="profileCustomDesc">Adicione informações extras (turma, curso, observações etc.).</p>
+                      <p id="profileCustomDesc">Informações extras definidas pelo administrador.</p>
                     </div>
                     <span class="admin-muted" id="profileCustomAdminNote" style="font-size:12px;">Campos extras são configurados pelo administrador.</span>
                   </div>
@@ -302,12 +348,13 @@
                 <div class="profile-actions">
                   <button type="submit" class="btn-primary" id="profileSaveBtn">Salvar perfil</button>
                   <button type="button" class="btn-secondary" id="profileUseForCheckoutBtn">Usar no carrinho</button>
+                  <button type="button" class="btn-ghost" id="profileCancelEditBtn" style="display:none;">Voltar</button>
                   <button type="button" class="btn-ghost" id="profileClearBtn">Limpar dados</button>
                 </div>
               </form>
+              </div>
             </div>
-
-            <aside class="card-surface profile-summary-card">
+<aside class="card-surface profile-summary-card">
               <div class="profile-summary-top">
                 <div class="profile-avatar" id="profileAvatar">C</div>
                 <div>
@@ -511,6 +558,6 @@
   <script src="firebase-config.js?v=2"></script>
   <script src="site-content.js?v=3"></script>
   <script src="firebase-store.js?v=3"></script>
-  <script src="script.js?v=32"></script>
+  <script src="script.js?v=33"></script>
 </body>
 </html>
