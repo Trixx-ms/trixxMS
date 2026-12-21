@@ -1,0 +1,586 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Ultra Violet</title>
+  <meta name="description" content="Painel administrativo moderno com tema Ultra Violet e estilo frosted glass.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard-ultraviolet.css">
+</head>
+<body>
+  <!-- Ambient background layers -->
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <div class="ambient ambient-c"></div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
+            <path d="M12 2l2.9 5.88 6.5.94-4.7 4.58 1.1 6.47L12 16.9 6.2 19.87l1.1-6.47L2.6 8.82l6.5-.94L12 2z" fill="url(#lg)" />
+            <defs><linearGradient id="lg" x1="2" y1="2" x2="22" y2="20"><stop stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c6cf6"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Violet</span>
+          <span class="brand-sub">Admin Panel</span>
+        </div>
+      </div>
+
+      <p class="sidebar-section-label">Menu principal</p>
+      <nav class="sidebar-nav" aria-label="Navegação principal">
+        <button class="nav-item active" data-page="overview">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+          </span>
+          <span class="nav-label">Visão Geral</span>
+          <span class="nav-dot"></span>
+        </button>
+        <button class="nav-item" data-page="users">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="nav-label">Usuários</span>
+          <span class="nav-badge">24</span>
+        </button>
+        <button class="nav-item" data-page="reports">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+          </span>
+          <span class="nav-label">Relatórios</span>
+        </button>
+        <button class="nav-item" data-page="notifications">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span>
+          <span class="nav-label">Notificações</span>
+          <span class="nav-badge nav-badge-pulse">3</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.2.6z"/></svg>
+          </span>
+          <span class="nav-label">Configurações</span>
+        </button>
+        <button class="nav-item" data-page="logs">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          </span>
+          <span class="nav-label">Logs / Auditoria</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <p class="sidebar-card-title">Sistema protegido</p>
+        <p class="sidebar-card-text">Backup automático ativo há 2h</p>
+        <div class="sidebar-card-bar"><span style="width:86%"></span></div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="avatar">
+          <span>MB</span>
+        </div>
+        <div class="sidebar-user-meta">
+          <span class="sidebar-user-name">Marina Barros</span>
+          <span class="sidebar-user-role">Administradora</span>
+        </div>
+        <button class="icon-btn ghost-btn sidebar-user-btn" aria-label="Mais opções" id="sidebarMoreBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div>
+            <p class="page-eyebrow">Painel administrativo</p>
+            <h1 class="page-title">Visão geral <span class="page-title-dim">do workspace</span></h1>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="pill-tabs" role="tablist" aria-label="Filtros principais">
+            <button class="pill-tab active" role="tab" aria-selected="true" data-filter="overview">Visão Geral</button>
+            <button class="pill-tab" role="tab" aria-selected="false" data-filter="sales">Vendas</button>
+            <button class="pill-tab" role="tab" aria-selected="false" data-filter="system">Sistema</button>
+            <button class="pill-tab" role="tab" aria-selected="false" data-filter="team">Equipe</button>
+          </div>
+
+          <label class="search-bar" aria-label="Buscar no painel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="text" id="globalSearch" placeholder="Buscar usuários, logs..." autocomplete="off">
+            <span class="search-kbd">/</span>
+          </label>
+
+          <button class="icon-btn top-icon-btn notification-btn" id="notificationBtn" aria-label="Notificações">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notification-dot"></span>
+          </button>
+        </div>
+      </header>
+      <!-- METRIC STRIP -->
+      <section class="metric-strip" aria-label="Métricas rápidas">
+        <article class="metric-pill-card">
+          <div class="metric-pill-icon violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="metric-pill-meta">
+            <span class="metric-pill-label">Usuários ativos</span>
+            <div class="metric-pill-row">
+              <strong class="metric-pill-value" id="metricUsers">2.847</strong>
+              <span class="metric-pill-delta up">+12%</span>
+            </div>
+          </div>
+        </article>
+        <article class="metric-pill-card">
+          <div class="metric-pill-icon cyan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="metric-pill-meta">
+            <span class="metric-pill-label">Receita (mês)</span>
+            <div class="metric-pill-row">
+              <strong class="metric-pill-value" id="metricRevenue">R$ 128k</strong>
+              <span class="metric-pill-delta up">+8,4%</span>
+            </div>
+          </div>
+        </article>
+        <article class="metric-pill-card">
+          <div class="metric-pill-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div class="metric-pill-meta">
+            <span class="metric-pill-label">Uptime</span>
+            <div class="metric-pill-row">
+              <strong class="metric-pill-value" id="metricUptime">99,98%</strong>
+              <span class="metric-pill-delta neutral">estável</span>
+            </div>
+          </div>
+        </article>
+        <article class="metric-pill-card">
+          <div class="metric-pill-icon rose">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l2.5 2.5"/></svg>
+          </div>
+          <div class="metric-pill-meta">
+            <span class="metric-pill-label">Tickets abertos</span>
+            <div class="metric-pill-row">
+              <strong class="metric-pill-value" id="metricTickets">14</strong>
+              <span class="metric-pill-delta down">-3</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- DASHBOARD GRID -->
+      <section class="dashboard-grid">
+
+        <!-- COLUMN 1 -->
+        <div class="grid-col">
+          <!-- Main metric card -->
+          <article class="glass-card card-main-metric">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Métrica principal</p>
+                <h2 class="card-title">Receita total</h2>
+              </div>
+              <div class="card-header-actions">
+                <span class="badge-soft badge-violet">+18,2%</span>
+                <button class="icon-btn ghost-btn card-menu-btn" aria-label="Mais opções" data-menu="revenue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="main-metric-body">
+              <div class="main-metric-value-wrap">
+                <p class="main-metric-value"><span class="currency">R$</span> 84.320</p>
+                <p class="main-metric-sub">Meta mensal: <strong>R$ 100.000</strong></p>
+                <div class="main-metric-legend">
+                  <span class="legend-item"><i class="legend-dot violet"></i>Alcançado</span>
+                  <span class="legend-item"><i class="legend-dot muted"></i>Restante</span>
+                </div>
+              </div>
+
+              <div class="progress-ring-wrap">
+                <svg class="progress-ring" viewBox="0 0 120 120" aria-label="84% da meta atingida" role="img">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#a78bfa"/>
+                      <stop offset="100%" stop-color="#6c5ce7"/>
+                    </linearGradient>
+                    <filter id="ringGlow">
+                      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <circle cx="60" cy="60" r="50" class="ring-track"/>
+                  <circle cx="60" cy="60" r="50" class="ring-fill" id="goalRing"
+                    stroke="url(#ringGrad)" filter="url(#ringGlow)"
+                    stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                </svg>
+                <div class="progress-ring-center">
+                  <span class="ring-percent" id="ringPercent">0%</span>
+                  <span class="ring-label">da meta</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mini-stats-row">
+              <div class="mini-stat">
+                <span class="mini-stat-label">Hoje</span>
+                <span class="mini-stat-value">R$ 3.240</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Semana</span>
+                <span class="mini-stat-value">R$ 21,8k</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Conversão</span>
+                <span class="mini-stat-value accent">4,2%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Quick shortcuts -->
+          <article class="glass-card card-shortcuts">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Acesso rápido</p>
+                <h2 class="card-title">Atalhos</h2>
+              </div>
+              <button class="customize-btn" id="customizeBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>Personalizar</span>
+              </button>
+            </div>
+
+            <div class="shortcuts-grid" id="shortcutsGrid">
+              <button class="shortcut-item" data-action="add-user">
+                <span class="shortcut-icon si-violet">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                </span>
+                <span class="shortcut-label">Novo usuário</span>
+              </button>
+              <button class="shortcut-item" data-action="report">
+                <span class="shortcut-icon si-cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+                </span>
+                <span class="shortcut-label">Relatório</span>
+              </button>
+              <button class="shortcut-item" data-action="backup">
+                <span class="shortcut-icon si-amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+                </span>
+                <span class="shortcut-label">Backup</span>
+              </button>
+              <button class="shortcut-item" data-action="security">
+                <span class="shortcut-icon si-rose">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <span class="shortcut-label">Segurança</span>
+              </button>
+              <button class="shortcut-item" data-action="billing">
+                <span class="shortcut-icon si-lilac">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                </span>
+                <span class="shortcut-label">Cobrança</span>
+              </button>
+              <button class="shortcut-item" data-action="support">
+                <span class="shortcut-icon si-mint">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <span class="shortcut-label">Suporte</span>
+              </button>
+            </div>
+          </article>
+        </div>
+        <!-- COLUMN 2 -->
+        <div class="grid-col">
+          <!-- Status / Live preview card -->
+          <article class="glass-card card-status">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Monitoramento</p>
+                <h2 class="card-title">Status do sistema</h2>
+              </div>
+              <div class="live-pill">
+                <span class="live-dot"></span>
+                <span>Ao vivo</span>
+              </div>
+            </div>
+
+            <div class="status-visual">
+              <div class="status-ring-cluster" aria-hidden="true">
+                <div class="status-orbit orbit-a"></div>
+                <div class="status-orbit orbit-b"></div>
+                <div class="status-core">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="26" height="26"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </div>
+                <span class="orbit-node node-1"></span>
+                <span class="orbit-node node-2"></span>
+                <span class="orbit-node node-3"></span>
+              </div>
+              <div class="status-summary">
+                <p class="status-percent">98,4%</p>
+                <p class="status-label">Saúde geral</p>
+                <p class="status-note">Todos os serviços operando normalmente. Próxima verificação em 30s.</p>
+              </div>
+            </div>
+
+            <div class="status-list">
+              <div class="status-row">
+                <span class="status-row-label"><i class="dot dot-green"></i>API principal</span>
+                <span class="status-row-value">Operacional</span>
+                <span class="status-row-ms">42ms</span>
+              </div>
+              <div class="status-row">
+                <span class="status-row-label"><i class="dot dot-green"></i>Banco de dados</span>
+                <span class="status-row-value">Operacional</span>
+                <span class="status-row-ms">18ms</span>
+              </div>
+              <div class="status-row">
+                <span class="status-row-label"><i class="dot dot-amber"></i>Fila de e-mails</span>
+                <span class="status-row-value warn">Lentidão</span>
+                <span class="status-row-ms">320ms</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Energy / Performance bar chart -->
+          <article class="glass-card card-chart">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Desempenho</p>
+                <h2 class="card-title">Atividade mensal</h2>
+              </div>
+              <div class="card-header-actions">
+                <label class="toggle-wrap" title="Alternar modo de comparação">
+                  <span class="toggle-text">Comparar</span>
+                  <button class="toggle" id="compareToggle" role="switch" aria-checked="false" aria-label="Comparar com mês anterior">
+                    <span class="toggle-thumb"></span>
+                  </button>
+                </label>
+              </div>
+            </div>
+
+            <div class="chart-legend-row">
+              <span class="legend-item"><i class="legend-dot violet"></i>Este mês</span>
+              <span class="legend-item compare-legend" id="compareLegend"><i class="legend-dot lilac"></i>Mês anterior</span>
+              <span class="chart-total">Total: <strong id="chartTotal">2.430</strong></span>
+            </div>
+
+            <div class="bar-chart" id="barChart" aria-label="Gráfico de atividade mensal" role="img">
+              <div class="chart-y-axis" aria-hidden="true">
+                <span>400</span><span>300</span><span>200</span><span>100</span><span>0</span>
+              </div>
+              <div class="chart-bars" id="chartBars">
+                <!-- Bars injected by JS -->
+              </div>
+            </div>
+            <div class="chart-x-axis" id="chartXAxis">
+              <!-- Labels injected by JS -->
+            </div>
+          </article>
+
+          <!-- Module shortcuts -->
+          <article class="glass-card card-modules">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Módulos</p>
+                <h2 class="card-title">Aplicações</h2>
+              </div>
+              <button class="text-btn" id="viewAllModulesBtn">Ver todos</button>
+            </div>
+
+            <div class="modules-grid">
+              <button class="module-item" data-module="crm">
+                <span class="module-icon mi-violet">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span class="module-name">CRM</span>
+                <span class="module-meta">1.2k contatos</span>
+              </button>
+              <button class="module-item" data-module="finance">
+                <span class="module-icon mi-cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                </span>
+                <span class="module-name">Finanças</span>
+                <span class="module-meta">R$ 128k mês</span>
+              </button>
+              <button class="module-item" data-module="inbox">
+                <span class="module-icon mi-amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M4 4h16v16H4z" fill="none" opacity="0"/><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                </span>
+                <span class="module-name">Inbox</span>
+                <span class="module-meta">8 novas</span>
+              </button>
+              <button class="module-item" data-module="projects">
+                <span class="module-icon mi-rose">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M12 2l2.9 5.88 6.5.94-4.7 4.58 1.1 6.47L12 16.9 6.2 19.87l1.1-6.47L2.6 8.82l6.5-.94L12 2z"/></svg>
+                </span>
+                <span class="module-name">Projetos</span>
+                <span class="module-meta">5 ativos</span>
+              </button>
+            </div>
+          </article>
+        </div>
+        <!-- COLUMN 3 -->
+        <div class="grid-col">
+          <!-- Capacity / Slider card -->
+          <article class="glass-card card-capacity">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Limite de uso</p>
+                <h2 class="card-title">Capacidade do plano</h2>
+              </div>
+              <span class="badge-soft badge-cyan" id="planBadge">Pro</span>
+            </div>
+
+            <div class="capacity-top">
+              <div>
+                <p class="capacity-percent"><span id="capacityValue">72</span><span class="capacity-percent-sign">%</span></p>
+                <p class="capacity-sub">do limite mensal utilizado</p>
+              </div>
+              <div class="capacity-remaining">
+                <span class="capacity-remaining-label">Restante</span>
+                <strong class="capacity-remaining-value" id="capacityRemaining">28%</strong>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-track">
+                <div class="slider-fill" id="capacityFill" style="width:72%;">
+                  <span class="slider-thumb" aria-hidden="true"></span>
+                </div>
+              </div>
+              <input type="range" min="0" max="100" value="72" class="capacity-range" id="capacityRange" aria-label="Limite de uso">
+              <div class="slider-scale">
+                <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+              </div>
+            </div>
+
+            <div class="capacity-breakdown">
+              <div class="capacity-breakdown-item">
+                <span class="cap-dot violet"></span>
+                <span class="cap-name">Armazenamento</span>
+                <span class="cap-val">54 GB</span>
+              </div>
+              <div class="capacity-breakdown-item">
+                <span class="cap-dot cyan"></span>
+                <span class="cap-name">Requisições API</span>
+                <span class="cap-val">1,8M</span>
+              </div>
+              <div class="capacity-breakdown-item">
+                <span class="cap-dot amber"></span>
+                <span class="cap-name">Usuários</span>
+                <span class="cap-val">284/400</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Quick controls -->
+          <article class="glass-card card-controls">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Controles rápidos</p>
+                <h2 class="card-title">Ações do sistema</h2>
+              </div>
+            </div>
+
+            <div class="controls-grid">
+              <button class="control-tile" id="ctrlApi" data-control="api" aria-pressed="true">
+                <span class="control-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+                </span>
+                <span class="control-label">API</span>
+                <span class="control-state on">Ativo</span>
+              </button>
+              <button class="control-tile" id="ctrlBackup" data-control="backup" aria-pressed="true">
+                <span class="control-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M4 14.5A3.5 3.5 0 0 1 7.5 11H9a5 5 0 1 1 8.6 4.5"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
+                </span>
+                <span class="control-label">Backup</span>
+                <span class="control-state on">Ativo</span>
+              </button>
+              <button class="control-tile" id="ctrlSecurity" data-control="security" aria-pressed="true">
+                <span class="control-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <span class="control-label">Segurança</span>
+                <span class="control-state on">Ativo</span>
+              </button>
+            </div>
+
+            <div class="controls-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>Última verificação de segurança: <strong>hoje, 14:32</strong></span>
+            </div>
+          </article>
+
+          <!-- Activity feed / compact player -->
+          <article class="glass-card card-activity">
+            <div class="card-header">
+              <div>
+                <p class="card-eyebrow">Feed</p>
+                <h2 class="card-title">Atividade recente</h2>
+              </div>
+              <div class="feed-tabs">
+                <button class="feed-tab active" data-feed="all">Tudo</button>
+                <button class="feed-tab" data-feed="alerts">Alertas</button>
+              </div>
+            </div>
+
+            <div class="activity-list" id="activityList">
+              <!-- Items injected by JS -->
+            </div>
+
+            <div class="activity-player">
+              <button class="player-play" id="playerPlayBtn" aria-label="Pausar rotação do feed" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" id="playerPlayIcon">
+                  <rect x="6" y="4" width="3" height="16" rx="1"></rect>
+                  <rect x="13" y="4" width="3" height="16" rx="1"></rect>
+                </svg>
+              </button>
+              <div class="player-meta">
+                <span class="player-label">Atualização automática</span>
+                <div class="player-progress">
+                  <div class="player-progress-fill" id="playerProgress"></div>
+                </div>
+              </div>
+              <span class="player-time" id="playerTime">ao vivo</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="main-footer">
+        <span>© 2026 Violet Admin Panel</span>
+        <span class="footer-right">Ambiente: <strong>Produção</strong> · v2.4.0</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Mobile sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="dashboard-ultraviolet.js"></script>
+</body>
+</html>

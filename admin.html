@@ -6,11 +6,14 @@
   <title>Admin - Painel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="admin.css?v=6">
+  <link rel="stylesheet" href="admin.css?v=9">
 </head>
 <body class="admin-body">
+  <div class="admin-ambient admin-ambient-a" aria-hidden="true"></div>
+  <div class="admin-ambient admin-ambient-b" aria-hidden="true"></div>
+  <div class="admin-ambient admin-ambient-c" aria-hidden="true"></div>
   <main class="admin-shell">
     <section class="admin-card admin-login-card" id="adminLoginCard">
       <div class="admin-login-head">
@@ -18,19 +21,18 @@
         <div>
           <p class="eyebrow">Painel administrativo</p>
           <h1 class="admin-title">Entrar no painel</h1>
-          <p class="admin-subtitle">Acesse para gerenciar pedidos, serviços, cupons e conteúdo do site.</p>
+          <p class="admin-subtitle">Acesse para gerenciar pedidos, cupons e conteúdo do site.</p>
         </div>
       </div>
       <form id="adminLoginForm" class="admin-form">
-        <label class="field"><span>Email</span><input id="adminEmail" type="email" placeholder="admin@demo.com" required></label>
-        <label class="field"><span>Senha</span><input id="adminPassword" type="password" placeholder="Sua senha" required></label>
+        <label class="field"><span>Email</span><input id="adminEmail" type="email" placeholder="seu@email.com" required></label>
+        <label class="field"><span>Senha</span><input id="adminPassword" type="password" placeholder="Digite sua senha" required></label>
         <div class="admin-form-actions">
           <button type="submit" class="btn-primary">Entrar</button>
           <a href="index.html" class="btn-secondary">Voltar ao site</a>
         </div>
         <p class="form-feedback" id="adminLoginFeedback" aria-live="polite"></p>
       </form>
-      <p class="admin-muted" style="margin-top:10px;">Demo local: <code>admin@demo.com</code> / <code>admin123</code></p>
     </section>
 
     <section id="adminDashboard" style="display:none;">
@@ -59,24 +61,24 @@
         <div class="admin-kpi"><span class="admin-kpi-label">Pedidos (total)</span><strong class="admin-kpi-value" id="statTotal">0</strong></div>
         <div class="admin-kpi"><span class="admin-kpi-label">Pendentes</span><strong class="admin-kpi-value is-warn" id="statPending">0</strong></div>
         <div class="admin-kpi"><span class="admin-kpi-label">Em andamento</span><strong class="admin-kpi-value is-info" id="statProgress">0</strong></div>
-        <div class="admin-kpi"><span class="admin-kpi-label">Concluidos</span><strong class="admin-kpi-value is-ok" id="statDone">0</strong></div>
+        <div class="admin-kpi"><span class="admin-kpi-label">Concluídos</span><strong class="admin-kpi-value is-ok" id="statDone">0</strong></div>
       </div>
 
-      <nav class="admin-tabs" aria-label="Secoes do painel">
+      <nav class="admin-tabs" aria-label="Seções do painel">
         <button type="button" class="admin-tab active" data-section="sectionOrders">Pedidos</button>
 
         <button type="button" class="admin-tab" data-section="sectionStore">Itens a venda</button>
         <button type="button" class="admin-tab" data-section="sectionCoupons">Cupons</button>
         <button type="button" class="admin-tab" data-section="sectionProfile">Perfil (Criar conta)</button>
         <button type="button" class="admin-tab" data-section="sectionTabs">Abas do site</button>
-        <button type="button" class="admin-tab" data-section="sectionContent">Conteudo</button>
+        <button type="button" class="admin-tab" data-section="sectionContent">Conteúdo</button>
       </nav>
 
       <div class="admin-content">
         <section class="admin-card admin-section" id="sectionOrders">
           <div class="admin-card-bar">
             <div>
-              <h2 class="admin-card-title">Pedidos / Solicitacoes</h2>
+              <h2 class="admin-card-title">Pedidos / Solicitações</h2>
               <p class="admin-subtitle">Pedidos do carrinho aparecem agrupados (1 compra = 1 pedido com varios itens).</p>
             </div>
             <div class="admin-card-bar-actions">
@@ -84,12 +86,12 @@
                 <button type="button" class="filter-pill active" data-order-filter="all">Todos</button>
                 <button type="button" class="filter-pill" data-order-filter="pendente">Pendentes</button>
                 <button type="button" class="filter-pill" data-order-filter="em_andamento">Em andamento</button>
-                <button type="button" class="filter-pill" data-order-filter="concluido">Concluidos</button>
+                <button type="button" class="filter-pill" data-order-filter="concluido">Concluídos</button>
                 <button type="button" class="filter-pill" data-order-filter="cancelado">Cancelados</button>
               </div>
-              <label class="admin-filter admin-filter-search"><span>Buscar</span><input id="orderSearch" class="admin-select" type="search" placeholder="Nome, servico, telefone..."></label>
+              <label class="admin-filter admin-filter-search"><span>Buscar</span><input id="orderSearch" class="admin-select" type="search" placeholder="Nome, nome, contato, item..."></label>
               <select id="orderStatusFilter" class="admin-select" style="display:none">
-                <option value="all">Todos</option><option value="pendente">Pendentes</option><option value="em_andamento">Em andamento</option><option value="concluido">Concluidos</option><option value="cancelado">Cancelados</option>
+                <option value="all">Todos</option><option value="pendente">Pendentes</option><option value="em_andamento">Em andamento</option><option value="concluido">Concluídos</option><option value="cancelado">Cancelados</option>
               </select>
             </div>
           </div>
@@ -182,14 +184,33 @@
           <div class="admin-card-bar">
             <div>
               <h2 class="admin-card-title">Perfil do cliente (Criar conta / Entrar com RA)</h2>
-              <p class="admin-subtitle">Personalize tudo da área "Meu perfil" do site: textos, botões, campos visíveis e obrigatórios.</p>
+              <p class="admin-subtitle">Personalize e simplifique a área "Meu perfil": oculte campos desnecessários, ajuste textos e deixe o cadastro fácil no celular.</p>
             </div>
             <div class="admin-card-bar-actions">
+              <button type="button" class="btn-secondary btn-sm" id="resetProfileSimpleBtn">Deixar só básico</button>
               <button type="button" class="btn-primary btn-sm" id="saveProfilePageBtn">Salvar perfil</button>
             </div>
           </div>
 
           <div class="admin-subsection" style="padding-top:14px;">
+            <h3 class="admin-pane-title">O que mostrar no perfil (você escolhe)</h3>
+            <p class="admin-muted" style="margin-bottom:10px;">Desative o que não quiser. Assim a criação de conta fica simples (só com os campos que você escolher).</p>
+            <div class="admin-form-grid">
+              <label class="field"><span>Mostrar aba "Entrar com RA"</span><select id="profileCfgShowLoginTab"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar aba "Criar/editar perfil"</span><select id="profileCfgShowRegisterTab"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar aviso/nota</span><select id="profileCfgShowNote"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar resumo lateral</span><select id="profileCfgShowSummary"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar seção Identificação</span><select id="profileCfgShowIdentSection"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar seção Contato</span><select id="profileCfgShowContactSection"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar seção Dados para compra</span><select id="profileCfgShowPurchaseSection"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar campos personalizados</span><select id="profileCfgShowCustom"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar botão "Usar no carrinho"</span><select id="profileCfgShowUseCheckoutBtn"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Mostrar botão "Limpar dados"</span><select id="profileCfgShowClearBtn"><option value="true">Sim</option><option value="false">Não</option></select></label>
+            </div>
+            <p class="admin-muted" style="margin-top:10px;">Sugestão simples: deixe só <strong>Nome + RA + Dígito</strong>. O restante você liga só se precisar.</p>
+          </div>
+
+          <div class="admin-subsection">
             <h3 class="admin-pane-title">Textos principais</h3>
             <div class="admin-form-grid">
               <label class="field"><span>Eyebrow</span><input id="profileCfgEyebrow" type="text"></label>
@@ -220,7 +241,7 @@
           </div>
 
           <div class="admin-subsection">
-            <h3 class="admin-pane-title">Seções e campos</h3>
+            <h3 class="admin-pane-title">Títulos das seções</h3>
             <div class="admin-form-grid">
               <label class="field"><span>Título seção identificação</span><input id="profileCfgIdentTitle" type="text"></label>
               <label class="field"><span>Descrição seção identificação</span><input id="profileCfgIdentDesc" type="text"></label>
@@ -230,51 +251,61 @@
               <label class="field"><span>Descrição seção compra</span><input id="profileCfgPurchaseDesc" type="text"></label>
               <label class="field"><span>Título seção personalizados</span><input id="profileCfgCustomTitle" type="text"></label>
               <label class="field"><span>Descrição seção personalizados</span><input id="profileCfgCustomDesc" type="text"></label>
-              <label class="field"><span>Mostrar campos personalizados</span>
-                <select id="profileCfgShowCustom"><option value="true">Sim</option><option value="false">Não</option></select>
-              </label>
             </div>
           </div>
 
           <div class="admin-subsection">
-            <h3 class="admin-pane-title">Campos (rótulo / placeholder / obrigatório / visível)</h3>
+            <h3 class="admin-pane-title">Campos personalizados (criados pelo admin)</h3>
+            <p class="admin-muted" style="margin-bottom:10px;">Aqui você adiciona campos extras no perfil (ex.: Turma, Curso, Cidade...). Eles aparecem no site quando "Mostrar campos personalizados" estiver ativado.</p>
+            <div class="admin-form-actions" style="margin-bottom:10px;">
+              <button type="button" class="btn-secondary btn-sm" id="addProfileFieldBtn">+ Adicionar campo</button>
+            </div>
+            <div id="profileCustomFieldsAdminList" class="admin-items-list"></div>
+          </div>
+
+          <div class="admin-subsection">
+            <h3 class="admin-pane-title">Campos do cadastro (você escolhe quais usar)</h3>
+            <p class="admin-muted" style="margin-bottom:10px;">Marque <strong>Visível = Não</strong> para tirar um campo da tela de criar perfil/login. Assim o cadastro fica só com o que você quiser.</p>
             <div class="admin-form-grid">
+              <label class="field"><span>Nome - visível</span><select id="profileFieldNameVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Nome - obrigatório</span><select id="profileFieldNameRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>Nome - rótulo</span><input id="profileFieldNameLabel" type="text"></label>
               <label class="field"><span>Nome - placeholder</span><input id="profileFieldNamePlaceholder" type="text"></label>
-              <label class="field"><span>Nome obrigatório</span><select id="profileFieldNameRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>RA - visível</span><select id="profileFieldRaVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>RA - obrigatório</span><select id="profileFieldRaRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>RA - rótulo</span><input id="profileFieldRaLabel" type="text"></label>
               <label class="field"><span>RA - placeholder</span><input id="profileFieldRaPlaceholder" type="text"></label>
-              <label class="field"><span>RA obrigatório</span><select id="profileFieldRaRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>Dígito - visível</span><select id="profileFieldDigitVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Dígito - obrigatório</span><select id="profileFieldDigitRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>Dígito - rótulo</span><input id="profileFieldDigitLabel" type="text"></label>
               <label class="field"><span>Dígito - placeholder</span><input id="profileFieldDigitPlaceholder" type="text"></label>
-              <label class="field"><span>Dígito obrigatório</span><select id="profileFieldDigitRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>E-mail - visível</span><select id="profileFieldEmailVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>E-mail - obrigatório</span><select id="profileFieldEmailRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>E-mail - rótulo</span><input id="profileFieldEmailLabel" type="text"></label>
               <label class="field"><span>E-mail - placeholder</span><input id="profileFieldEmailPlaceholder" type="text"></label>
-              <label class="field"><span>E-mail visível</span><select id="profileFieldEmailVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
-              <label class="field"><span>E-mail obrigatório</span><select id="profileFieldEmailRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>WhatsApp - visível</span><select id="profileFieldPhoneVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>WhatsApp - obrigatório</span><select id="profileFieldPhoneRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>WhatsApp - rótulo</span><input id="profileFieldPhoneLabel" type="text"></label>
               <label class="field"><span>WhatsApp - placeholder</span><input id="profileFieldPhonePlaceholder" type="text"></label>
-              <label class="field"><span>WhatsApp visível</span><select id="profileFieldPhoneVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
-              <label class="field"><span>WhatsApp obrigatório</span><select id="profileFieldPhoneRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>Documento - visível</span><select id="profileFieldDocumentVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Documento - obrigatório</span><select id="profileFieldDocumentRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>Documento - rótulo</span><input id="profileFieldDocumentLabel" type="text"></label>
               <label class="field"><span>Documento - placeholder</span><input id="profileFieldDocumentPlaceholder" type="text"></label>
-              <label class="field"><span>Documento visível</span><select id="profileFieldDocumentVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
-              <label class="field"><span>Documento obrigatório</span><select id="profileFieldDocumentRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>CEP - visível</span><select id="profileFieldCepVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>CEP - obrigatório</span><select id="profileFieldCepRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>CEP - rótulo</span><input id="profileFieldCepLabel" type="text"></label>
               <label class="field"><span>CEP - placeholder</span><input id="profileFieldCepPlaceholder" type="text"></label>
-              <label class="field"><span>CEP visível</span><select id="profileFieldCepVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
-              <label class="field"><span>CEP obrigatório</span><select id="profileFieldCepRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
 
+              <label class="field"><span>Endereço - visível</span><select id="profileFieldAddressVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
+              <label class="field"><span>Endereço - obrigatório</span><select id="profileFieldAddressRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
               <label class="field"><span>Endereço - rótulo</span><input id="profileFieldAddressLabel" type="text"></label>
               <label class="field"><span>Endereço - placeholder</span><input id="profileFieldAddressPlaceholder" type="text"></label>
-              <label class="field"><span>Endereço visível</span><select id="profileFieldAddressVisible"><option value="true">Sim</option><option value="false">Não</option></select></label>
-              <label class="field"><span>Endereço obrigatório</span><select id="profileFieldAddressRequired"><option value="true">Sim</option><option value="false">Não</option></select></label>
             </div>
           </div>
         </section>
@@ -334,11 +365,11 @@
         <section class="admin-card admin-section" id="sectionContent" style="display:none;">
           <div class="admin-card-bar">
             <div>
-              <h2 class="admin-card-title">Conteudo do site</h2>
+              <h2 class="admin-card-title">Conteúdo do site</h2>
               <p class="admin-subtitle">Edite o site por blocos. As alterações são salvas automaticamente.</p>
             </div>
             <div class="admin-card-bar-actions">
-              <button type="button" class="btn-primary btn-sm" id="saveContentBtn">Salvar conteudo</button>
+              <button type="button" class="btn-primary btn-sm" id="saveContentBtn">Salvar conteúdo</button>
             </div>
           </div>
 
@@ -479,7 +510,7 @@
             <div class="admin-form-grid">
               <label class="field"><span>Exigir nome do cliente</span><select id="checkoutRequireName"><option value="true">Sim</option><option value="false">Nao (tirar campo nome)</option></select></label>
               <label class="field"><span>Pedir contato no checkout</span><select id="checkoutAskContact"><option value="false">Nao</option><option value="true">Sim</option></select></label>
-              <label class="field"><span>Contato obrigatorio (se pedir contato)</span><select id="checkoutRequireContact"><option value="false">Nao</option><option value="true">Sim</option></select></label>
+              <label class="field"><span>Contato obrigatório (se pedir contato)</span><select id="checkoutRequireContact"><option value="false">Nao</option><option value="true">Sim</option></select></label>
               <label class="field"><span>Rotulo do nome</span><input id="checkoutNameLabel" type="text" placeholder="Nome"></label>
               <label class="field"><span>Placeholder do nome</span><input id="checkoutNamePlaceholder" type="text" placeholder="Seu nome"></label>
               <label class="field"><span>Rotulo do contato</span><input id="checkoutContactLabel" type="text" placeholder="WhatsApp / contato"></label>
@@ -506,7 +537,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js"></script>
-  <script src="site-content.js"></script>
-  <script src="admin.js?v=19"></script>
+  <script src="site-content.js?v=3"></script>
+  <script src="admin.js?v=22"></script>
 </body>
 </html>

@@ -1352,14 +1352,35 @@ function loadBuyerProfile() {
 }
 function saveBuyerProfile(profile) { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); }
 
+function normalizeProfileCustomFields(arr) {
+  return (Array.isArray(arr) ? arr : [])
+    .map((f, idx) => ({
+      id: String(f?.id || ('pcf_' + (idx + 1))),
+      label: String(f?.label || '').trim(),
+      placeholder: String(f?.placeholder || ''),
+      required: !!f?.required,
+      type: (['text','email','tel','number','textarea'].includes(String(f?.type || 'text')) ? String(f.type) : 'text')
+    }))
+    .filter(f => f.label);
+}
+
+function getProfileCustomFieldsFromContent() {
+  const c = (typeof _cachedContent !== "undefined" && _cachedContent) ? _cachedContent : {};
+  const p = c.profilePage || {};
+  return normalizeProfileCustomFields(p.customFields || []);
+}
+
 function loadProfileCustomFields() {
+  // Admin-configured fields (preferred). Fallback to local legacy list for compatibility.
+  const fromContent = getProfileCustomFieldsFromContent();
+  if (fromContent.length) return fromContent;
   try {
     const raw = localStorage.getItem(PROFILE_FIELDS_STORAGE_KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr.filter(x => x && x.id && x.label) : [];
+    return normalizeProfileCustomFields(arr);
   } catch { return []; }
 }
-function saveProfileCustomFields(fields) { localStorage.setItem(PROFILE_FIELDS_STORAGE_KEY, JSON.stringify(fields)); }
+function saveProfileCustomFields(fields) { localStorage.setItem(PROFILE_FIELDS_STORAGE_KEY, JSON.stringify(normalizeProfileCustomFields(fields))); }
 
 function profileInitials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -1367,7 +1388,13 @@ function profileInitials(name) {
   if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
   return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
 }
-function profileIsComplete(p) { return !!(String(p?.nomeCompleto||"").trim() && String(p?.ra||"").trim() && String(p?.digito||"").trim()); }
+function profileIsComplete(p) {
+  const cfg = getProfilePageConfig();
+  const f = cfg.fields || {};
+  const ok = (key, val) => (f[key]?.visible === false || !f[key]?.required) ? true : !!String(val || "").trim();
+  return ok("name", p?.nomeCompleto) && ok("ra", p?.ra) && ok("digit", p?.digito) &&
+         ok("email", p?.email) && ok("whatsapp", p?.whatsapp) && ok("document", p?.documento) && ok("cep", p?.cep) && ok("address", p?.endereco);
+}
 
 function getProfileFromForm() {
   const customFields = loadProfileCustomFields();
@@ -1410,52 +1437,36 @@ function renderProfileCustomFields(profile) {
   const fields = loadProfileCustomFields();
   const p = profile || loadBuyerProfile();
   if (!fields.length) {
-    wrap.innerHTML = `<div class="profile-custom-empty">Nenhum campo personalizado. Clique em <strong>+ Adicionar campo</strong> para criar.</div>`;
+    wrap.innerHTML = `<div class="profile-custom-empty">Nenhum campo extra configurado.</div>`;
     return;
   }
-  wrap.innerHTML = fields.map(f => `
-    <div class="profile-custom-field-row">
-      <label class="field">
-        <span>Nome do campo</span>
-        <input type="text" data-custom-label="${escapeHtml(f.id)}" value="${escapeHtml(f.label)}" placeholder="Ex.: Turma">
+  wrap.innerHTML = fields.map(f => {
+    const value = escapeHtml((p.custom && p.custom[f.id]) || "");
+    const label = escapeHtml(f.label || "Campo");
+    const ph = escapeHtml(f.placeholder || "");
+    const req = f.required ? '<span class="req">*</span>' : '<span class="muted-inline">(opcional)</span>';
+    const type = ['email','tel','number','text'].includes(String(f.type || 'text')) ? f.type : 'text';
+    if (f.type === 'textarea') {
+      return `
+      <div class="profile-custom-field-row profile-custom-field-row-public">
+        <label class="field" style="grid-column:1/-1;">
+          <span>${label} ${req}</span>
+          <textarea id="profileCustom_${escapeHtml(f.id)}" data-custom-value="${escapeHtml(f.id)}" rows="3" placeholder="${ph}">${value}</textarea>
+        </label>
+      </div>`;
+    }
+    return `
+    <div class="profile-custom-field-row profile-custom-field-row-public">
+      <label class="field" style="grid-column:1/-1;">
+        <span>${label} ${req}</span>
+        <input type="${type}" id="profileCustom_${escapeHtml(f.id)}" data-custom-value="${escapeHtml(f.id)}" value="${value}" placeholder="${ph}">
       </label>
-      <label class="field">
-        <span>${escapeHtml(f.label || "Campo")}</span>
-        <input type="text" id="profileCustom_${escapeHtml(f.id)}" data-custom-value="${escapeHtml(f.id)}" value="${escapeHtml((p.custom && p.custom[f.id]) || "")}" placeholder="Digite...">
-      </label>
-      <button type="button" class="profile-remove-field-btn" data-remove-custom-field="${escapeHtml(f.id)}">Remover</button>
-    </div>
-  `).join("");
-
-  wrap.querySelectorAll("[data-custom-label]").forEach(inp => inp.addEventListener("input", (e) => {
-    const id = e.target.getAttribute("data-custom-label");
-    const fieldsNow = loadProfileCustomFields();
-    const item = fieldsNow.find(x => x.id === id);
-    if (!item) return;
-    item.label = e.target.value.trim() || "Campo personalizado";
-    saveProfileCustomFields(fieldsNow);
-    // atualiza label visual do campo vizinho sem recriar tudo
-    const valueInput = wrap.querySelector(`[data-custom-value="${CSS.escape(id)}"]`);
-    const labelSpan = valueInput?.closest(".field")?.querySelector("span");
-    if (labelSpan) labelSpan.textContent = item.label;
-    renderProfileSummary(getProfileFromForm());
-  }));
+    </div>`;
+  }).join("");
 
   wrap.querySelectorAll("[data-custom-value]").forEach(inp => inp.addEventListener("input", () => {
     const pNow = getProfileFromForm();
     saveBuyerProfile(pNow);
-    renderProfileSummary(pNow);
-  }));
-
-  wrap.querySelectorAll("[data-remove-custom-field]").forEach(btn => btn.addEventListener("click", () => {
-    const id = btn.getAttribute("data-remove-custom-field");
-    if (!confirm("Remover este campo personalizado?")) return;
-    const next = loadProfileCustomFields().filter(x => x.id !== id);
-    saveProfileCustomFields(next);
-    const pNow = getProfileFromForm();
-    if (pNow.custom && id in pNow.custom) delete pNow.custom[id];
-    saveBuyerProfile(pNow);
-    renderProfileCustomFields(pNow);
     renderProfileSummary(pNow);
   }));
 }
@@ -1472,9 +1483,11 @@ function renderProfileSummary(profile) {
   if (statusEl) statusEl.textContent = profileIsComplete(p) ? (cfg.summaryReadyText || "Perfil pronto para usar no checkout.") : (cfg.summaryEmptyText || "Preencha seus dados para agilizar a compra.");
 
     const rows = [];
-  const push = (label, value) => rows.push(<div class="profile-summary-item"><span class="profile-summary-label"></span><span class="profile-summary-value "></span></div>);
-  push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
-  push(${cfg.fields?.ra?.label || "RA"} / , (p.ra || p.digito) ? ${p.ra || "—"}- : "");
+  const push = (label, value) => rows.push(`<div class="profile-summary-item"><span class="profile-summary-label">${escapeHtml(label)}</span><span class="profile-summary-value ${value ? "" : "profile-summary-empty"}">${escapeHtml(value || "Não preenchido")}</span></div>`);
+  if (cfg.fields?.name?.visible !== false) push(cfg.fields?.name?.label || "Nome", p.nomeCompleto);
+  if (cfg.fields?.ra?.visible !== false || cfg.fields?.digit?.visible !== false) {
+    push(`${cfg.fields?.ra?.label || "RA"} / ${cfg.fields?.digit?.label || "Dígito"}`, (p.ra || p.digito) ? `${p.ra || "—"}-${p.digito || "—"}` : "");
+  }
   if (cfg.fields?.email?.visible !== false) push(cfg.fields?.email?.label || "E-mail", p.email);
   if (cfg.fields?.whatsapp?.visible !== false) push(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", p.whatsapp);
   if (cfg.fields?.document?.visible !== false) push(cfg.fields?.document?.label || "Documento", p.documento);
@@ -1503,16 +1516,25 @@ function handleProfileSave(e) {
   const fb = document.getElementById("profileFeedback");
   const cfg = getProfilePageConfig();
   const req = (name, ok) => ok ? null : name;
+  const isOn = (key) => cfg.fields?.[key]?.visible !== false;
   const missing = [
-    req(cfg.fields?.name?.label || "Nome completo", !cfg.fields?.name?.required || !!p.nomeCompleto),
-    req(cfg.fields?.ra?.label || "RA", !cfg.fields?.ra?.required || !!p.ra),
-    req(cfg.fields?.digit?.label || "Dígito", !cfg.fields?.digit?.required || !!p.digito),
-    req(cfg.fields?.email?.label || "E-mail", !cfg.fields?.email?.required || !!p.email),
-    req(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", !cfg.fields?.whatsapp?.required || !!p.whatsapp),
-    req(cfg.fields?.document?.label || "CPF / Documento", !cfg.fields?.document?.required || !!p.documento),
-    req(cfg.fields?.cep?.label || "CEP", !cfg.fields?.cep?.required || !!p.cep),
-    req(cfg.fields?.address?.label || "Endereço de entrega", !cfg.fields?.address?.required || !!p.endereco),
+    req(cfg.fields?.name?.label || "Nome completo", !isOn("name") || !cfg.fields?.name?.required || !!p.nomeCompleto),
+    req(cfg.fields?.ra?.label || "RA", !isOn("ra") || !cfg.fields?.ra?.required || !!p.ra),
+    req(cfg.fields?.digit?.label || "Dígito", !isOn("digit") || !cfg.fields?.digit?.required || !!p.digito),
+    req(cfg.fields?.email?.label || "E-mail", !isOn("email") || !cfg.fields?.email?.required || !!p.email),
+    req(cfg.fields?.whatsapp?.label || "WhatsApp / Telefone", !isOn("whatsapp") || !cfg.fields?.whatsapp?.required || !!p.whatsapp),
+    req(cfg.fields?.document?.label || "CPF / Documento", !isOn("document") || !cfg.fields?.document?.required || !!p.documento),
+    req(cfg.fields?.cep?.label || "CEP", !isOn("cep") || !cfg.fields?.cep?.required || !!p.cep),
+    req(cfg.fields?.address?.label || "Endereço de entrega", !isOn("address") || !cfg.fields?.address?.required || !!p.endereco),
   ].filter(Boolean);
+  // Custom fields required validation (admin-configured)
+  const customDefs = loadProfileCustomFields();
+  customDefs.forEach(def => {
+    if (def.required) {
+      const val = (p.custom && p.custom[def.id]) ? String(p.custom[def.id]).trim() : "";
+      if (!val) missing.push(def.label || "Campo personalizado");
+    }
+  });
   if (missing.length) {
     if (fb) { fb.textContent = `Preencha: ${missing.join(", ")}.`; fb.className = "form-feedback error"; }
     return;
@@ -1637,6 +1659,7 @@ function applyProfilePageConfig() {
     if (wrap) wrap.style.display = visible ? "" : "none";
     el.innerHTML = `${escapeHtml(label || "")} ${required ? '<span class="req">*</span>' : '<span class="muted-inline">(opcional)</span>'}`;
   };
+  const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? "" : "none"; };
 
   setTextById("profilePageEyebrow", cfg.eyebrow);
   setTextById("profilePageTitle", cfg.title);
@@ -1663,9 +1686,13 @@ function applyProfilePageConfig() {
   setTextById("profileCustomDesc", cfg.customDesc);
 
   const f = cfg.fields || {};
-  setFieldLabel("profileNameLabel", f.name?.label || "Nome completo", !!f.name?.required, true);
-  setFieldLabel("profileRaLabel", f.ra?.label || "RA", !!f.ra?.required, true);
-  setFieldLabel("profileDigitLabel", f.digit?.label || "Dígito", !!f.digit?.required, true);
+  // Identification (name/ra/digit can be hidden by admin)
+  show("profileFieldNameWrap", f.name?.visible !== false);
+  show("profileFieldRaWrap", f.ra?.visible !== false);
+  show("profileFieldDigitWrap", f.digit?.visible !== false);
+  setFieldLabel("profileNameLabel", f.name?.label || "Nome completo", !!f.name?.required, f.name?.visible !== false);
+  setFieldLabel("profileRaLabel", f.ra?.label || "RA", !!f.ra?.required, f.ra?.visible !== false);
+  setFieldLabel("profileDigitLabel", f.digit?.label || "Dígito", !!f.digit?.required, f.digit?.visible !== false);
   setFieldLabel("profileEmailLabel", f.email?.label || "E-mail", !!f.email?.required, f.email?.visible !== false);
   setFieldLabel("profilePhoneLabel", f.whatsapp?.label || "WhatsApp / Telefone", !!f.whatsapp?.required, f.whatsapp?.visible !== false);
   setFieldLabel("profileDocumentLabel", f.document?.label || "CPF / Documento", !!f.document?.required, f.document?.visible !== false);
@@ -1685,14 +1712,55 @@ function applyProfilePageConfig() {
   setFieldLabel("profileLoginRaLabel", cfg.login?.raLabel || f.ra?.label || "RA", true, true);
   setFieldLabel("profileLoginDigitLabel", cfg.login?.digitLabel || f.digit?.label || "Dígito", true, true);
 
-  const customSection = document.getElementById("profileCustomSection");
-  if (customSection) customSection.style.display = cfg.showCustomFields === false ? "none" : "";
+  const identVisible = cfg.showIdentificationSection !== false && (f.name?.visible !== false || f.ra?.visible !== false || f.digit?.visible !== false);
+  const contactVisible = cfg.showContactSection !== false && (f.email?.visible !== false || f.whatsapp?.visible !== false);
+  const purchaseVisible = cfg.showPurchaseSection !== false && (f.document?.visible !== false || f.cep?.visible !== false || f.address?.visible !== false);
+  show("profileIdentificationSection", identVisible);
+  show("profileContactSection", contactVisible);
+  show("profilePurchaseSection", purchaseVisible);
+  show("profileCustomSection", cfg.showCustomFields !== false);
+  show("profileNoteBox", cfg.showNote !== false);
+  show("profileSummaryTipWrap", !!(cfg.summaryTip || "").trim());
+  show("profileUseForCheckoutBtn", cfg.showUseCheckoutButton !== false);
+  show("profileClearBtn", cfg.showClearButton !== false);
+  show("addProfileCustomFieldBtn", cfg.showCustomFields !== false);
+
+  const showLoginTab = cfg.showLoginTab !== false;
+  const showRegisterTab = cfg.showRegisterTab !== false;
+  show("profileModeLogin", showLoginTab);
+  show("profileModeRegister", showRegisterTab);
+  const tabsRow = document.getElementById("profileTabsRow");
+  if (tabsRow) tabsRow.style.display = (showLoginTab || showRegisterTab) ? "grid" : "none";
+
+  // layout: hide summary column if disabled
+  const layout = document.querySelector(".profile-layout");
+  const summary = document.querySelector(".profile-summary-card");
+  if (summary) summary.style.display = cfg.showSummary === false ? "none" : "";
+  if (layout) layout.classList.toggle("single-column", cfg.showSummary === false);
+
+  // if a mode is disabled, switch to the available one
+  const loginForm = document.getElementById("profileLoginForm");
+  const registerForm = document.getElementById("profileForm");
+  const loginVisible = loginForm && loginForm.style.display !== "none";
+  if (!showLoginTab && loginVisible) setProfileMode("register");
+  if (!showRegisterTab && !loginVisible) { /* keep register */ }
+  if (!showRegisterTab && showLoginTab) setProfileMode("login");
+
+  // Re-render admin-defined custom fields when config/content changes
+  try {
+    const p = loadBuyerProfile();
+    renderProfileCustomFields(p);
+    renderProfileSummary(p);
+  } catch (_) {}
 }
 
 function initBuyerProfileFeature() {
   const form = document.getElementById("profileForm");
   const loginForm = document.getElementById("profileLoginForm");
   if (!form && !loginForm) return;
+  if (form && form.dataset.bound === "1") return;
+  if (form) form.dataset.bound = "1";
+  if (loginForm) loginForm.dataset.bound = "1";
 
   document.getElementById("profileModeLogin")?.addEventListener("click", () => setProfileMode("login"));
   document.getElementById("profileModeRegister")?.addEventListener("click", () => setProfileMode("register"));
@@ -1700,7 +1768,7 @@ function initBuyerProfileFeature() {
 
   form?.addEventListener("submit", handleProfileSave);
   loginForm?.addEventListener("submit", handleProfileLogin);
-  document.getElementById("addProfileCustomFieldBtn")?.addEventListener("click", addProfileCustomField);
+  // addProfileCustomFieldBtn removido do site (campos extras são criados no admin)
   document.getElementById("profileClearBtn")?.addEventListener("click", clearBuyerProfile);
   document.getElementById("profileUseForCheckoutBtn")?.addEventListener("click", () => {
     saveBuyerProfile(getProfileFromForm());
@@ -1714,8 +1782,13 @@ function initBuyerProfileFeature() {
     const p = getProfileFromForm();
     saveBuyerProfile(p);
     renderProfileSummary(p);
-    syncCheckoutProfileHint();
   });
+
+  renderProfileCustomFields(loadBuyerProfile());
+  fillProfileForm(loadBuyerProfile());
+  setProfileMode("register");
+  syncCheckoutProfileHint();
+});
 
   fillProfileForm(loadBuyerProfile());
   setProfileMode("register");

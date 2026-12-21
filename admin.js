@@ -114,7 +114,7 @@ async function deleteOrder(id) {
     try { await window.Store.deleteOrder(id); }
     catch(e) { console.warn('Store.deleteOrder falhou, removendo cache local mesmo assim', e); }
   }
-  // remove sempre do cache local para nao "ressuscitar" no merge
+  // remove sempre do cache local para não "ressuscitar" no merge
   const list = loadJSON(ORDERS_KEY, []);
   const arr = Array.isArray(list) ? list : [];
   saveJSON(ORDERS_KEY, arr.filter(o => o && o.id !== id));
@@ -941,8 +941,8 @@ function fillContentForm() {
   set('contentFeaturesTitle', c.featuresSection?.title || 'Atendimento que faz a diferenca');
   set('contentFeaturesSubtitle', c.featuresSection?.subtitle || 'Trabalhamos com foco em qualidade, prazo e confianca.');
   set('contentCatalogEyebrow', c.servicesSection?.eyebrow || 'Catalogo');
-  set('contentCatalogTitle', c.servicesSection?.title || c.services?.title || 'Nossos servicos');
-  set('contentCatalogSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || 'Escolha o servico ideal para sua necessidade.');
+  set('contentCatalogTitle', c.servicesSection?.title || c.services?.title || 'Nossos serviços');
+  set('contentCatalogSubtitle', c.servicesSection?.subtitle || c.services?.subtitle || 'Escolha a opção ideal para sua necessidade.');
   renderHeroStatsEditor();
   renderChecklistEditor();
   renderFeaturesEditor();
@@ -1041,11 +1041,11 @@ async function saveContentNow(opts = {}) {
     await saveContent(_content);
     syncBrand();
     setSaveStatus('saved', `Salvo automaticamente às ${fmtTime()}`);
-    if (!silent) showToast('Conteudo salvo.', 'success');
+    if (!silent) showToast('Conteúdo salvo.', 'success');
   } catch (err) {
     console.error(err);
     setSaveStatus('error', 'Erro ao salvar');
-    showToast('Erro ao salvar conteudo.', 'error');
+    showToast('Erro ao salvar conteúdo.', 'error');
   } finally {
     _contentSaveInFlight = false;
     if (_contentQueuedSave) { _contentQueuedSave = false; saveContentNow({ silent: true }); }
@@ -1153,10 +1153,87 @@ async function handleDeleteCoupon(id) {
   catch (err) { console.error(err); showToast("Erro ao excluir cupom.", "error"); }
 }
 
+function normalizeAdminProfileCustomFields(arr) {
+  return (Array.isArray(arr) ? arr : []).map((f, idx) => ({
+    id: String(f?.id || ('pcf_' + Date.now().toString(36) + '_' + idx)),
+    label: String(f?.label || '').trim(),
+    placeholder: String(f?.placeholder || ''),
+    required: !!f?.required,
+    type: (['text','email','tel','number','textarea'].includes(String(f?.type || 'text')) ? String(f.type) : 'text')
+  }));
+}
+
+function renderProfileCustomFieldsAdmin() {
+  const wrap = document.getElementById('profileCustomFieldsAdminList');
+  if (!wrap) return;
+  const p = (_content && _content.profilePage) ? _content.profilePage : {};
+  const fields = normalizeAdminProfileCustomFields(p.customFields || []);
+  wrap.dataset.rendered = '1';
+  if (!fields.length) {
+    wrap.innerHTML = '<p class="admin-muted" style="padding:8px 0;">Nenhum campo personalizado. Clique em "+ Adicionar campo".</p>';
+    return;
+  }
+  wrap.innerHTML = fields.map((f, idx) => `
+    <article class="admin-item-card" data-pcf-index="${idx}">
+      <div class="admin-form-grid" style="gap:10px;">
+        <label class="field"><span>Nome do campo</span><input type="text" data-pcf="label" value="${escapeHtml(f.label)}" placeholder="Ex.: Turma"></label>
+        <label class="field"><span>Placeholder</span><input type="text" data-pcf="placeholder" value="${escapeHtml(f.placeholder || '')}" placeholder="Ex.: Digite sua turma"></label>
+        <label class="field"><span>Tipo</span>
+          <select data-pcf="type">
+            <option value="text"${f.type==='text'?' selected':''}>Texto</option>
+            <option value="email"${f.type==='email'?' selected':''}>E-mail</option>
+            <option value="tel"${f.type==='tel'?' selected':''}>Telefone</option>
+            <option value="number"${f.type==='number'?' selected':''}>Número</option>
+            <option value="textarea"${f.type==='textarea'?' selected':''}>Texto longo</option>
+          </select>
+        </label>
+        <label class="field"><span>Obrigatório</span>
+          <select data-pcf="required">
+            <option value="false"${!f.required?' selected':''}>Não</option>
+            <option value="true"${f.required?' selected':''}>Sim</option>
+          </select>
+        </label>
+      </div>
+      <div class="admin-item-card-actions">
+        <button type="button" class="btn-danger btn-sm" data-pcf-remove="${idx}">Remover campo</button>
+      </div>
+    </article>
+  `).join('');
+
+  wrap.querySelectorAll('[data-pcf-remove]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const i = Number(btn.getAttribute('data-pcf-remove'));
+      if (!_content) _content = await loadContent();
+      _content.profilePage = _content.profilePage || {};
+      const arr = normalizeAdminProfileCustomFields(_content.profilePage.customFields || []);
+      arr.splice(i, 1);
+      _content.profilePage.customFields = arr;
+      renderProfileCustomFieldsAdmin();
+      scheduleContentSave(300);
+    });
+  });
+}
+
+function collectProfileCustomFieldsAdmin() {
+  const wrap = document.getElementById('profileCustomFieldsAdminList');
+  if (!wrap || wrap.dataset.rendered !== '1') return null;
+  const cards = Array.from(wrap.querySelectorAll('[data-pcf-index]'));
+  return cards.map((card, idx) => {
+    const g = (k) => card.querySelector(`[data-pcf="${k}"]`);
+    return {
+      id: ((_content?.profilePage?.customFields || [])[idx]?.id) || ('pcf_' + Date.now().toString(36) + '_' + idx),
+      label: (g('label')?.value || '').trim(),
+      placeholder: (g('placeholder')?.value || '').trim(),
+      type: g('type')?.value || 'text',
+      required: (g('required')?.value === 'true')
+    };
+  }).filter(f => f.label);
+}
+
 function fillProfilePageForm() {
   const p = (_content && _content.profilePage) ? _content.profilePage : ((window.DEFAULT_SITE_CONTENT && window.DEFAULT_SITE_CONTENT.profilePage) || {});
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
-  const setSel = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v ? "true" : "false"); };
+  const setBool = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v ? "true" : "false"); };
   set("profileCfgEyebrow", p.eyebrow || ""); set("profileCfgTitle", p.title || ""); set("profileCfgSubtitle", p.subtitle || "");
   set("profileCfgLoginTab", p.loginTabLabel || ""); set("profileCfgRegisterTab", p.registerTabLabel || "");
   set("profileCfgNoteTitle", p.noteTitle || ""); set("profileCfgNoteText", p.noteText || "");
@@ -1169,7 +1246,16 @@ function fillProfilePageForm() {
   set("profileCfgContactTitle", p.contactTitle || ""); set("profileCfgContactDesc", p.contactDesc || "");
   set("profileCfgPurchaseTitle", p.purchaseTitle || ""); set("profileCfgPurchaseDesc", p.purchaseDesc || "");
   set("profileCfgCustomTitle", p.customTitle || ""); set("profileCfgCustomDesc", p.customDesc || "");
-  set("profileCfgShowCustom", p.showCustomFields === false ? "false" : "true");
+  setBool("profileCfgShowLoginTab", p.showLoginTab !== false);
+  setBool("profileCfgShowRegisterTab", p.showRegisterTab !== false);
+  setBool("profileCfgShowNote", p.showNote !== false);
+  setBool("profileCfgShowSummary", p.showSummary !== false);
+  setBool("profileCfgShowIdentSection", p.showIdentificationSection !== false);
+  setBool("profileCfgShowContactSection", p.showContactSection !== false);
+  setBool("profileCfgShowPurchaseSection", p.showPurchaseSection !== false);
+  setBool("profileCfgShowCustom", p.showCustomFields !== false);
+  setBool("profileCfgShowUseCheckoutBtn", p.showUseCheckoutButton !== false);
+  setBool("profileCfgShowClearBtn", p.showClearButton !== false);
 
   const f = p.fields || {};
   const map = [
@@ -1183,6 +1269,7 @@ function fillProfilePageForm() {
     const req = document.getElementById(prefix+"Required"); if (req) req.value = cfg.required ? "true" : "false";
     const vis = document.getElementById(prefix+"Visible"); if (vis) vis.value = (cfg.visible === false ? "false" : "true");
   });
+  renderProfileCustomFieldsAdmin();
 }
 
 async function saveProfilePageForm() {
@@ -1202,7 +1289,18 @@ async function saveProfilePageForm() {
   p.contactTitle = get("profileCfgContactTitle").trim(); p.contactDesc = get("profileCfgContactDesc").trim();
   p.purchaseTitle = get("profileCfgPurchaseTitle").trim(); p.purchaseDesc = get("profileCfgPurchaseDesc").trim();
   p.customTitle = get("profileCfgCustomTitle").trim(); p.customDesc = get("profileCfgCustomDesc").trim();
+  p.showLoginTab = getBool("profileCfgShowLoginTab", true);
+  p.showRegisterTab = getBool("profileCfgShowRegisterTab", true);
+  p.showNote = getBool("profileCfgShowNote", true);
+  p.showSummary = getBool("profileCfgShowSummary", true);
+  p.showIdentificationSection = getBool("profileCfgShowIdentSection", true);
+  p.showContactSection = getBool("profileCfgShowContactSection", true);
+  p.showPurchaseSection = getBool("profileCfgShowPurchaseSection", true);
   p.showCustomFields = getBool("profileCfgShowCustom", true);
+  p.showUseCheckoutButton = getBool("profileCfgShowUseCheckoutBtn", true);
+  p.showClearButton = getBool("profileCfgShowClearBtn", true);
+  const customFields = collectProfileCustomFieldsAdmin();
+  if (customFields) p.customFields = customFields;
   p.fields = p.fields || {};
   const map = [
     ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["email","profileFieldEmail"],
@@ -1219,7 +1317,35 @@ async function saveProfilePageForm() {
     };
   });
   await saveContent(_content);
-  showToast("Configurações do perfil salvas.", "success");
+  showToast('Configurações do perfil salvas.', 'success');
+}
+
+async function resetProfileToBasic() {
+  if (!_content) _content = await loadContent();
+  const p = _content.profilePage = _content.profilePage || {};
+  p.showLoginTab = true;
+  p.showRegisterTab = true;
+  p.showNote = false;
+  p.showSummary = false;
+  p.showIdentificationSection = true;
+  p.showContactSection = false;
+  p.showPurchaseSection = false;
+  p.showCustomFields = false;
+  p.showUseCheckoutButton = true;
+  p.showClearButton = true;
+  p.fields = p.fields || {};
+  const setF = (k, visible, required) => { p.fields[k] = { ...(p.fields[k] || {}), visible, required }; };
+  setF('name', true, true);
+  setF('ra', true, true);
+  setF('digit', true, true);
+  setF('email', false, false);
+  setF('whatsapp', false, false);
+  setF('document', false, false);
+  setF('cep', false, false);
+  setF('address', false, false);
+  fillProfilePageForm();
+  await saveContent(_content);
+  showToast('Perfil simplificado para o básico.', 'success');
 }
 
 function bindForms() {
@@ -1233,6 +1359,16 @@ function bindForms() {
   document.getElementById('adminSaveAllBtn')?.addEventListener('click', async () => { await saveContentForm(); await saveTabs(); });
   document.getElementById('adminRefreshBtn')?.addEventListener('click', () => renderAll());
   document.getElementById("saveProfilePageBtn")?.addEventListener("click", saveProfilePageForm);
+  document.getElementById("resetProfileSimpleBtn")?.addEventListener("click", resetProfileToBasic);
+  document.getElementById("addProfileFieldBtn")?.addEventListener("click", async () => {
+    if (!_content) _content = await loadContent();
+    _content.profilePage = _content.profilePage || {};
+    _content.profilePage.customFields = normalizeAdminProfileCustomFields(_content.profilePage.customFields || []);
+    _content.profilePage.customFields.push({ id: "pcf_" + Date.now().toString(36), label: "Novo campo", placeholder: "", type: "text", required: false });
+    _content.profilePage.showCustomFields = true;
+    renderProfileCustomFieldsAdmin();
+    scheduleContentSave(200);
+  });
   const profileSection = document.getElementById("sectionProfile");
   if (profileSection && profileSection.dataset.autosaveBound !== "1") {
     profileSection.dataset.autosaveBound = "1";
