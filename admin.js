@@ -489,9 +489,9 @@ function renderOrders() {
       : '';
     const raInfo = (details.buyerRa || details.ra) ? `RA: ${escapeHtml(String(details.buyerRa || details.ra))}-${escapeHtml(String(details.buyerDigit || details.digito || ''))}` : '';
     const extraInfo = [raInfo, details.contact ? `Contato: ${escapeHtml(String(details.contact))}` : ''].filter(Boolean).join(' | ');
-    const extraHtml = extraInfo ? <div class="admin-row-note">${extraInfo}</div> : '';
-    const note = o.notes ? <div class="admin-row-note">${escapeHtml(o.notes)}</div> : '';
-    return <tr>
+    const extraHtml = extraInfo ? `<div class="admin-row-note">${extraInfo}</div>` : '';
+    const note = o.notes ? `<div class="admin-row-note">${escapeHtml(o.notes)}</div>` : '';
+    return `<tr>
       <td>${when}</td>
       <td><span class="admin-pill">${type}</span><div class="admin-strong">${svc}</div>${itemsHtml}${moneyHtml}${extraHtml}${note}</td>
       <td>${who}</td>
