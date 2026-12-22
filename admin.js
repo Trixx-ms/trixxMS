@@ -240,7 +240,7 @@ async function deleteBuyerProfileRecord(id) {
   const arr = Array.isArray(list) ? list : [];
   saveJSON("site_demo_buyer_profiles_v1", arr.filter(p => p && p.id !== id));
 }
-function getProfileSeriesOptionsFromContent() {
+function getProfileSériesOptionsFromContent() {
   const p = (_content && _content.profilePage) ? _content.profilePage : {};
   const list = Array.isArray(p.seriesOptions) ? p.seriesOptions : [];
   return list.map((item, idx) => {
@@ -252,7 +252,7 @@ function getProfileSeriesOptionsFromContent() {
 function getSeriesLabelFromContent(value) {
   const v = String(value || "").trim();
   if (!v) return "";
-  const found = getProfileSeriesOptionsFromContent().find(s => s.id === v || s.label === v);
+  const found = getProfileSériesOptionsFromContent().find(s => s.id === v || s.label === v);
   return found ? found.label : v;
 }
 
@@ -315,8 +315,8 @@ function renderBuyerProfiles() {
               <span>Foto</span>
               <input type="file" accept="image/*" data-profile-photo-upload="${escapeHtml(p.id)}">
             </label>
-            <button type="button" class="btn-icon" data-copy-profile="${escapeHtml(p.id)}" title="Copiar dados">⧉</button>
-            <button type="button" class="btn-icon danger" data-del-profile="${escapeHtml(p.id)}" title="Excluir">✕</button>
+            <button type="button" class="btn-icon" data-copy-profile="${escapeHtml(p.id)}" title="Copiar dados">Copiar</button>
+            <button type="button" class="btn-icon danger" data-del-profile="${escapeHtml(p.id)}" title="Excluir">Excluir</button>
           </div>
         </td>
       </tr>`;
@@ -330,11 +330,7 @@ function renderBuyerProfiles() {
     const text = [
       `Nome: ${p.nomeCompleto || ""}`,
       `RA/Dígito: ${p.ra}-${p.digito}`,
-      `E-mail: ${p.email || ""}`,
-      `WhatsApp: ${p.whatsapp || ""}`,
-      `Documento: ${p.documento || ""}`,
-      `CEP: ${p.cep || ""}`,
-      `Endereço: ${p.endereco || ""}`,
+      `Série: ${getSeriesLabelFromContent(p.serie) || ""}`,
       `Campos extras: ${custom || "-"}`
     ].join("\n");
     try { await navigator.clipboard.writeText(text); showToast("Dados do perfil copiados.", "success"); }
@@ -501,7 +497,7 @@ function renderOrders() {
             <option value="concluido" ${st==='concluido'?'selected':''}>Concluido</option>
             <option value="cancelado" ${st==='cancelado'?'selected':''}>Cancelado</option>
           </select>
-          <button type="button" class="btn-icon danger" data-order-delete="${escapeHtml(o.id)}" title="Excluir">X</button>
+          <button type="button" class="btn-icon danger" data-order-delete="${escapeHtml(o.id)}" title="Excluir">Excluir</button>
         </div>
       </td>
     </tr>`;
@@ -575,17 +571,22 @@ function startEditStoreItem(id) {
   const fit = document.getElementById('storeItemImageFit'); if (fit) fit.value = it.imageFit || 'cover';
   const prev = document.getElementById('storeItemImagePreview');
   if (prev) { if (it.image) { prev.src = it.image; prev.style.display = ''; } else { prev.removeAttribute('src'); prev.style.display = 'none'; } }
+  const bg = document.getElementById('storeItemBgImage'); if (bg) bg.value = it.bgImage || '';
+  const bgPrev = document.getElementById('storeItemBgImagePreview');
+  if (bgPrev) { if (it.bgImage) { bgPrev.src = it.bgImage; bgPrev.style.display = ''; } else { bgPrev.removeAttribute('src'); bgPrev.style.display = 'none'; } }
   document.getElementById('storeItemSubmitBtn').textContent = 'Salvar item';
   document.getElementById('storeItemCancelBtn').style.display = '';
 }
 function resetStoreItemForm() {
   _editingStoreItemId = null;
-  ['storeItemId','storeItemName','storeItemPrice','storeItemCategory','storeItemImage','storeItemDescription','storeItemImageHeight'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['storeItemId','storeItemName','storeItemPrice','storeItemCategory','storeItemImage','storeItemDescription','storeItemImageHeight','storeItemBgImage'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   const t = document.getElementById('storeItemTab'); if (t) t.value = '';
   const a = document.getElementById('storeItemActive'); if (a) a.checked = true;
   const fit = document.getElementById('storeItemImageFit'); if (fit) fit.value = 'cover';
   const prev = document.getElementById('storeItemImagePreview'); if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
   const file = document.getElementById('storeItemImageFile'); if (file) file.value = '';
+  const bgPrev = document.getElementById('storeItemBgImagePreview'); if (bgPrev) { bgPrev.removeAttribute('src'); bgPrev.style.display = 'none'; }
+  const bgFile = document.getElementById('storeItemBgImageFile'); if (bgFile) bgFile.value = '';
   const btn = document.getElementById('storeItemSubmitBtn'); if (btn) btn.textContent = 'Adicionar item';
   const cancel = document.getElementById('storeItemCancelBtn'); if (cancel) cancel.style.display = 'none';
 }
@@ -602,6 +603,7 @@ async function handleStoreItemSubmit(e) {
     image: document.getElementById('storeItemImage').value.trim(),
     imageHeight,
     imageFit,
+    bgImage: (document.getElementById('storeItemBgImage')?.value || '').trim(),
     description: document.getElementById('storeItemDescription').value.trim(),
     tabId: document.getElementById('storeItemTab').value || '',
     active: document.getElementById('storeItemActive').checked
@@ -750,7 +752,7 @@ function renderCanvasBlock(b, i, selected) {
       <div class="canvas-block-actions">
         <button type="button" class="btn-icon" data-block-action="up" data-index="${i}" title="Subir">↑</button>
         <button type="button" class="btn-icon" data-block-action="down" data-index="${i}" title="Descer">↓</button>
-        <button type="button" class="btn-icon danger" data-block-action="delete" data-index="${i}" title="Excluir">X</button>
+        <button type="button" class="btn-icon danger" data-block-action="delete" data-index="${i}" title="Excluir">Excluir</button>
       </div>
     </div>
     <div class="canvas-block-body">${preview}</div>
@@ -1573,7 +1575,7 @@ function collectProfileCustomFieldsAdmin() {
   }).filter(f => f.label);
 }
 
-function normalizeAdminSeriesOptions(list) {
+function normalizeAdminSériesOptions(list) {
   const arr = Array.isArray(list) ? list : [];
   return arr.map((item, idx) => {
     const label = String(item?.label || item?.name || item || "").trim();
@@ -1582,11 +1584,11 @@ function normalizeAdminSeriesOptions(list) {
     return { id, label };
   }).filter(Boolean);
 }
-function renderProfileSeriesAdmin() {
-  const wrap = document.getElementById("profileSeriesAdminList");
+function renderProfileSériesAdmin() {
+  const wrap = document.getElementById("profileSériesAdminList");
   if (!wrap) return;
   const p = (_content && _content.profilePage) ? _content.profilePage : {};
-  const list = normalizeAdminSeriesOptions(p.seriesOptions || []);
+  const list = normalizeAdminSériesOptions(p.seriesOptions || []);
   if (!list.length) {
     wrap.innerHTML = '<p class="admin-muted" style="padding:8px 0;">Nenhuma série cadastrada. Clique em "+ Adicionar série".</p>';
     return;
@@ -1600,20 +1602,20 @@ function renderProfileSeriesAdmin() {
   wrap.querySelectorAll("[data-del-serie]").forEach(btn => btn.addEventListener("click", () => {
     const idx = Number(btn.getAttribute("data-del-serie"));
     _content.profilePage = _content.profilePage || {};
-    const cur = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
+    const cur = normalizeAdminSériesOptions(_content.profilePage.seriesOptions || []);
     _content.profilePage.seriesOptions = cur.filter((_, i) => i !== idx);
-    renderProfileSeriesAdmin();
+    renderProfileSériesAdmin();
     scheduleContentSave(200);
   }));
   wrap.querySelectorAll("[data-serie-label]").forEach(inp => inp.addEventListener("input", () => scheduleContentSave(700)));
 }
-function collectProfileSeriesAdmin() {
-  const wrap = document.getElementById("profileSeriesAdminList");
+function collectProfileSériesAdmin() {
+  const wrap = document.getElementById("profileSériesAdminList");
   if (!wrap) return null;
   const rows = Array.from(wrap.querySelectorAll("[data-serie-index]"));
   return rows.map((row, idx) => {
     const label = row.querySelector("[data-serie-label]")?.value.trim() || "";
-    const existing = normalizeAdminSeriesOptions((_content?.profilePage?.seriesOptions) || [])[idx];
+    const existing = normalizeAdminSériesOptions((_content?.profilePage?.seriesOptions) || [])[idx];
     const id = existing?.id || ("serie_" + Date.now().toString(36) + "_" + idx);
     return label ? { id, label } : null;
   }).filter(Boolean);
@@ -1639,7 +1641,7 @@ function fillProfilePageForm() {
 
   const f = p.fields || {};
   const map = [
-    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSerie"],
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSérie"],
     ["email","profileFieldEmail"],["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
   ];
   map.forEach(([k, prefix]) => {
@@ -1649,7 +1651,7 @@ function fillProfilePageForm() {
     const req = document.getElementById(prefix+"Required"); if (req) req.value = cfg.required ? "true" : "false";
     const vis = document.getElementById(prefix+"Visible"); if (vis) vis.value = (cfg.visible === false ? "false" : "true");
   });
-  renderProfileSeriesAdmin();
+  renderProfileSériesAdmin();
   renderProfileCustomFieldsAdmin();
 }
 
@@ -1682,12 +1684,12 @@ async function saveProfilePageForm() {
 
   const customFields = collectProfileCustomFieldsAdmin();
   if (customFields) p.customFields = customFields;
-  const seriesOptions = collectProfileSeriesAdmin();
+  const seriesOptions = collectProfileSériesAdmin();
   if (seriesOptions) p.seriesOptions = seriesOptions;
 
   p.fields = p.fields || {};
   const map = [
-    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSerie"],
+    ["name","profileFieldName"],["ra","profileFieldRa"],["digit","profileFieldDigit"],["serie","profileFieldSérie"],
     ["email","profileFieldEmail"],["whatsapp","profileFieldPhone"],["document","profileFieldDocument"],["cep","profileFieldCep"],["address","profileFieldAddress"]
   ];
   map.forEach(([k,prefix]) => {
@@ -1765,12 +1767,12 @@ function bindForms() {
     renderProfileCustomFieldsAdmin();
     scheduleContentSave(200);
   });
-  document.getElementById("addProfileSerieBtn")?.addEventListener("click", async () => {
+  document.getElementById("addProfileSérieBtn")?.addEventListener("click", async () => {
     if (!_content) _content = await loadContent();
     _content.profilePage = _content.profilePage || {};
-    _content.profilePage.seriesOptions = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
+    _content.profilePage.seriesOptions = normalizeAdminSériesOptions(_content.profilePage.seriesOptions || []);
     _content.profilePage.seriesOptions.push({ id: "serie_" + Date.now().toString(36), label: "Nova série" });
-    renderProfileSeriesAdmin();
+    renderProfileSériesAdmin();
     scheduleContentSave(200);
   });
   const profileSection = document.getElementById("sectionProfile");
@@ -1799,6 +1801,7 @@ function bindForms() {
     scheduleContentSave(200);
   });
   bindImageUpload('storeItemImageFile', 'storeItemImage', 'storeItemImagePreview', { maxDim: 1400, maxBytes: 1800000 });
+  bindImageUpload('storeItemBgImageFile', 'storeItemBgImage', 'storeItemBgImagePreview', { maxDim: 1600, maxBytes: 2200000 });
   bindImageUpload('contentLogoFile', 'contentLogoUrl', null, { maxDim: 600, maxBytes: 700000, quality: 0.9 });
   bindImageUpload('contentHeroBgFile', 'contentHeroBg', null, { maxDim: 1800, maxBytes: 2500000 });
   bindContentAutosave();

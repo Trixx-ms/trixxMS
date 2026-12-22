@@ -124,7 +124,12 @@ async function applyContent() {
     }
   }
 
-  setText('heroEyebrow', c.hero?.eyebrow); setText('heroTitlePrefix', c.hero?.titlePrefix); setText('heroHighlight', c.hero?.highlight); setText('heroSubtitle', c.hero?.subtitle);
+  setText('heroEyebrow', c.hero?.eyebrow);
+  const heroPrefix = String(c.hero?.titlePrefix ?? 'Serviços feitos para ');
+  const heroHighlight = String(c.hero?.highlight ?? 'você');
+  setText('heroTitlePrefix', (heroHighlight && heroPrefix && !/\s$/.test(heroPrefix)) ? (heroPrefix + ' ') : heroPrefix);
+  setText('heroHighlight', heroHighlight);
+  setText('heroSubtitle', c.hero?.subtitle);
   function activateTabSafe(tabId) {
     const nav = document.getElementById('navTabs');
     if (!nav) return false;
@@ -325,8 +330,39 @@ function applyCardStyle(style) {
   card.style.setProperty('--card-check-color', s.checkColor); card.style.setProperty('--card-check-bg', s.checkBackground);
   card.style.setProperty('--card-check-text', s.checkTextColor); card.style.setProperty('--card-avatar-border', s.avatarBorderColor);
 }
-function renderChecklist(items) { const list = document.getElementById('heroCardChecklist') || document.getElementById('heroCheckList'); if (!list) return; const arr = Array.isArray(items) ? items : []; list.innerHTML = arr.map(item => `<li><span class="check">✓</span><span>${escapeHtml(item.text || '')}</span></li>`).join(''); }
-function renderAvatars(items) { const wrap = document.getElementById('heroCardAvatars') || document.getElementById('heroAvatars'); if (!wrap) return; const arr = Array.isArray(items) ? items : []; wrap.innerHTML = arr.map((a, i) => { const img = (a.image || '').trim(); if (img) return `<span class="avatar has-image" ${i === 0 ? 'style="margin-left:0"' : ''}><img src="${escapeHtml(img)}" alt="${escapeHtml(a.label || 'Avatar')}" class="avatar-img"></span>`; return `<span class="avatar" ${i === 0 ? 'style="margin-left:0"' : ''}>${escapeHtml(a.label || '')}</span>`; }).join(''); }
+function renderChecklist(items) {
+  const list = document.getElementById('heroCardChecklist') || document.getElementById('heroCheckList');
+  if (!list) return;
+  const arr = Array.isArray(items) ? items : [];
+  list.innerHTML = arr.map(item => {
+    const iconImage = String(item?.iconImage || '').trim();
+    const iconText = String(item?.icon || '✓').trim() || '✓';
+    const icon = iconImage
+      ? `<span class="check-icon has-image"><img src="${escapeHtml(iconImage)}" alt="" class="check-icon-img"></span>`
+      : `<span class="check-icon" aria-hidden="true">${escapeHtml(iconText)}</span>`;
+    return `<li>${icon}<span class="check-text">${escapeHtml(item?.text || '')}</span></li>`;
+  }).join('');
+}
+function renderAvatars(items) {
+  const wrap = document.getElementById('heroCardAvatars') || document.getElementById('heroAvatars');
+  if (!wrap) return;
+  const arr = Array.isArray(items) ? items : [];
+  const palette = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4'];
+  wrap.innerHTML = arr.map((a, i) => {
+    const img = String(a?.image || '').trim();
+    const label = String(a?.initial || a?.label || '').trim().slice(0, 2) || String.fromCharCode(65 + (i % 26));
+    const bg = String(a?.color || '').trim() || palette[i % palette.length];
+    const styleParts = [];
+    if (i === 0) styleParts.push('margin-left:0');
+    if (!img) styleParts.push(`background:${bg}`);
+    const style = styleParts.length ? ` style="${styleParts.join(';')}"` : '';
+    if (img) return `<span class="avatar has-image"${style}><img src="${escapeHtml(img)}" alt="${escapeHtml(label || 'Avatar')}" class="avatar-img"></span>`;
+    return `<span class="avatar"${style} aria-hidden="true">${escapeHtml(label)}</span>`;
+  }).join('');
+  wrap.style.display = arr.length ? 'flex' : 'none';
+  const footer = wrap.closest('.hero-card-footer');
+  if (footer) footer.style.display = (arr.length || (document.getElementById('heroCardFooter')?.textContent || '').trim()) ? 'flex' : 'none';
+}
 function renderFeatures(features) { const grid = document.getElementById('featuresGrid'); if (!grid) return; const arr = Array.isArray(features) ? features : []; grid.innerHTML = arr.map(f => `<article class="feature-card"><div class="feature-icon">${escapeHtml(f.icon || '•')}</div><h3>${escapeHtml(f.title || '')}</h3><p>${escapeHtml(f.text || '')}</p></article>`).join(''); }
 function renderSocial(links) { const contact = document.getElementById('contactSocialLinks'); const footer = document.getElementById('footerSocialLinks'); const arr = Array.isArray(links) ? links.filter(l => l && (l.label || l.url)) : []; const html = arr.map(l => `<a class="social-link" href="${escapeHtml(l.url || '#')}" target="_blank" rel="noopener">${escapeHtml(l.label || 'Link')}</a>`).join(''); if (contact) contact.innerHTML = html; if (footer) footer.innerHTML = html; }
 function renderContact(contact) { const channels = Array.isArray(contact?.channels) ? contact.channels : []; const wrap = document.getElementById('contactChannels') || document.getElementById('contactCards'); if (wrap) { wrap.innerHTML = channels.map(ch => { const val = ch.value || ''; const isLink = /^https?:\/\//i.test(val) || /^mailto:/i.test(val) || /^tel:/i.test(val); const href = isLink ? val : (val.includes('@') ? `mailto:${val}` : (/\d{6,}/.test(val) ? `https://wa.me/${val.replace(/\D/g,'')}` : '#')); const inner = isLink || href !== '#' ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(val)}</a>` : `<span>${escapeHtml(val)}</span>`; return `<div class="contact-channel"><span class="channel-label">${escapeHtml(ch.label || '')}</span>${inner}</div>`; }).join(''); } setText('contactTitle', contact?.title); setText('contactSubtitle', contact?.subtitle || contact?.text); setText('contactCtaTitle', contact?.ctaTitle); setText('contactCtaText', contact?.ctaText); const btn = document.getElementById('contactCtaBtn'); if (btn && contact?.ctaButton) { btn.textContent = contact.ctaButton; btn.href = contact.ctaButtonUrl || '#solicitar'; } }
@@ -467,7 +503,9 @@ function renderStoreBlock(b, tabId) {
           </div>
         </div>` : `
         <button type="button" class="btn-primary btn-sm store-buy-btn" data-add="${safeId}">+ Adicionar ao carrinho</button>`;
-    return `<article class="store-item ${inCart ? 'is-in-cart' : ''}" data-store-item="${safeId}">
+    const bg = String(it.bgImage || '').trim();
+    const cardStyle = bg ? ` style="--store-item-bg-image:url('${escapeHtml(bg).replace(/'/g, "\\'")}')"` : '';
+    return `<article class="store-item ${inCart ? 'is-in-cart' : ''}${bg ? ' has-bg-image' : ''}" data-store-item="${safeId}"${cardStyle}>
       ${img}
       <div class="store-item-body">
         ${cat}
@@ -633,7 +671,7 @@ function findCoupon(code) {
 }
 function computeCouponDiscount(subtotal, coupon) {
   if (!coupon || !coupon.active) return { ok:false, amount:0, reason:'Cupom invalido ou inativo.' };
-  if (coupon.value <= 0) return { ok:false, amount:0, reason:'Cupom invalido.' };
+  if (coupon.value <= 0) return { ok:false, amount:0, reason:'Cupom inválido.' };
   if (subtotal <= 0) return { ok:false, amount:0, reason:'Adicione itens ao carrinho.' };
   if (coupon.minSubtotal > 0 && subtotal < coupon.minSubtotal) return { ok:false, amount:0, reason:'Valor minimo para este cupom: ' + fmtBRL(coupon.minSubtotal) + '.' };
   let amount = coupon.type === 'fixed' ? coupon.value : subtotal * (coupon.value / 100);
@@ -868,7 +906,7 @@ function renderCart() {
   if (couponInput && document.activeElement !== couponInput) couponInput.value = pricing.couponCode || '';
   if (removeCouponBtn) removeCouponBtn.style.display = pricing.couponCode ? '' : 'none';
   if (couponFb && pricing.couponCode) {
-    couponFb.textContent = pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom invalido.');
+    couponFb.textContent = pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom inválido.');
     couponFb.className = 'form-feedback ' + (pricing.coupon ? 'success' : 'error');
   } else if (couponFb && !pricing.couponCode) {
     couponFb.textContent = '';
@@ -1046,7 +1084,7 @@ function applyCouponFromInput() {
   catalogState.couponCode = code;
   const pricing = getCartPricing();
   if (fb) {
-    fb.textContent = code ? (pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom invalido.')) : '';
+    fb.textContent = code ? (pricing.coupon ? `Cupom ${pricing.coupon.code} aplicado.` : (pricing.couponError || 'Cupom inválido.')) : '';
     fb.className = 'form-feedback ' + (pricing.coupon ? 'success' : (code ? 'error' : ''));
   }
   syncCatalogUI();
@@ -1061,7 +1099,7 @@ function removeCoupon() {
   syncCatalogUI();
 }
 
-function handleCheckout() {
+async function handleCheckout() {
   const feedback = document.getElementById('checkoutFeedback');
   const cfg = getCheckoutConfig();
   const buyerInput = document.getElementById('buyerId');
@@ -1070,7 +1108,7 @@ function handleCheckout() {
   let contact = (contactInput?.value || '').trim();
   const items = cartItemsDetailed();
   if (feedback) { feedback.textContent = ''; feedback.className = 'form-feedback'; }
-  if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho esta vazio. Adicione um item antes de finalizar.'; feedback.classList.add('error'); } return; }
+  if (!items.length) { if (feedback) { feedback.textContent = 'Seu carrinho está vazio. Adicione um item antes de finalizar.'; feedback.classList.add('error'); } return; }
 
   // Obrigatório estar logado para comprar
   const profile = loadBuyerProfile();
@@ -1078,10 +1116,12 @@ function handleCheckout() {
   if (!logged) {
     if (feedback) { feedback.textContent = 'Faça login no Meu perfil para finalizar a compra.'; feedback.classList.add('error'); }
     closeCart();
-    showTab('perfil');
+    if (typeof window.__activateTab === 'function') window.__activateTab('perfil');
+    else { const btn = document.querySelector('.nav-tab[data-tab="perfil"]'); if (btn) btn.click(); }
+    try { updateProfileSessionUI(loadBuyerProfile()); } catch (_) {}
     const profileFeedback = document.getElementById('profileLoginFeedback');
     if (profileFeedback) { profileFeedback.textContent = 'Faça login para continuar sua compra.'; profileFeedback.className = 'form-feedback error'; }
-    document.getElementById('profileLoginRa')?.focus();
+    setTimeout(() => document.getElementById('profileLoginRa')?.focus(), 120);
     return;
   }
   // Preenche automático com dados do perfil
@@ -1094,7 +1134,7 @@ function handleCheckout() {
   const pricing = getCartPricing();
   if (pricing.couponCode && !pricing.coupon) {
     const cfb = document.getElementById('couponFeedback');
-    if (cfb) { cfb.textContent = pricing.couponError || 'Cupom invalido.'; cfb.className = 'form-feedback error'; }
+    if (cfb) { cfb.textContent = pricing.couponError || 'Cupom inválido.'; cfb.className = 'form-feedback error'; }
     if (feedback) { feedback.textContent = 'Revise o cupom antes de finalizar.'; feedback.classList.add('error'); }
     return;
   }
@@ -1166,6 +1206,7 @@ function handleCheckout() {
   const couponInput = document.getElementById('couponCodeInput'); if (couponInput) couponInput.value = '';
   const couponFb = document.getElementById('couponFeedback'); if (couponFb) { couponFb.textContent=''; couponFb.className='form-feedback'; }
   closeCart();
+  try { updateProfileSessionUI(loadBuyerProfile()); } catch (_) {}
 }
 function makeOrderId() {
   const d = new Date();

@@ -140,13 +140,16 @@
                   <label class="field"><span>Preco</span><input id="storeItemPrice" type="text" placeholder="R$ 10,00"></label>
                   <label class="field"><span>Categoria</span><input id="storeItemCategory" type="text" placeholder="Ex: Digital"></label>
                 </div>
-                <label class="field"><span>Imagem (URL)</span><input id="storeItemImage" type="url" placeholder="https://..."></label>
-                <label class="field"><span>Upload de imagem (arquivo)</span><input id="storeItemImageFile" type="file" accept="image/*"></label>
-                <div class="field"><span>Preview da imagem</span><div class="admin-image-preview"><img id="storeItemImagePreview" alt="Preview" style="display:none; max-width:100%; max-height:180px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
+                <label class="field"><span>Imagem do item (URL)</span><input id="storeItemImage" type="url" placeholder="https://..."></label>
+                <label class="field"><span>Upload da imagem do item</span><input id="storeItemImageFile" type="file" accept="image/*"></label>
+                <div class="field"><span>Preview da imagem do item</span><div class="admin-image-preview"><img id="storeItemImagePreview" alt="Preview" style="display:none; max-width:100%; max-height:180px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
                 <div class="admin-form-row">
                   <label class="field"><span>Altura da imagem (px)</span><input id="storeItemImageHeight" type="number" min="80" max="800" placeholder="Ex: 220"></label>
                   <label class="field"><span>Ajuste da imagem</span><select id="storeItemImageFit"><option value="cover">Cobrir (cover)</option><option value="contain">Conter (contain)</option></select></label>
                 </div>
+                <label class="field"><span>Foto de fundo do card (URL, opcional)</span><input id="storeItemBgImage" type="url" placeholder="https://..."></label>
+                <label class="field"><span>Upload da foto de fundo do card</span><input id="storeItemBgImageFile" type="file" accept="image/*"></label>
+                <div class="field"><span>Preview do fundo do card</span><div class="admin-image-preview"><img id="storeItemBgImagePreview" alt="Preview do fundo" style="display:none; max-width:100%; max-height:120px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); object-fit:cover;"></div></div>
                 <label class="field"><span>Descricao</span><textarea id="storeItemDescription" rows="3"></textarea></label>
                 <div class="admin-form-row">
                   <label class="field"><span>Vincular a aba (opcional)</span><select id="storeItemTab"></select></label>
@@ -523,6 +526,6 @@
   <script src="firebase-config.js"></script>
   <script src="firebase-store.js?v=4"></script>
   <script src="site-content.js?v=4"></script>
-  <script src="admin.js?v=28"></script>
+  <script src="admin.js?v=30"></script>
 </body>
 </html>
