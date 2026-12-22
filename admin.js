@@ -225,12 +225,17 @@ async function loadBuyerProfiles() {
       if (Array.isArray(d)) remote = d.map(normalizeBuyerProfileRecord).filter(Boolean);
     } catch (e) { console.warn("Store.getBuyerProfiles falhou, usando localStorage", e); }
   }
+  const localRaw = loadJSON("site_demo_buyer_profiles_v1", []);
+  const local = (Array.isArray(localRaw) ? localRaw : []).map(normalizeBuyerProfileRecord).filter(Boolean);
   if (Array.isArray(remote)) {
-    localStorage.setItem("site_demo_buyer_profiles_v1", JSON.stringify(remote));
-    return remote;
+    const map = new Map();
+    local.forEach(p => { if (p && p.id) map.set(String(p.id), p); });
+    remote.forEach(p => { if (p && p.id) map.set(String(p.id), { ...(map.get(String(p.id)) || {}), ...p }); });
+    const merged = Array.from(map.values()).sort((a,b)=> String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
+    localStorage.setItem("site_demo_buyer_profiles_v1", JSON.stringify(merged));
+    return merged;
   }
-  const local = loadJSON("site_demo_buyer_profiles_v1", []);
-  return Array.isArray(local) ? local.map(normalizeBuyerProfileRecord).filter(Boolean) : [];
+  return local;
 }
 async function deleteBuyerProfileRecord(id) {
   if (window.Store && typeof window.Store.deleteBuyerProfile === "function") {
@@ -240,7 +245,7 @@ async function deleteBuyerProfileRecord(id) {
   const arr = Array.isArray(list) ? list : [];
   saveJSON("site_demo_buyer_profiles_v1", arr.filter(p => p && p.id !== id));
 }
-function getProfileSériesOptionsFromContent() {
+function getProfileSeriesOptionsFromContent() {
   const p = (_content && _content.profilePage) ? _content.profilePage : {};
   const list = Array.isArray(p.seriesOptions) ? p.seriesOptions : [];
   return list.map((item, idx) => {
@@ -252,7 +257,7 @@ function getProfileSériesOptionsFromContent() {
 function getSeriesLabelFromContent(value) {
   const v = String(value || "").trim();
   if (!v) return "";
-  const found = getProfileSériesOptionsFromContent().find(s => s.id === v || s.label === v);
+  const found = getProfileSeriesOptionsFromContent().find(s => s.id === v || s.label === v);
   return found ? found.label : v;
 }
 
@@ -482,10 +487,13 @@ function renderOrders() {
     const moneyHtml = (details.totalValue != null)
       ? `<div class="admin-row-note">Subtotal: ${escapeHtml(fmtMoney(details.subtotal))} | Desc: ${escapeHtml(fmtMoney(details.discount || 0))} | Total: ${escapeHtml(fmtMoney(details.totalValue))}${details.couponCode ? ` | Cupom: ${escapeHtml(details.couponCode)}` : ''}</div>`
       : '';
-    const note = o.notes ? `<div class="admin-row-note">${escapeHtml(o.notes)}</div>` : '';
-    return `<tr>
+    const raInfo = (details.buyerRa || details.ra) ? `RA: ${escapeHtml(String(details.buyerRa || details.ra))}-${escapeHtml(String(details.buyerDigit || details.digito || ''))}` : '';
+    const extraInfo = [raInfo, details.contact ? `Contato: ${escapeHtml(String(details.contact))}` : ''].filter(Boolean).join(' | ');
+    const extraHtml = extraInfo ? <div class="admin-row-note">${extraInfo}</div> : '';
+    const note = o.notes ? <div class="admin-row-note">${escapeHtml(o.notes)}</div> : '';
+    return <tr>
       <td>${when}</td>
-      <td><span class="admin-pill">${type}</span><div class="admin-strong">${svc}</div>${itemsHtml}${moneyHtml}${!itemsHtml && !moneyHtml ? note : ''}</td>
+      <td><span class="admin-pill">${type}</span><div class="admin-strong">${svc}</div>${itemsHtml}${moneyHtml}${extraHtml}${note}</td>
       <td>${who}</td>
       <td>${contact}</td>
       <td><span class="status-badge ${statusClass(st)}">${statusLabel(st)}</span></td>
@@ -1115,6 +1123,78 @@ function renderChecklistEditor() {
   }));
 }
 
+function renderHeroAvatarsEditor() {
+  const wrap = document.getElementById("heroAvatarsEditor");
+  if (!wrap) return;
+  _content.hero = _content.hero || {};
+  const list = Array.isArray(_content.hero.cardAvatars) ? _content.hero.cardAvatars : [];
+  _content.hero.cardAvatars = list;
+  if (!list.length) {
+    wrap.innerHTML = '<div class="admin-empty">Nenhum avatar. Adicione um avatar para aparecer no rodapé do card.</div>';
+  } else {
+    wrap.innerHTML = list.map((a, i) => `
+      <div class="admin-item-card">
+        <div class="admin-item-card-top"><span class="admin-pill">Avatar ${i + 1}</span></div>
+        <div class="admin-form-row">
+          <label class="field" style="max-width:140px;"><span>Inicial/Texto</span><input type="text" data-avatar-initial="${a.id}" value="${escapeHtml(a.initial || a.label || "")}" maxlength="3"></label>
+          <label class="field" style="max-width:180px;"><span>Cor de fundo</span><input type="color" data-avatar-color="${a.id}" value="${escapeHtml(a.color || '#6c5ce7')}"></label>
+          <div class="field" style="max-width:140px;"><span>&nbsp;</span><button type="button" class="btn-danger btn-sm" data-avatar-del="${a.id}">Remover</button></div>
+        </div>
+        <label class="field"><span>Imagem (URL, opcional)</span><input type="url" data-avatar-image="${a.id}" value="${escapeHtml(a.image || "")}" placeholder="https://..."></label>
+        <label class="field"><span>Upload da imagem</span><input type="file" accept="image/*" data-avatar-upload="${a.id}"></label>
+        <div class="field"><span>Preview</span><div class="admin-image-preview"><img data-avatar-preview="${a.id}" src="${escapeHtml(a.image || '')}" alt="Preview avatar" style="${a.image ? '' : 'display:none;'}max-width:72px;max-height:72px;border-radius:999px;border:1px solid rgba(255,255,255,.08);object-fit:cover;"></div></div>
+      </div>`).join('');
+  }
+
+  wrap.querySelectorAll('[data-avatar-initial]').forEach(inp => inp.addEventListener('input', (e) => {
+    const it = (_content.hero.cardAvatars || []).find(x => x.id === e.target.dataset.avatarInitial);
+    if (it) { it.initial = e.target.value; it.label = e.target.value; }
+    scheduleContentSave();
+  }));
+  wrap.querySelectorAll('[data-avatar-color]').forEach(inp => inp.addEventListener('input', (e) => {
+    const it = (_content.hero.cardAvatars || []).find(x => x.id === e.target.dataset.avatarColor);
+    if (it) it.color = e.target.value;
+    scheduleContentSave();
+  }));
+  wrap.querySelectorAll('[data-avatar-image]').forEach(inp => inp.addEventListener('input', (e) => {
+    const id = e.target.dataset.avatarImage;
+    const it = (_content.hero.cardAvatars || []).find(x => x.id === id);
+    if (it) it.image = e.target.value.trim();
+    const prev = wrap.querySelector(`[data-avatar-preview="${CSS.escape(id)}"]`);
+    if (prev) {
+      const url = e.target.value.trim();
+      if (url) { prev.src = url; prev.style.display = ''; }
+      else { prev.removeAttribute('src'); prev.style.display = 'none'; }
+    }
+    scheduleContentSave();
+  }));
+  wrap.querySelectorAll('[data-avatar-upload]').forEach(inp => inp.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    const id = e.target.dataset.avatarUpload;
+    if (!file || !id) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file, { maxDim: 256, maxBytes: 250000, quality: 0.86 });
+      const it = (_content.hero.cardAvatars || []).find(x => x.id === id);
+      if (it) it.image = dataUrl;
+      const textInput = wrap.querySelector(`[data-avatar-image="${CSS.escape(id)}"]`);
+      if (textInput) textInput.value = dataUrl;
+      const prev = wrap.querySelector(`[data-avatar-preview="${CSS.escape(id)}"]`);
+      if (prev) { prev.src = dataUrl; prev.style.display = ''; }
+      scheduleContentSave(200);
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Erro ao carregar imagem do avatar.', 'error');
+    } finally {
+      e.target.value = '';
+    }
+  }));
+  wrap.querySelectorAll('[data-avatar-del]').forEach(btn => btn.addEventListener('click', () => {
+    _content.hero.cardAvatars = (_content.hero.cardAvatars || []).filter(x => x.id !== btn.dataset.avatarDel);
+    renderHeroAvatarsEditor();
+    scheduleContentSave(200);
+  }));
+}
+
 function renderFeaturesEditor() {
   const wrap = document.getElementById("featuresEditor");
   if (!wrap) return;
@@ -1575,7 +1655,7 @@ function collectProfileCustomFieldsAdmin() {
   }).filter(f => f.label);
 }
 
-function normalizeAdminSériesOptions(list) {
+function normalizeAdminSeriesOptions(list) {
   const arr = Array.isArray(list) ? list : [];
   return arr.map((item, idx) => {
     const label = String(item?.label || item?.name || item || "").trim();
@@ -1584,11 +1664,11 @@ function normalizeAdminSériesOptions(list) {
     return { id, label };
   }).filter(Boolean);
 }
-function renderProfileSériesAdmin() {
-  const wrap = document.getElementById("profileSériesAdminList");
+function renderProfileSeriesAdmin() {
+  const wrap = document.getElementById("profileSeriesAdminList");
   if (!wrap) return;
   const p = (_content && _content.profilePage) ? _content.profilePage : {};
-  const list = normalizeAdminSériesOptions(p.seriesOptions || []);
+  const list = normalizeAdminSeriesOptions(p.seriesOptions || []);
   if (!list.length) {
     wrap.innerHTML = '<p class="admin-muted" style="padding:8px 0;">Nenhuma série cadastrada. Clique em "+ Adicionar série".</p>';
     return;
@@ -1602,20 +1682,20 @@ function renderProfileSériesAdmin() {
   wrap.querySelectorAll("[data-del-serie]").forEach(btn => btn.addEventListener("click", () => {
     const idx = Number(btn.getAttribute("data-del-serie"));
     _content.profilePage = _content.profilePage || {};
-    const cur = normalizeAdminSériesOptions(_content.profilePage.seriesOptions || []);
+    const cur = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
     _content.profilePage.seriesOptions = cur.filter((_, i) => i !== idx);
-    renderProfileSériesAdmin();
+    renderProfileSeriesAdmin();
     scheduleContentSave(200);
   }));
   wrap.querySelectorAll("[data-serie-label]").forEach(inp => inp.addEventListener("input", () => scheduleContentSave(700)));
 }
-function collectProfileSériesAdmin() {
-  const wrap = document.getElementById("profileSériesAdminList");
+function collectProfileSeriesAdmin() {
+  const wrap = document.getElementById("profileSeriesAdminList");
   if (!wrap) return null;
   const rows = Array.from(wrap.querySelectorAll("[data-serie-index]"));
   return rows.map((row, idx) => {
     const label = row.querySelector("[data-serie-label]")?.value.trim() || "";
-    const existing = normalizeAdminSériesOptions((_content?.profilePage?.seriesOptions) || [])[idx];
+    const existing = normalizeAdminSeriesOptions((_content?.profilePage?.seriesOptions) || [])[idx];
     const id = existing?.id || ("serie_" + Date.now().toString(36) + "_" + idx);
     return label ? { id, label } : null;
   }).filter(Boolean);
@@ -1651,7 +1731,7 @@ function fillProfilePageForm() {
     const req = document.getElementById(prefix+"Required"); if (req) req.value = cfg.required ? "true" : "false";
     const vis = document.getElementById(prefix+"Visible"); if (vis) vis.value = (cfg.visible === false ? "false" : "true");
   });
-  renderProfileSériesAdmin();
+  renderProfileSeriesAdmin();
   renderProfileCustomFieldsAdmin();
 }
 
@@ -1684,7 +1764,7 @@ async function saveProfilePageForm() {
 
   const customFields = collectProfileCustomFieldsAdmin();
   if (customFields) p.customFields = customFields;
-  const seriesOptions = collectProfileSériesAdmin();
+  const seriesOptions = collectProfileSeriesAdmin();
   if (seriesOptions) p.seriesOptions = seriesOptions;
 
   p.fields = p.fields || {};
@@ -1770,9 +1850,9 @@ function bindForms() {
   document.getElementById("addProfileSérieBtn")?.addEventListener("click", async () => {
     if (!_content) _content = await loadContent();
     _content.profilePage = _content.profilePage || {};
-    _content.profilePage.seriesOptions = normalizeAdminSériesOptions(_content.profilePage.seriesOptions || []);
+    _content.profilePage.seriesOptions = normalizeAdminSeriesOptions(_content.profilePage.seriesOptions || []);
     _content.profilePage.seriesOptions.push({ id: "serie_" + Date.now().toString(36), label: "Nova série" });
-    renderProfileSériesAdmin();
+    renderProfileSeriesAdmin();
     scheduleContentSave(200);
   });
   const profileSection = document.getElementById("sectionProfile");
@@ -1787,6 +1867,12 @@ function bindForms() {
     _content.hero = _content.hero || {}; _content.hero.cardChecklist = Array.isArray(_content.hero.cardChecklist) ? _content.hero.cardChecklist : [];
     _content.hero.cardChecklist.push({ id: uid(), text: '' }); renderChecklistEditor();
     scheduleContentSave(250);
+  });
+  document.getElementById('addHeroAvatarBtn')?.addEventListener('click', () => {
+    _content.hero = _content.hero || {}; _content.hero.cardAvatars = Array.isArray(_content.hero.cardAvatars) ? _content.hero.cardAvatars : [];
+    _content.hero.cardAvatars.push({ id: uid(), initial: 'A', color: '#6c5ce7', image: '' });
+    renderHeroAvatarsEditor();
+    scheduleContentSave(200);
   });
   document.getElementById('addFeatureItemBtn')?.addEventListener('click', () => {
     _content.features = Array.isArray(_content.features) ? _content.features : [];

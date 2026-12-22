@@ -520,15 +520,15 @@ function renderStoreBlock(b, tabId) {
 function bindStoreForms(container) {
   if (!container) return;
   container.querySelectorAll('[data-add]').forEach(btn => {
-    if (btn.dataset.boundAdd === '1') return; btn.dataset.boundAdd = '1';
+    if (btn.dataset.boundAdd === '1' || btn.dataset.boundCartAdd === '1') return; btn.dataset.boundAdd = '1';
     btn.addEventListener('click', () => addToCart(btn.getAttribute('data-add')));
   });
   container.querySelectorAll('[data-inc]').forEach(btn => {
-    if (btn.dataset.boundInc === '1') return; btn.dataset.boundInc = '1';
+    if (btn.dataset.boundInc === '1' || btn.dataset.boundCartInc === '1') return; btn.dataset.boundInc = '1';
     btn.addEventListener('click', () => addToCart(btn.getAttribute('data-inc')));
   });
   container.querySelectorAll('[data-dec]').forEach(btn => {
-    if (btn.dataset.boundDec === '1') return; btn.dataset.boundDec = '1';
+    if (btn.dataset.boundDec === '1' || btn.dataset.boundCartDec === '1') return; btn.dataset.boundDec = '1';
     btn.addEventListener('click', () => decrementFromCart(btn.getAttribute('data-dec')));
   });
 }
@@ -599,7 +599,7 @@ function getAllBuyableItems() {
 // catalog grid shows all buyable items (services + store items), with tab filter support
 function getCatalogServices() { return getAllBuyableItems(); }
 // cart/lookup resolves both catalog services and store items
-function getCatalogService(id) { return getAllBuyableItems().find(s => String(s.id) === String(id)) || null; }
+function getCatalogService(id) { const key = String(id ?? '').trim(); return getAllBuyableItems().find(s => String(s.id).trim() === key) || null; }
 
 function getCatalogTabs() {
   const c = _cachedContent || {};
@@ -617,7 +617,7 @@ function getCatalogTabs() {
   });
   return [{ id: 'all', label: 'Todas as salas/abas' }, ...opts];
 }
-function cartQty(id) { return Number(catalogState.cart[id] || 0); }
+function cartQty(id) { const key = String(id ?? '').trim(); return Number(catalogState.cart[key] || 0); }
 function cartTotalQty() { return Object.values(catalogState.cart).reduce((sum, q) => sum + (Number(q) || 0), 0); }
 function normalizePrice(value) {
   if (typeof value === 'number') return value;
@@ -670,7 +670,7 @@ function findCoupon(code) {
   return getCoupons().find(c => c.code === needle) || null;
 }
 function computeCouponDiscount(subtotal, coupon) {
-  if (!coupon || !coupon.active) return { ok:false, amount:0, reason:'Cupom invalido ou inativo.' };
+  if (!coupon || !coupon.active) return { ok:false, amount:0, reason:'Cupom inválido ou inativo.' };
   if (coupon.value <= 0) return { ok:false, amount:0, reason:'Cupom inválido.' };
   if (subtotal <= 0) return { ok:false, amount:0, reason:'Adicione itens ao carrinho.' };
   if (coupon.minSubtotal > 0 && subtotal < coupon.minSubtotal) return { ok:false, amount:0, reason:'Valor minimo para este cupom: ' + fmtBRL(coupon.minSubtotal) + '.' };
@@ -822,25 +822,34 @@ function buildServiceCard(service) {
 }
 
 function addToCart(id) {
-  if (!id) return;
-  const service = getCatalogService(id);
-  if (!service) return;
-  catalogState.cart[id] = cartQty(id) + 1;
+  const key = String(id ?? '').trim();
+  if (!key) return;
+  const service = getCatalogService(key);
+  if (!service) {
+    console.warn('addToCart: item not found', key, { store: getStoreBuyableItems().length, catalog: getCatalogDisplayServices().length });
+    const fb = document.getElementById('checkoutFeedback');
+    if (fb) { fb.textContent = 'Não foi possível adicionar este item. Atualize a página (Ctrl+F5) e tente novamente.'; fb.className = 'form-feedback error'; }
+    return;
+  }
+  catalogState.cart[key] = cartQty(key) + 1;
   saveCatalogCart();
   syncCatalogUI();
   pulseCartBadge();
 }
+
 function decrementFromCart(id) {
-  if (!catalogState.cart[id]) return;
-  const next = cartQty(id) - 1;
-  if (next <= 0) delete catalogState.cart[id]; else catalogState.cart[id] = next;
+  const key = String(id ?? '').trim();
+  if (!key || !catalogState.cart[key]) return;
+  const next = cartQty(key) - 1;
+  if (next <= 0) delete catalogState.cart[key]; else catalogState.cart[key] = next;
   saveCatalogCart();
   syncCatalogUI();
 }
 function setCartQty(id, qty) {
+  const key = String(id ?? '').trim();
   const n = Math.floor(Number(qty));
-  if (!getCatalogService(id)) return;
-  if (!Number.isFinite(n) || n <= 0) delete catalogState.cart[id]; else catalogState.cart[id] = n;
+  if (!key || !getCatalogService(key)) return;
+  if (!Number.isFinite(n) || n <= 0) delete catalogState.cart[key]; else catalogState.cart[key] = n;
   saveCatalogCart();
   syncCatalogUI();
 }
@@ -870,7 +879,7 @@ function renderCart() {
         </div>
         <div class="cart-item-bottom">
           <div class="qty-control qty-control-sm">
-            <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(String(item.id))}" aria-label="Diminuir quantidade">-</button>
+            <button type="button" class="qty-btn" data-cart-dec="${escapeHtml(String(item.id))}" aria-label="Diminuir quantidade">−</button>
             <span class="qty-value">${item.quantity}</span>
             <button type="button" class="qty-btn qty-btn-plus" data-cart-inc="${escapeHtml(String(item.id))}" aria-label="Aumentar quantidade">+</button>
           </div>
@@ -957,7 +966,8 @@ function refreshStoreBlocksUI() {
   // bind events for refreshed controls
   document.querySelectorAll('[data-store-item] [data-add], [data-store-item] [data-inc], [data-store-item] [data-dec]').forEach(btn => {
     const key = 'boundCart' + (btn.hasAttribute('data-add') ? 'Add' : btn.hasAttribute('data-inc') ? 'Inc' : 'Dec');
-    if (btn.dataset[key] === '1') return; btn.dataset[key] = '1';
+    const altKey = btn.hasAttribute('data-add') ? 'boundAdd' : btn.hasAttribute('data-inc') ? 'boundInc' : 'boundDec';
+    if (btn.dataset[key] === '1' || btn.dataset[altKey] === '1') return; btn.dataset[key] = '1';
     const attr = btn.hasAttribute('data-add') ? 'data-add' : btn.hasAttribute('data-inc') ? 'data-inc' : 'data-dec';
     const id = btn.getAttribute(attr);
     btn.addEventListener('click', () => { if (attr === 'data-dec') decrementFromCart(id); else addToCart(id); });
